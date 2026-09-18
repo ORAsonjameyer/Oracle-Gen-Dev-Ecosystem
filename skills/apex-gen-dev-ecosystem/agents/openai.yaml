@@ -1,0 +1,8 @@
+interface:
+  display_name: "APEX GEN DEV ECOSYSTEM"
+  short_description: "Install and guide the Oracle APEX Gen Dev Playground"
+  brand_color: "#F80000"
+  default_prompt: "Please install APEX Gen Dev and guide me through the complete setup."
+
+policy:
+  allow_implicit_invocation: true

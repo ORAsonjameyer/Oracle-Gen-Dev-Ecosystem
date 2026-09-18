@@ -1,0 +1,328 @@
+# 🚀 APEX Developer Playground
+
+![Podman](https://img.shields.io/badge/Podman-5.8%2B-892CA0?logo=podman&logoColor=white)
+![Oracle Database Free](https://img.shields.io/badge/Oracle%20Database%20Free-26ai-F80000?logo=oracle&logoColor=white)
+![APEX](https://img.shields.io/badge/APEX-26.1-0096D6?logo=oracle&logoColor=white)
+![ORDS](https://img.shields.io/badge/ORDS-26.2.3-F80000?logo=oracle&logoColor=white)
+
+A reproducible, containerized Oracle APEX playground for local development with Podman, Oracle Database Free 26ai, ORDS, and APEX.
+
+> 🧭 This article is classified as `apex-playground-runtime` in the ecosystem. It describes the local platform/runtime layer—not the future database domain documentation or the future APEX application.
+
+> 📖 This GitHub adaptation is based on the article [“Do it yourself: updated Developer Playground for Oracle 26ai, APEX 26.1 & ORDS” by Sonja Meyer](https://medium.com/@sonja.meyer/do-it-yourself-updated-developer-playground-for-oracle-23ai-apex-24-2-ords-68c872fe4362). The URL slug still contains the former 23ai/24.2 title; the linked page has since been updated to the September 2026 version.
+
+## ✨ What this repository provides
+
+- 🐳 Two preconfigured services through `compose.yml`: the database and ORDS
+- 🧩 Automatic APEX/ORDS bootstrapping through the ORDS container image
+- 📦 Persistent named volumes for database data and ORDS configuration
+- 🖼️ Local article images in [`images/`](../images/)
+- 🧠 A dedicated, version-controlled Codex skill in [`skills/apex-gen-dev-ecosystem/`](../skills/apex-gen-dev-ecosystem/)
+
+## 🧱 Architecture
+
+```mermaid
+flowchart LR
+    H[🧑‍💻 Host / Browser]
+    O[🌐 ORDS :8181]
+    A[🧩 APEX Distribution ./apex]
+    D[(🗄️ Oracle Database Free 26ai :1521)]
+    V[(💾 Named Volumes)]
+
+    H --> O
+    A --> O
+    O --> D
+    D --> V
+```
+
+The complete APEX directory obtained from Oracle is mounted into the ORDS container at `/opt/oracle/apex`. This makes the installation and static resources such as JavaScript, CSS, fonts, and images available to ORDS.
+
+## 📌 Version matrix
+
+| Component | Version / value |
+|---|---|
+| Oracle Database Free | 26ai through `ghcr.io/gvenzl/oracle-free:23.26.3` |
+| ORDS | `26.2.3` |
+| Oracle APEX | `26.1` — download separately from Oracle |
+| Podman | tested with `5.8.2` |
+| Host port for ORDS | `8181` (configurable through `.env`) |
+
+The versions are deliberately pinned in the Compose file. This keeps the playground reproducible; an update should always be an intentional version change.
+
+## ✅ Prerequisites
+
+- macOS or Windows with [Podman Desktop](https://podman-desktop.io/) or a compatible Podman installation
+- At least **4 GB of memory** for the Podman VM
+- `podman-compose`, for example on macOS:
+
+  ```bash
+  brew install podman-compose
+  ```
+
+- Access to the required Oracle container registries
+- The complete APEX installation package from [Oracle APEX Downloads](https://apex.oracle.com/en/learn/getting-started/)
+
+> ⚠️ The Oracle containers and APEX distribution are subject to the applicable Oracle license terms. The APEX package is therefore not committed to this repository.
+
+## 🖥️ macOS and Windows
+
+The original article was created on a MacBook. The Compose topology is shared across macOS and Windows, while the APEX host path is configurable. Windows-specific runtime validation remains a follow-up task.
+
+| Host | Active path in `APEX_HOST_DIR` |
+|---|---|
+| macOS / MacBook | `./apex` or `/Users/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
+| Windows | `./apex` or `C:/Users/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
+| Windows + WSL2 | `./apex` or `/mnt/c/Users/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
+
+The shared templates [`db.env`](../skills/apex-gen-dev-ecosystem/env/db.env) and [`apex_app.env`](../skills/apex-gen-dev-ecosystem/env/apex_app.env) separate database values from APEX/ORDS and host-path values. For the first run, `APEX_HOST_DIR=./apex` remains the recommended setting.
+
+## ⚡ Quick start
+
+### 1. Create the configuration
+
+macOS, Linux, or WSL2:
+
+```bash
+cp .env.example .env
+```
+
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+In `.env`, replace at least `ORACLE_PASSWORD` and `ORACLE_PWD` with your own secure password. The `.env` file is intentionally listed in `.gitignore`.
+
+### 2. Prepare the Oracle Container Registry
+
+ORDS may require a login to the Oracle Container Registry. Complete the login and any license confirmation according to Oracle's requirements:
+
+```bash
+podman login container-registry.oracle.com
+```
+
+The images can optionally be pulled in advance:
+
+```bash
+podman pull ghcr.io/gvenzl/oracle-free:23.26.3
+podman pull container-registry.oracle.com/database/ords:26.2.3
+```
+
+### 3. Initialize the database
+
+The database can be started independently before APEX. This follows the bootstrap sequence from the article:
+
+```bash
+podman-compose up -d oraclefree
+podman-compose logs -f oraclefree  # optional: follow initialization
+```
+
+The first database start may take several minutes because the database files are initialized in the named volume.
+
+### 4. Provide the complete APEX distribution
+
+1. Download APEX 26.1 from Oracle.
+2. Extract the archive.
+3. Place the **complete** extracted directory as `./apex` next to `compose.yml`.
+
+For example, these files and directories should exist:
+
+```text
+apex/
+├── apexins.sql
+├── apxremov.sql
+├── builder/
+├── core/
+└── images/
+```
+
+> ❌ Copying only `apex/images` is not sufficient for this workflow. ORDS requires the complete APEX distribution.
+
+### 5. Start ORDS
+
+```bash
+podman-compose up -d ords
+podman-compose ps
+```
+
+Or start the complete stack when `./apex` is already present:
+
+```bash
+podman-compose up -d
+```
+
+### 6. Open APEX
+
+After ORDS has started successfully:
+
+- 🌐 ORDS landing page: <http://localhost:8181/ords>
+- 🛠️ APEX Administration Services: <http://localhost:8181/ords/apex_admin>
+
+First sign in to the `INTERNAL` workspace with the `ADMIN` account created during APEX initialization. Then create your own workspace, for example `DEV`, `APEX_TEST`, or `HR`.
+
+## 🛠️ CLI commands from the article
+
+| Command | Purpose |
+|---|---|
+| `podman-compose config` | Validate the Compose file |
+| `podman-compose up -d oraclefree` | Start only `oraclefree` |
+| `podman-compose up -d ords` | Start only `ords` |
+| `podman-compose up -d` | Start the complete stack in the background |
+| `podman-compose ps` | Show container status |
+| `podman-compose logs -f oraclefree` | Follow database logs |
+| `podman-compose logs -f ords` | Follow ORDS logs |
+| `podman-compose stop` | Stop containers and keep data |
+| `podman-compose start` | Start stopped containers |
+| `podman-compose restart` | Restart containers |
+| `podman-compose down` | Remove containers and network while keeping named volumes |
+| `podman-compose exec oraclefree bash` | Open a shell in the database container |
+
+The direct equivalents include:
+
+```bash
+podman-compose ps
+podman-compose stop
+podman-compose start
+podman-compose down
+```
+
+## 🔐 Database connection
+
+Inside the Compose network, ORDS uses:
+
+```text
+Host:    oraclefree
+Port:    1521
+Service: FREEPDB1
+```
+
+From the host, you can open a SQL*Plus session in the container:
+
+```bash
+podman-compose exec oraclefree bash
+```
+
+Or connect directly:
+
+```bash
+podman exec -it apex_oraclefree_1 \
+  sqlplus sys/"${ORACLE_PASSWORD}"@localhost:1521/FREEPDB1 as sysdba
+```
+
+The exact container name may vary by Compose provider; `podman-compose ps` or `podman ps -a` shows the actual name.
+
+## 💾 Data persistence and reset
+
+The data is stored in named volumes and survives `podman-compose stop`, `podman-compose start`, `podman-compose restart`, and `podman-compose down`:
+
+```text
+ora_db_vol26ai  → database files
+ords_config     → ORDS configuration
+```
+
+A complete reset deletes data. Run it only when you intentionally want to start over:
+
+```bash
+podman-compose down -v
+```
+
+> ⚠️ `down -v` is destructive: the database volume is removed and its local data is no longer available afterward.
+
+## 🖼️ Images
+
+The visuals sourced from the article are stored locally in [`images/`](../images/) and used at the relevant points in this document:
+
+![Container Development](../images/01-cover.png)
+
+<details>
+<summary>Show additional article images</summary>
+
+![Podman Upgrade](../images/02-podman-upgrade.png)
+![Oracle Asset](../images/03-oracle-asset.png)
+![Database Container](../images/04-database-container.png)
+![APEX Download](../images/05-apex-download.png)
+![ORDS Startup Logs](../images/06-ords-startup-logs.png)
+![ORDS Landing Page](../images/07-ords-landing.png)
+![APEX Workspace](../images/08-apex-workspace.png)
+![Podman Containers](../images/09-podman-containers.png)
+![Final Podman Container Overview](../images/10-podman-containers-final.png)
+
+</details>
+
+Image sources and file mappings are documented in [`images/README.md`](../images/README.md). Follow the copyright and licensing notices of the original article.
+
+## 🧭 Troubleshooting
+
+### ORDS starts too early
+
+The Compose file waits for the `oraclefree` healthcheck. Check the database first:
+
+```bash
+podman-compose ps
+podman-compose logs -f oraclefree
+```
+
+### APEX files are missing
+
+```bash
+test -f apex/apexins.sql
+test -d apex/images
+```
+
+If `apex/apexins.sql` is missing, the archive is either not available under `./apex` or only the `images` directory was copied.
+
+### Port 8181 or 1521 is already in use
+
+Change `HOST_PORT` in `.env` for ORDS. If the host already has a listener on `1521`, adjust the database port mapping in `compose.yml`.
+
+### The ORDS image cannot be pulled
+
+Check the Oracle Container Registry login and repository permissions:
+
+```bash
+podman login container-registry.oracle.com
+podman pull container-registry.oracle.com/database/ords:26.2.3
+```
+
+### Old database data prevents clean reinitialization
+
+The database password variables only affect the first initialization of the database volume. To create a new local playground, remove the volume deliberately:
+
+```bash
+podman-compose down -v
+```
+
+## 📁 Repository structure
+
+```text
+.
+├── .env.example
+├── .gitignore
+├── README.md
+├── docs/
+│   └── apex-developer-playground.md
+├── compose.yml
+├── apex/                         # local, not versioned
+├── images/                       # article images and source notes
+└── skills/
+    └── apex-gen-dev-ecosystem/
+        └── env/
+            ├── apex-playground-runtime.md
+            ├── db.env
+            └── apex_app.env
+```
+
+## 🔗 Further sources
+
+- [📖 Original article by Sonja Meyer](https://medium.com/@sonja.meyer/do-it-yourself-updated-developer-playground-for-oracle-23ai-apex-24-2-ords-68c872fe4362)
+- [🧩 Oracle APEX Downloads](https://apex.oracle.com/en/learn/getting-started/)
+- [🌐 Oracle REST Data Services](https://www.oracle.com/database/technologies/appdev/rest.html)
+- [📦 Oracle Container Registry](https://container-registry.oracle.com/)
+- [🐳 gvenzl/oci-oracle-free](https://github.com/gvenzl/oci-oracle-free)
+- [🦭 Podman Desktop](https://podman-desktop.io/)
+- [🛠️ podman-compose](https://docs.podman.io/en/stable/markdown/podman-compose.1.html)
+
+## 📄 Attribution
+
+The technical implementation in this repository is an independent GitHub adaptation of the linked article. Article images are mirrored with source attribution only; the APEX software itself is not redistributed. Executable automation will be added modularly for each documentation module.

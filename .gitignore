@@ -1,0 +1,14 @@
+.env
+.DS_Store
+
+# Oracle APEX is downloaded separately and must not be committed.
+/apex/
+
+# Local tooling
+.idea/
+.vscode/
+
+# Local-only uploads, intermediate files, diagnostics, and logs
+/workdir/
+/logs/
+*.log
