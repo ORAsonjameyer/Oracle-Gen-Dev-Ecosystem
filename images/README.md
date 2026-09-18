@@ -20,4 +20,11 @@ The order follows the presentation in the article. `01-cover.png` is the cover i
 | `10-podman-containers-final.png` | Final container overview |
 | `11-medium-avatar.png` | Author avatar, source asset only |
 
+## Project artwork
+
+| File | Usage |
+|---|---|
+| `gendevrealms-cover.png` | GenDev Realms project overview and README video thumbnail |
+
 The files are local copies of the Medium CDN assets. Copyright and usage rights remain with their respective owners.
+The project artwork was supplied for use in this repository.

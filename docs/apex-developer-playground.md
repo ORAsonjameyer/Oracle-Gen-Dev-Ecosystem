@@ -7,6 +7,8 @@
 
 A reproducible, containerized Oracle APEX playground for local development with Podman, Oracle Database Free 26ai, ORDS, and APEX.
 
+![Container Development](../images/01-cover.png)
+
 > 🧭 This article is classified as `apex-playground-runtime` in the ecosystem. It describes the local platform/runtime layer—not the future database domain documentation or the future APEX application.
 
 > 📖 This GitHub adaptation is based on the article [“Do it yourself: updated Developer Playground for Oracle 26ai, APEX 26.1 & ORDS” by Sonja Meyer](https://medium.com/@sonja.meyer/do-it-yourself-updated-developer-playground-for-oracle-23ai-apex-24-2-ords-68c872fe4362). The URL slug still contains the former 23ai/24.2 title; the linked page has since been updated to the September 2026 version.
@@ -232,8 +234,6 @@ podman-compose down -v
 ## 🖼️ Images
 
 The visuals sourced from the article are stored locally in [`images/`](../images/) and used at the relevant points in this document:
-
-![Container Development](../images/01-cover.png)
 
 <details>
 <summary>Show additional article images</summary>

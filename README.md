@@ -25,10 +25,7 @@ The setup is designed to be transparent: you will always see what is about to ha
 
 ## 🎥 Project video
 
-<video controls width="100%">
-  <source src="videos/gendevrealms.mp4" type="video/mp4">
-  Your browser does not support embedded video. [Open the MP4 file directly](videos/gendevrealms.mp4).
-</video>
+[![The GenDev Realms](images/gendevrealms-cover.png)](videos/gendevrealms.mp4)
 
 [▶️ Open `gendevrealms.mp4`](videos/gendevrealms.mp4)
 
