@@ -1,10 +1,12 @@
 services:
   oraclefree:
-    image: ghcr.io/gvenzl/oracle-free:23.26.3
+    image: ${ORACLE_FREE_IMAGE:-ghcr.io/gvenzl/oracle-free:23.26.3}
     ports:
       - "${DB_HOST_PORT:-1521}:1521"
     volumes:
       - ora_db_vol26ai:/opt/oracle/oradata
+      - "./skills/apex-gen-dev-ecosystem/db/init:/container-entrypoint-initdb.d:ro"
+      - "${ONNX_HOST_DIR:-./workdir/onnx}:/opt/oracle/onnx:ro"
     networks:
       - ora_app_network
     healthcheck:
@@ -14,6 +16,8 @@ services:
       retries: 10
     environment:
       ORACLE_PASSWORD: ${ORACLE_PASSWORD}
+      APP_USER: ${APP_USER:-GENDEV}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD}
 
   ords:
     hostname: ords-node
@@ -32,9 +36,27 @@ services:
     networks:
       - ora_app_network
 
+  vscode:
+    image: ghcr.io/coder/code-server:${VSCODE_VERSION:-4.137.0-39}
+    entrypoint: ["/bin/sh", "/usr/local/bin/install-sql-developer-extension.sh"]
+    environment:
+      PASSWORD: ${VSCODE_PASSWORD}
+    ports:
+      - "127.0.0.1:${VSCODE_HOST_PORT:-8443}:8080"
+    volumes:
+      - vscode_config:/home/coder/.config
+      - vscode_data:/home/coder/.local
+      - "${VSCODE_WORKSPACE_DIR:-.}:/home/coder/project"
+      - "${SQLDEV_VSIX_DIR:-./workdir/vscode}:/opt/oracle/vsix:ro"
+      - "./skills/apex-gen-dev-ecosystem/vscode/install-sql-developer-extension.sh:/usr/local/bin/install-sql-developer-extension.sh:ro"
+    networks:
+      - ora_app_network
+
 volumes:
   ora_db_vol26ai:
   ords_config:
+  vscode_config:
+  vscode_data:
 
 networks:
   ora_app_network:
