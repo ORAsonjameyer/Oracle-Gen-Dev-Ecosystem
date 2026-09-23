@@ -1,10 +1,12 @@
 services:
   oraclefree:
-    image: ghcr.io/gvenzl/oracle-free:23.26.3
+    image: ${ORACLE_FREE_IMAGE:-ghcr.io/gvenzl/oracle-free:23.26.3}
     ports:
       - "${DB_HOST_PORT:-1521}:1521"
     volumes:
       - ora_db_vol26ai:/opt/oracle/oradata
+      - "./skills/apex-gen-dev-ecosystem/db/init:/container-entrypoint-initdb.d:ro"
+      - "${ONNX_HOST_DIR:-./workdir/onnx}:/opt/oracle/onnx:ro"
     networks:
       - ora_app_network
     healthcheck:
@@ -14,6 +16,8 @@ services:
       retries: 10
     environment:
       ORACLE_PASSWORD: ${ORACLE_PASSWORD}
+      APP_USER: ${APP_USER:-GENDEV}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD}
 
   ords:
     hostname: ords-node

@@ -14,22 +14,29 @@ Use this skill when a task concerns this repository's local APEX playground, its
 When a new user says `Please install APEX Gen Dev`, treat it as a complete guided installation request. The user should not need to know the commands or repository structure.
 
 - Start by detecting the host platform (macOS, Linux, Windows, or Windows + WSL2), current working directory, installed Podman tooling, existing Compose files, containers, volumes, local `.env`, APEX directory, and the repository state. If the platform is not known, ask the user before selecting commands or paths.
-- Explain the planned stages in plain English: platform-specific prerequisites, destination directories, configuration, image/package downloads, core Database/ORDS/APEX Compose startup, core health checks, and only then optional VS Code Compose startup.
-- Ask for the target directory and explicit confirmation before every download or installer action, following the download gates below. Ask separately before replacing existing files or changing existing containers, machines, networks, or volumes.
-- Guide the user one safe step at a time. After each state-changing step, verify the result and write only redacted diagnostics to `logs/` when useful.
+- Complete the read-only preflight before asking anything: collect all routine choices in one initial questionnaire, including platform, proposed destinations, permission to install missing prerequisites, registry/download readiness, local credential setup, and how to handle any existing components.
+- Explain the planned stages in plain English: platform-specific prerequisites, destination directories, configuration, image/package downloads including the public ONNX model, core Database/ORDS/APEX Compose startup, database model/seed validation, optional ORDS retrieval metadata, core health checks, and only then optional VS Code Compose startup.
+- After inspection, present one concise installation plan containing the detected platform, target directories, configuration changes, prerequisite installations, downloads, and the two startup phases. Ask once for confirmation of all listed non-destructive actions instead of asking before each individual download or installer step.
+- Group ordinary conflict decisions into the same summary when possible. Ask a follow-up only when an existing file, container, machine, network, or volume needs a different decision, or when a destructive action, Oracle login/terms prompt, missing credential, or unexpected blocker requires separate consent.
+- Use a single checkpoint in this form: `Detected platform: <platform>. Proposed paths: <paths>. Planned actions: <prerequisites, downloads, core startup, verification, VS Code startup>. Conflicts: <none or list>. Continue with this plan?`
+- After the initial confirmation, run the approved plan without routine questions. Verify each state-changing step, continue automatically to the next stage when checks pass, and stop only for a listed exception or a genuine blocker.
+- At the start of the approved run, create one unique log file under `logs/` (for example `logs/install-YYYYMMDD-HHMMSS.log`). Record timestamps, stages, commands, exit status, download results, health checks, and endpoint checks. Never overwrite an existing log and never record passwords, tokens, connection strings, or unredacted `.env` contents.
 - Continue until the playground is either verified and reachable or a precise external prerequisite blocks progress. Never claim completion from configuration validation alone.
 - Enforce the two-phase startup order: first start and verify `oraclefree`, ORDS, and the complete APEX distribution; start the optional `vscode` service only after the core runtime is healthy and reachable. Do not use an all-services `podman-compose up -d` as the first startup command because it also starts VS Code.
+- When the approved plan includes the grounding demo, download the public Oracle-augmented `all-MiniLM-L12-v2` ONNX model into the ignored `workdir/onnx/` directory before starting `oraclefree`. Let the Oracle container initialize `db/init/` on a fresh database volume, then apply `db/ords/01_ords_rag_api.sql` only after ORDS is healthy. This is an approved installation stage, not a new routine question. Do not request an API key for the in-database ONNX embeddings or the retrieval endpoint.
 
 ## Repository contract
 
 - Treat `README.md`, `docs/`, `compose.yml`, `.env.example`, and `images/` as the user-facing setup surface.
 - Keep the documentation modular: the Developer Playground article belongs in `docs/apex-developer-playground.md`; future database and APEX application articles should get their own Markdown files.
 - Keep shared article/runtime resources together under `skills/apex-gen-dev-ecosystem/env/`; document macOS, Linux, and Windows differences in `env/apex-playground-runtime.md`.
+- Keep the small demonstration database under `skills/apex-gen-dev-ecosystem/db/`: files in `db/init/` are mounted into the Oracle Database Free initialization directory and run only when a new database volume is initialized; files in `db/ords/` are applied after ORDS is healthy because they create ORDS metadata.
 - Use `apex-playground-runtime` for the shared local platform/runtime layer. Read `env/apex-playground-runtime.md` when host paths or the boundary between runtime, database, and APEX app are relevant.
 - Keep `env/db.env` and `env/apex_app.env` as safe, tracked templates with placeholders only; never replace them with real credentials. The active local `.env` remains the secret-bearing, ignored runtime file.
 - Use separate platform folders only when the implementation requires different scripts, Compose files, or environment behavior; documentation-only differences belong in the shared Markdown module. Ask whether the host is macOS, Linux, Windows, or Windows + WSL2 before applying platform-specific instructions.
-- Keep the repository reproducible: use explicit image versions and update them deliberately, with the source and date recorded in the README.
+- Before pulling Database Free, resolve the newest supported explicit `ghcr.io/gvenzl/oracle-free` tag from the official `gvenzl/oci-oracle-free` source. Store the selected image reference in the ignored local `.env` as `ORACLE_FREE_IMAGE`, pull that image, and record the selected tag and digest in the installation log. Do not blindly use a mutable `latest` tag.
 - The APEX distribution is downloaded separately from Oracle. Never add `apex/` or credentials from `.env` to version control.
+- Keep the public Oracle-augmented ONNX model outside version control under `workdir/onnx/`; use `db/download-onnx-model.sh`, check for an existing file first, and mount it read-only at `/opt/oracle/onnx` for the database initialization scripts.
 - Use the ignored root `workdir/` for local uploads, extracted packages, and temporary working files. Use the ignored root `logs/` for local validation, diagnostics, and runtime logs. Never commit or synchronize their contents.
 - Preserve the complete APEX mount at `${APEX_HOST_DIR:-./apex}:/opt/oracle/apex:ro`; do not reduce it to only `images/` unless the user explicitly requests a different ORDS-only workflow.
 - Keep the optional browser-based VS Code resources under `vscode/`: `vscode.env` plus the two operational scripts. Keep the user-facing quick start in the root `README.md` and the article documentation in `docs/`; do not duplicate it with a nested README. Use the official multi-architecture `ghcr.io/coder/code-server` image, bind it to localhost by default, and keep its configuration and extensions in named volumes.
@@ -42,8 +49,10 @@ When a new user says `Please install APEX Gen Dev`, treat it as a complete guide
 - Never silently overwrite an existing file or replace an existing playground component. If one exists, report the exact path or component, summarize its current role, and ask the user whether it should be preserved, updated, or replaced before making a conflicting change.
 - For an existing Compose setup, inspect `compose.yml`, `.env`, `podman-compose config`, `podman-compose ps`, related containers, ports, networks, and volumes before proposing changes. Prefer a minimal additive patch that preserves unrelated services and settings.
 - Treat running containers and named volumes as stateful user data. Never remove containers, volumes, or networks, and never run `podman-compose down -v`, without explicit user confirmation for that exact reset.
+- If the resolved Database Free image differs from the image associated with an existing database volume, stop and report the version change before starting the container; do not silently upgrade a stateful database volume.
 - Before writing to `workdir/` or `logs/`, check whether the target already exists. Prefer unique, timestamped filenames or append-only logging; never silently overwrite an existing upload, artifact, or log.
 - Redact passwords, registry tokens, connection strings containing credentials, and other secrets before writing diagnostics to `logs/`.
+- Keep the installation log local and ignored. Use it to report the complete run at the end, including successful phases, skipped actions, and the exact blocker if the run stops.
 - When a requested change conflicts with existing content, stop at the conflict and present the available choices instead of resolving the conflict by assumption.
 
 ## Tool installation and system changes
@@ -56,10 +65,10 @@ When a new user says `Please install APEX Gen Dev`, treat it as a complete guide
 
 ## Downloads and confirmation gates
 
-- Every download is a state-changing action and requires a destination decision before it starts. Identify the component, version, source URL or registry, expected file/image, and proposed destination directory.
-- Prefer the ignored root `workdir/` for downloaded archives, installers, and temporary extraction. Ask the user to confirm or change the exact destination directory before downloading.
-- Check whether the destination directory or target file already exists. If it does, show the conflict and ask separately whether to preserve, replace, or use another destination; never overwrite it silently.
-- After the destination is confirmed, ask whether to continue with the download. Do not invoke `curl`, `wget`, `gh`, `podman pull`, package-manager downloads, or installers before the user explicitly confirms.
+- Every download is a state-changing action. Identify its component, version, source URL or registry, expected file/image, and proposed destination directory in the consolidated installation plan.
+- Prefer the ignored root `workdir/` for downloaded archives, installers, and temporary extraction. Include the exact destination directory in the consolidated confirmation.
+- Check whether the destination directory or target file already exists before presenting the plan. Show all conflicts together and request a decision for each only when their required actions differ; never overwrite anything silently.
+- After the consolidated confirmation, do not ask again before each listed download. Do not invoke `curl`, `wget`, `gh`, `podman pull`, package-manager downloads, or installers before that explicit confirmation.
 - After downloading, verify the file type, version, size or checksum when available, and record a concise redacted result in `logs/` if useful. Do not commit the downloaded artifact.
 - A free or no-cost distribution does not require a paid-license workflow. Do not invent a purchase or subscription step; if the official registry or download source presents authentication or terms acceptance, stop and show the prompt instead of accepting it silently.
 
@@ -77,11 +86,14 @@ When a new user says `Please install APEX Gen Dev`, treat it as a complete guide
 ## Change guidance
 
 - Prefer documenting the underlying `podman-compose` commands directly in the article; keep runtime automation separate from the documentation layer.
-- Keep `ORACLE_PASSWORD`, `ORACLE_PWD`, `CONN_STRING`, `DB_HOST_PORT`, `HOST_PORT`, `ORDS_VERSION`, `APEX_HOST_DIR`, `VSCODE_VERSION`, `VSCODE_PASSWORD`, `VSCODE_HOST_PORT`, `VSCODE_WORKSPACE_DIR`, and `SQLDEV_VSIX_DIR` in `.env.example` aligned with `compose.yml`.
+- Keep `ORACLE_FREE_IMAGE`, `ORACLE_PASSWORD`, `ORACLE_PWD`, `APP_USER`, `APP_USER_PASSWORD`, `ONNX_HOST_DIR`, `CONN_STRING`, `DB_HOST_PORT`, `HOST_PORT`, `ORDS_VERSION`, `APEX_HOST_DIR`, `VSCODE_VERSION`, `VSCODE_PASSWORD`, `VSCODE_HOST_PORT`, `VSCODE_WORKSPACE_DIR`, and `SQLDEV_VSIX_DIR` in `.env.example` aligned with `compose.yml`.
+- Do not require an API key for the initial demo database. The seed data uses the database-resident ONNX embedding model and runs without an external AI provider. Add provider credentials only when a later module introduces external text generation or another remote model, and keep them in the ignored local `.env` or a secret provider.
 - For the VS Code container, explain that code-server is a browser-based VS Code-compatible editor, that its default extension gallery differs from Microsoft's marketplace, and that its local password must be changed before use.
 - For SQL Developer `.vsix` updates, use the dedicated updater under `vscode/`, ask for the destination and continuation before downloading, preserve older packages, and never silently overwrite a same-named file with a different checksum.
 - For macOS, Linux, and Windows, prefer the repository-relative `./apex` path. Use an absolute path only when the APEX distribution is stored outside the repository, and document the active `HOST_PLATFORM`.
 - Database password variables only affect a fresh database volume. Explain this before suggesting `podman-compose down -v`.
+- Treat `db/init/` as first-initialization content, not as a migration mechanism. If an existing database volume is detected, report that the seed scripts will not be replayed automatically and offer a separately confirmed, non-destructive execution path or a deliberate new-volume reset.
+- After ORDS is healthy, apply `db/ords/01_ords_rag_api.sql` when the grounding demo is included in the approved plan. Verify the authenticated retrieval endpoint before moving to the VS Code phase.
 - Use `podman-compose ps`, `podman-compose logs -f oraclefree`, and `podman-compose logs -f ords` as the first diagnostics.
 - If the user asks for the older 23ai/APEX 24.2 setup, do not silently mix it with the current 26ai/APEX 26.1 files; state which version matrix is being targeted and update all related docs and image references together.
 

@@ -46,7 +46,7 @@ The complete APEX directory obtained from Oracle is mounted into the ORDS contai
 
 | Component | Version / value |
 |---|---|
-| Oracle Database Free | 26ai through `ghcr.io/gvenzl/oracle-free:23.26.3` |
+| Oracle Database Free | 26ai through the latest supported explicit image tag in `ORACLE_FREE_IMAGE` |
 | ORDS | `26.2.3` |
 | Oracle APEX | `26.1` — download separately from Oracle |
 | Podman | tested with `5.8.2` |
@@ -54,7 +54,7 @@ The complete APEX directory obtained from Oracle is mounted into the ORDS contai
 | code-server | `4.137.0-39` — browser-based VS Code-compatible editor |
 | Host port for VS Code | `8443` on localhost (configurable through `.env`) |
 
-The versions are deliberately pinned in the Compose file. This keeps the playground reproducible; an update should always be an intentional version change.
+The installer resolves the latest supported explicit Database Free image tag before the first pull and stores it in the ignored local `.env`. The selected tag and digest are recorded in the local installation log. A mutable `latest` tag is not used.
 
 ## ✅ Prerequisites
 
@@ -102,7 +102,7 @@ Windows PowerShell, when `.env` does not already exist:
 Copy-Item .env.example .env
 ```
 
-In `.env`, replace at least `ORACLE_PASSWORD` and `ORACLE_PWD` with your own secure password. The `.env` file is intentionally listed in `.gitignore`.
+In `.env`, replace `ORACLE_PASSWORD`, `ORACLE_PWD`, `APP_USER_PASSWORD`, and `VSCODE_PASSWORD` with your own secure local passwords. Keep `APP_USER=GENDEV` unless you intentionally want a different application schema. The `.env` file is intentionally listed in `.gitignore`.
 
 ### 2. Prepare the Oracle Container Registry
 
@@ -112,16 +112,21 @@ ORDS may require a login to the Oracle Container Registry. Complete the login an
 podman login container-registry.oracle.com
 ```
 
-The images can optionally be pulled in advance:
+The installer resolves and pulls the current supported Database Free image through the local `.env` configuration:
 
 ```bash
-podman pull ghcr.io/gvenzl/oracle-free:23.26.3
-podman pull container-registry.oracle.com/database/ords:26.2.3
+podman-compose pull oraclefree ords
 ```
 
 ### 3. Initialize the database
 
-The database can be started independently before APEX. This follows the bootstrap sequence from the article:
+Download the public Oracle-augmented all-MiniLM-L12-v2 ONNX embedding model before starting a fresh database volume:
+
+```bash
+sh skills/apex-gen-dev-ecosystem/db/download-onnx-model.sh
+```
+
+The model is stored only in the ignored `workdir/onnx/` directory. No API key is required. The database can then be started independently before APEX. This follows the bootstrap sequence from the article:
 
 ```bash
 podman-compose up -d oraclefree
@@ -129,6 +134,8 @@ podman-compose logs -f oraclefree  # optional: follow initialization
 ```
 
 The first database start may take several minutes because the database files are initialized in the named volume.
+
+During this first initialization, the scripts in [`skills/apex-gen-dev-ecosystem/db/init/`](../skills/apex-gen-dev-ecosystem/db/init/) create the small demo schema, load the ONNX model into Oracle, generate 384-dimensional embeddings for the sample knowledge chunks, build the vector-search index, and print validation output. No API key is needed for this local seed data.
 
 ### 4. Provide the complete APEX distribution
 
@@ -169,7 +176,24 @@ First sign in to the `INTERNAL` workspace with the `ADMIN` account created durin
 
 Do not continue to VS Code until the database, ORDS, and APEX checks pass.
 
-### 7. Phase 2: Start browser-based VS Code
+### 7. Optional: publish the ORDS retrieval endpoint
+
+After ORDS is healthy, apply the separately maintained ORDS metadata script. This is intentionally not part of the database initialization mount because the ORDS package and metadata are available only after ORDS setup:
+
+```bash
+podman-compose exec -T oraclefree sqlplus / as sysdba \
+  < skills/apex-gen-dev-ecosystem/db/ords/01_ords_rag_api.sql
+```
+
+The authenticated endpoint is exposed at `/ords/gendev/v1/knowledge/search/`. It accepts a text query and generates its embedding inside Oracle:
+
+```text
+/ords/gendev/v1/knowledge/search/?q=vector%20search%20for%20APEX
+```
+
+This endpoint performs retrieval only. A future APEX application or AI module can use the returned context without placing an API key in the database seed scripts.
+
+### 8. Phase 2: Start browser-based VS Code
 
 Only after the core runtime is healthy, set `VSCODE_PASSWORD` in the local `.env`, download the latest public Oracle SQL Developer for VS Code `.vsix`, and start the optional editor:
 
@@ -324,6 +348,16 @@ podman-compose down -v
 ├── images/                       # article images and source notes
 └── skills/
     └── apex-gen-dev-ecosystem/
+        ├── db/
+        │   ├── download-onnx-model.sh
+        │   ├── init/
+        │   │   ├── 00_schema.sql
+        │   │   ├── 01_onnx_model.sql
+        │   │   ├── 01_sample_data.sql
+        │   │   ├── 02_vector_search.sql
+        │   │   └── 99_validation.sql
+        │   └── ords/
+        │       └── 01_ords_rag_api.sql
         ├── env/
         │   ├── apex-playground-runtime.md
         │   ├── db.env
@@ -339,6 +373,7 @@ podman-compose down -v
 - [📖 Original article by Sonja Meyer](https://medium.com/@sonja.meyer/do-it-yourself-updated-developer-playground-for-oracle-23ai-apex-24-2-ords-68c872fe4362)
 - [🧩 Oracle APEX Downloads](https://apex.oracle.com/en/learn/getting-started/)
 - [🌐 Oracle REST Data Services](https://www.oracle.com/database/technologies/appdev/rest.html)
+- [🧠 Oracle AI Vector Search: ONNX model import](https://docs.oracle.com/en/database/oracle/oracle-database/26/vecse/import-pretrained-models-onnx-format-vector-generation-database.html)
 - [📦 Oracle Container Registry](https://container-registry.oracle.com/)
 - [🧰 Oracle SQL Developer for VS Code downloads](https://www.oracle.com/database/sqldeveloper/vscode/download/)
 - [🐳 gvenzl/oci-oracle-free](https://github.com/gvenzl/oci-oracle-free)
