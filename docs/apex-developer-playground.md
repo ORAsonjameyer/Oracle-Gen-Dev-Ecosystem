@@ -15,9 +15,9 @@ A reproducible, containerized Oracle APEX playground for local development with 
 
 ## ✨ What this repository provides
 
-- 🐳 Two preconfigured services through `compose.yml`: the database and ORDS
+- 🐳 Three preconfigured services through `compose.yml`: the database, ORDS, and optional browser-based VS Code
 - 🧩 Automatic APEX/ORDS bootstrapping through the ORDS container image
-- 📦 Persistent named volumes for database data and ORDS configuration
+- 📦 Persistent named volumes for database data, ORDS configuration, and VS Code configuration/extensions
 - 🖼️ Local article images in [`images/`](../images/)
 - 🧠 A dedicated, version-controlled Codex skill in [`skills/apex-gen-dev-ecosystem/`](../skills/apex-gen-dev-ecosystem/)
 
@@ -27,13 +27,16 @@ A reproducible, containerized Oracle APEX playground for local development with 
 flowchart LR
     H[🧑‍💻 Host / Browser]
     O[🌐 ORDS :8181]
+    C[🧑‍💻 Browser-based VS Code :8443]
     A[🧩 APEX Distribution ./apex]
     D[(🗄️ Oracle Database Free 26ai :1521)]
     V[(💾 Named Volumes)]
 
     H --> O
+    H --> C
     A --> O
     O --> D
+    C --> D
     D --> V
 ```
 
@@ -48,12 +51,14 @@ The complete APEX directory obtained from Oracle is mounted into the ORDS contai
 | Oracle APEX | `26.1` — download separately from Oracle |
 | Podman | tested with `5.8.2` |
 | Host port for ORDS | `8181` (configurable through `.env`) |
+| code-server | `4.137.0-39` — browser-based VS Code-compatible editor |
+| Host port for VS Code | `8443` on localhost (configurable through `.env`) |
 
 The versions are deliberately pinned in the Compose file. This keeps the playground reproducible; an update should always be an intentional version change.
 
 ## ✅ Prerequisites
 
-- macOS or Windows with [Podman Desktop](https://podman-desktop.io/) or a compatible Podman installation
+- macOS, Linux, or Windows with [Podman Desktop](https://podman-desktop.io/) or a compatible Podman installation
 - At least **4 GB of memory** for the Podman VM
 - `podman-compose`, for example on macOS:
 
@@ -66,13 +71,14 @@ The versions are deliberately pinned in the Compose file. This keeps the playgro
 
 > ⚠️ The Oracle containers and APEX distribution are subject to the applicable Oracle license terms. The APEX package is therefore not committed to this repository.
 
-## 🖥️ macOS and Windows
+## 🖥️ macOS, Linux, and Windows
 
-The original article was created on a MacBook. The Compose topology is shared across macOS and Windows, while the APEX host path is configurable. Windows-specific runtime validation remains a follow-up task.
+The original article was created on a MacBook. The Compose topology is shared across macOS, Linux, and Windows, while the APEX host path is configurable. Windows-specific runtime validation remains a follow-up task.
 
 | Host | Active path in `APEX_HOST_DIR` |
 |---|---|
 | macOS / MacBook | `./apex` or `/Users/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
+| Linux | `./apex` or `/home/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
 | Windows | `./apex` or `C:/Users/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
 | Windows + WSL2 | `./apex` or `/mnt/c/Users/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
 
@@ -80,15 +86,17 @@ The shared templates [`db.env`](../skills/apex-gen-dev-ecosystem/env/db.env) and
 
 ## ⚡ Quick start
 
-### 1. Create the configuration
+### 1. Confirm the host platform and create the configuration
 
-macOS, Linux, or WSL2:
+Before running any command, confirm whether the host is macOS, Linux, Windows, or Windows + WSL2. Use the matching path format above. Keep `APEX_HOST_DIR=./apex` when the APEX directory is stored beside `compose.yml`.
+
+macOS, Linux, or WSL2, when `.env` does not already exist:
 
 ```bash
 cp .env.example .env
 ```
 
-Windows PowerShell:
+Windows PowerShell, when `.env` does not already exist:
 
 ```powershell
 Copy-Item .env.example .env
@@ -141,27 +149,36 @@ apex/
 
 > ❌ Copying only `apex/images` is not sufficient for this workflow. ORDS requires the complete APEX distribution.
 
-### 5. Start ORDS
+### 5. Start ORDS and complete the core runtime
 
 ```bash
 podman-compose up -d ords
 podman-compose ps
 ```
 
-Or start the complete stack when `./apex` is already present:
+This command starts only the core ORDS service after the database has been initialized. Do not start the optional VS Code service yet.
 
-```bash
-podman-compose up -d
-```
+### 6. Verify the core runtime
 
-### 6. Open APEX
-
-After ORDS has started successfully:
+After the database is healthy and ORDS has started successfully:
 
 - 🌐 ORDS landing page: <http://localhost:8181/ords>
 - 🛠️ APEX Administration Services: <http://localhost:8181/ords/apex_admin>
 
 First sign in to the `INTERNAL` workspace with the `ADMIN` account created during APEX initialization. Then create your own workspace, for example `DEV`, `APEX_TEST`, or `HR`.
+
+Do not continue to VS Code until the database, ORDS, and APEX checks pass.
+
+### 7. Phase 2: Start browser-based VS Code
+
+Only after the core runtime is healthy, set `VSCODE_PASSWORD` in the local `.env`, download the latest public Oracle SQL Developer for VS Code `.vsix`, and start the optional editor:
+
+```bash
+sh skills/apex-gen-dev-ecosystem/vscode/update-sql-developer-vsix.sh
+podman-compose up -d vscode
+```
+
+Open <http://127.0.0.1:8443>. The repository is available inside the editor at `/home/coder/project`, and the Oracle SQL Developer extension is installed from the local ignored `workdir/vscode/` directory. The module-specific operational files are kept in the [`vscode/` resource directory](../skills/apex-gen-dev-ecosystem/vscode/); the user-facing quick start remains in the root [`README.md`](../README.md).
 
 ## 🛠️ CLI commands from the article
 
@@ -170,7 +187,7 @@ First sign in to the `INTERNAL` workspace with the `ADMIN` account created durin
 | `podman-compose config` | Validate the Compose file |
 | `podman-compose up -d oraclefree` | Start only `oraclefree` |
 | `podman-compose up -d ords` | Start only `ords` |
-| `podman-compose up -d` | Start the complete stack in the background |
+| `podman-compose up -d` | Start all services only after the core runtime is verified and VS Code prerequisites are ready |
 | `podman-compose ps` | Show container status |
 | `podman-compose logs -f oraclefree` | Follow database logs |
 | `podman-compose logs -f ords` | Follow ORDS logs |
@@ -307,10 +324,14 @@ podman-compose down -v
 ├── images/                       # article images and source notes
 └── skills/
     └── apex-gen-dev-ecosystem/
-        └── env/
-            ├── apex-playground-runtime.md
-            ├── db.env
-            └── apex_app.env
+        ├── env/
+        │   ├── apex-playground-runtime.md
+        │   ├── db.env
+        │   └── apex_app.env
+        └── vscode/
+            ├── install-sql-developer-extension.sh
+            ├── update-sql-developer-vsix.sh
+            └── vscode.env
 ```
 
 ## 🔗 Further sources
@@ -319,6 +340,7 @@ podman-compose down -v
 - [🧩 Oracle APEX Downloads](https://apex.oracle.com/en/learn/getting-started/)
 - [🌐 Oracle REST Data Services](https://www.oracle.com/database/technologies/appdev/rest.html)
 - [📦 Oracle Container Registry](https://container-registry.oracle.com/)
+- [🧰 Oracle SQL Developer for VS Code downloads](https://www.oracle.com/database/sqldeveloper/vscode/download/)
 - [🐳 gvenzl/oci-oracle-free](https://github.com/gvenzl/oci-oracle-free)
 - [🦭 Podman Desktop](https://podman-desktop.io/)
 - [🛠️ podman-compose](https://docs.podman.io/en/stable/markdown/podman-compose.1.html)
