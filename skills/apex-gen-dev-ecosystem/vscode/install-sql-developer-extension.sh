@@ -41,4 +41,17 @@ else
   echo "Oracle SQL Developer for VS Code ${vsix_version} is already installed."
 fi
 
+project_root=${VSCODE_PROJECT_DIR:-/home/coder/project}
+sqlcl_resolver="$project_root/skills/apex-gen-dev-ecosystem/apex/resolve_sqlcl.sh"
+if [ -x "$sqlcl_resolver" ]; then
+  bundled_sqlcl=$(SQLCL_BIN= sh "$sqlcl_resolver" 2>/dev/null || true)
+  if [ -n "$bundled_sqlcl" ] && [ -x "$bundled_sqlcl" ]; then
+    export SQLCL_BIN="$bundled_sqlcl"
+    export PATH="$(dirname "$bundled_sqlcl"):$PATH"
+    echo "Bundled SQLcl is available in the VS Code terminal: $bundled_sqlcl"
+  else
+    echo "Warning: the SQL Developer extension was installed, but its bundled SQLcl executable was not located." >&2
+  fi
+fi
+
 exec /usr/bin/entrypoint.sh --bind-addr 0.0.0.0:8080 .

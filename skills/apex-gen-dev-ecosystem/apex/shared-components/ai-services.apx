@@ -1,0 +1,30 @@
+webCredential gendevAiCredential (
+    name: "GenDev AI Provider API Key"
+    type: httpHeader
+    advanced {
+        staticId: GENDEV_AI_CREDENTIAL
+    }
+    authentication {
+        credentialName: "Authorization"
+    }
+)
+
+genAIService gendevAiService (
+    name: "GenDev AI Service"
+    provider: openai
+    endpointUrl {
+        url: "https://api.openai.com/v1"
+    }
+    authentication {
+        credentials: @gendevAiCredential
+    }
+    advanced {
+        staticId: GENDEV_AI_SERVICE
+        modelName: "gpt-4o-mini"
+        serverTimeout: 60
+    }
+    appBuilder {
+        usedByAppBuilder: true
+        defaultForNewApps: false
+    }
+)

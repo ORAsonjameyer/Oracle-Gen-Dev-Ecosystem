@@ -1,17 +1,17 @@
 # 🚀 APEX Developer Playground
 
 ![Podman](https://img.shields.io/badge/Podman-5.8%2B-892CA0?logo=podman&logoColor=white)
-![Oracle Database Free](https://img.shields.io/badge/Oracle%20Database%20Free-26ai-F80000?logo=oracle&logoColor=white)
+![Oracle AI Database 26ai Free](https://img.shields.io/badge/Oracle%20AI%20Database%2026ai%20Free-F80000?logo=oracle&logoColor=white)
 ![APEX](https://img.shields.io/badge/APEX-26.1-0096D6?logo=oracle&logoColor=white)
 ![ORDS](https://img.shields.io/badge/ORDS-26.2.3-F80000?logo=oracle&logoColor=white)
 
-A reproducible, containerized Oracle APEX playground for local development with Podman, Oracle Database Free 26ai, ORDS, and APEX.
+A reproducible, containerized Oracle APEX playground for local development with Podman, Oracle AI Database 26ai Free, ORDS 26.2, and APEX 26.1.
 
 ![Container Development](../images/01-cover.png)
 
 > 🧭 This article is classified as `apex-playground-runtime` in the ecosystem. It describes the local platform/runtime layer—not the future database domain documentation or the future APEX application.
 
-> 📖 This GitHub adaptation is based on the article [“Do it yourself: updated Developer Playground for Oracle 26ai, APEX 26.1 & ORDS” by Sonja Meyer](https://medium.com/@sonja.meyer/do-it-yourself-updated-developer-playground-for-oracle-23ai-apex-24-2-ords-68c872fe4362). The URL slug still contains the former 23ai/24.2 title; the linked page has since been updated to the September 2026 version.
+> 📖 This GitHub adaptation is based on the article [“Do it yourself: updated Developer Playground for Oracle 26ai, APEX 26.1 & ORDS” by Sonja Meyer](https://medium.com/@sonja.meyer/do-it-yourself-updated-developer-playground-for-oracle-23ai-apex-24-2-ords-68c872fe4362). The source URL retains a historical slug; the linked page is maintained for the current 26ai-based setup.
 
 ## ✨ What this repository provides
 
@@ -29,7 +29,7 @@ flowchart LR
     O[🌐 ORDS :8181]
     C[🧑‍💻 Browser-based VS Code :8443]
     A[🧩 APEX Distribution ./apex]
-    D[(🗄️ Oracle Database Free 26ai :1521)]
+    D[(🗄️ Oracle AI Database 26ai Free :1521)]
     V[(💾 Named Volumes)]
 
     H --> O
@@ -46,9 +46,10 @@ The complete APEX directory obtained from Oracle is mounted into the ORDS contai
 
 | Component | Version / value |
 |---|---|
-| Oracle Database Free | 26ai through the latest supported explicit image tag in `ORACLE_FREE_IMAGE` |
+| Oracle AI Database Free | 26ai through the latest supported explicit `gvenzl/oracle-free` image tag in `ORACLE_FREE_IMAGE` |
 | ORDS | `26.2.3` |
 | Oracle APEX | `26.1` — download separately from Oracle |
+| SQLcl / APEXlang tooling | `26.2+` |
 | Podman | tested with `5.8.2` |
 | Host port for ORDS | `8181` (configurable through `.env`) |
 | code-server | `4.137.0-39` — browser-based VS Code-compatible editor |

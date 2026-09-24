@@ -1,6 +1,6 @@
 services:
   oraclefree:
-    image: ${ORACLE_FREE_IMAGE:-ghcr.io/gvenzl/oracle-free:23.26.3}
+    image: ${ORACLE_FREE_IMAGE:-ghcr.io/gvenzl/oracle-free:23.26.2}
     ports:
       - "${DB_HOST_PORT:-1521}:1521"
     volumes:
