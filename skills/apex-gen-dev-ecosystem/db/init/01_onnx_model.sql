@@ -14,34 +14,26 @@ SET SERVEROUTPUT ON
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = GENDEV;
 
+CREATE DIRECTORY IF NOT EXISTS GD_ONNX_DIR AS '/opt/oracle/onnx';
+
 DECLARE
-  l_directory_exists PLS_INTEGER;
   l_directory_path   VARCHAR2(4000);
   l_model_exists PLS_INTEGER;
   l_file_exists BOOLEAN := FALSE;
   l_file_length NUMBER;
   l_block_size  NUMBER;
 BEGIN
-  SELECT COUNT(*)
-    INTO l_directory_exists
+  SELECT DIRECTORY_PATH
+    INTO l_directory_path
     FROM ALL_DIRECTORIES
    WHERE DIRECTORY_NAME = 'GD_ONNX_DIR';
 
-  IF l_directory_exists = 0 THEN
-    EXECUTE IMMEDIATE 'CREATE DIRECTORY GD_ONNX_DIR AS ''/opt/oracle/onnx''';
-  ELSE
-    SELECT DIRECTORY_PATH
-      INTO l_directory_path
-      FROM ALL_DIRECTORIES
-     WHERE DIRECTORY_NAME = 'GD_ONNX_DIR';
-
-    IF l_directory_path <> '/opt/oracle/onnx' THEN
-      RAISE_APPLICATION_ERROR(
-        -20002,
-        'GD_ONNX_DIR already points to ' || l_directory_path ||
-        '; refusing to replace an existing directory definition.'
-      );
-    END IF;
+  IF l_directory_path <> '/opt/oracle/onnx' THEN
+    RAISE_APPLICATION_ERROR(
+      -20002,
+      'GD_ONNX_DIR already points to ' || l_directory_path ||
+      '; refusing to replace an existing directory definition.'
+    );
   END IF;
 
   EXECUTE IMMEDIATE 'GRANT READ ON DIRECTORY GD_ONNX_DIR TO GENDEV';

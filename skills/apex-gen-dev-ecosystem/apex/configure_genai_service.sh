@@ -133,6 +133,7 @@ trap cleanup EXIT HUP INT TERM
 
 cp -R "$SCRIPT_DIR" "$TEMP_APP"
 rm -f "$TEMP_APP/SKILL.md" "$TEMP_APP/validate_apexlang.sh" "$TEMP_APP/configure_genai_service.sh" "$TEMP_APP/export_apex_gendev_sql.sh"
+rm -rf "$TEMP_APP/sql_export" "$TEMP_APP/APEXlang_export"
 
 # Only non-secret provider metadata is patched into the temporary import.
 sed -i.bak \

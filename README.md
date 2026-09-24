@@ -104,7 +104,7 @@ sh skills/apex-gen-dev-ecosystem/apex/configure_genai_service.sh
 
 The script checks the application ID first, asks once for the provider and hidden API key, and stores the key in the APEX credential store. It supports OpenAI, Cohere, Google Gemini, and OpenAI-compatible APIs; OCI Generative AI requires its OCI-specific credential fields in APEX. The database ONNX/vector-search features continue to work without an external API key.
 
-The tracked `.apx` files are the maintainable source format. After a successful live import, [`export_apex_gendev_sql.sh`](skills/apex-gen-dev-ecosystem/apex/export_apex_gendev_sql.sh) can create the official SQL export in the ignored `workdir/apex-export/` directory without overwriting an earlier export.
+The tracked `.apx` files are the maintainable source format. After a successful live import, [`export_apex_gendev_sql.sh`](skills/apex-gen-dev-ecosystem/apex/export_apex_gendev_sql.sh) creates both official formats in new timestamped directories under [`sql_export/`](skills/apex-gen-dev-ecosystem/apex/sql_export/) and [`APEXlang_export/`](skills/apex-gen-dev-ecosystem/apex/APEXlang_export/) without overwriting an earlier export.
 
 ## 🛠️ Advanced: create additional applications
 
@@ -147,8 +147,10 @@ Both directories are intentionally ignored by Git and must never contain committ
     - `db.env` – database configuration template
     - `apex_app.env` – APEX/ORDS/host-path template
   - [`vscode/`](skills/apex-gen-dev-ecosystem/vscode/) – browser-based VS Code resources and scripts
-  - [`apex/`](skills/apex-gen-dev-ecosystem/apex/) – APEXlang application source and provider configuration scripts
+  - [`apex/`](skills/apex-gen-dev-ecosystem/apex/) – APEXlang application source, SQL/APEXlang export targets, and provider configuration scripts
     - `SKILL.md` – project-specific APEX application workflow and provider rules
+    - `sql_export/` – official SQL exports generated from a live APEX application
+    - `APEXlang_export/` – official APEXlang exports generated from a live APEX application
 
 ## 🔗 Source
 
