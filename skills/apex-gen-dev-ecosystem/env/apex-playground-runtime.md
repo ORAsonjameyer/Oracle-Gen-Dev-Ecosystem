@@ -5,7 +5,7 @@
 `apex-playground-runtime` names the local platform/runtime layer of the APEX Gen Dev Ecosystem:
 
 - Podman Desktop and Podman Compose
-- Oracle Database Free
+- Oracle AI Database 26ai Free
 - ORDS as the web/service layer
 - the locally supplied APEX distribution
 - host- and operating-system-specific paths
@@ -30,7 +30,7 @@ The relative path `./apex` is preferred when the repository and APEX directory a
 The guided installation is deliberately staged:
 
 1. Detect and confirm the host platform: macOS, Linux, Windows, or Windows + WSL2.
-2. Prepare and verify the core `oraclefree` + ORDS + complete APEX runtime.
+2. Prepare and verify the core Oracle AI Database 26ai Free + ORDS 26.2 + complete APEX 26.1 runtime.
 3. Only after the core endpoints are reachable, prepare and start the optional VS Code Compose service.
 
 Do not start the all-services Compose command as the first startup action because it also starts VS Code before the core runtime has been verified.
