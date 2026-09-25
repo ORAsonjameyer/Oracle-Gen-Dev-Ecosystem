@@ -7,6 +7,7 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd)"
+APP_SOURCE_DIR="${APEXLANG_SOURCE_DIR:-$SCRIPT_DIR/APEXlang_export}"
 SQLCL_BIN="${SQLCL_BIN:-}"
 APP_ID="${APEX_APPLICATION_ID:-100}"
 WORKSPACE="${APEX_WORKSPACE:-}"
@@ -21,7 +22,7 @@ die() {
 
 SQLCL_BIN="$(SQLCL_BIN="$SQLCL_BIN" sh "$SCRIPT_DIR/resolve_sqlcl.sh")" || die "SQLcl was not found. Run this from the VS Code terminal after the SQL Developer extension has been installed, or set SQLCL_BIN explicitly."
 
-[[ -d "$SCRIPT_DIR" ]] || die "APEX source directory is missing: $SCRIPT_DIR"
+[[ -d "$APP_SOURCE_DIR" ]] || die "APEXlang source directory is missing: $APP_SOURCE_DIR"
 [[ "$APP_ID" =~ ^[0-9]+$ ]] || die "APEX_APPLICATION_ID must be numeric."
 [[ -n "$WORKSPACE" ]] || read -r -p "APEX workspace name: " WORKSPACE
 [[ -n "$WORKSPACE" ]] || die "An APEX workspace is required."
@@ -131,9 +132,7 @@ cleanup() {
 }
 trap cleanup EXIT HUP INT TERM
 
-cp -R "$SCRIPT_DIR" "$TEMP_APP"
-rm -f "$TEMP_APP/SKILL.md" "$TEMP_APP/validate_apexlang.sh" "$TEMP_APP/configure_genai_service.sh" "$TEMP_APP/export_apex_gendev_sql.sh"
-rm -rf "$TEMP_APP/sql_export" "$TEMP_APP/APEXlang_export"
+cp -R "$APP_SOURCE_DIR/.apex" "$APP_SOURCE_DIR/application.apx" "$APP_SOURCE_DIR/deployments" "$APP_SOURCE_DIR/pages" "$APP_SOURCE_DIR/shared-components" "$TEMP_APP/"
 
 # Only non-secret provider metadata is patched into the temporary import.
 sed -i.bak \
