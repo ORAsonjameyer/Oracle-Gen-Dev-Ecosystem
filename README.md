@@ -38,7 +38,7 @@ The setup is designed to be transparent and fast: all routine questions are coll
 
 ## 🎥 Project video
 
-[![The GenDev Realms](images/gendevrealms-cover.png)](videos/gendevrealms.mp4)
+[![The modern APEX GenDev Ecosystem](images/gendevrealms-modern.png)](videos/gendevrealms.mp4)
 
 [▶️ Open `gendevrealms.mp4`](videos/gendevrealms.mp4)
 
