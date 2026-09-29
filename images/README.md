@@ -24,7 +24,8 @@ The order follows the presentation in the article. `01-cover.png` is the cover i
 
 | File | Usage |
 |---|---|
-| `gendevrealms-cover.png` | GenDev Realms project overview and README video thumbnail |
+| `gendevrealms-modern.png` | Current APEX GenDev Ecosystem overview and README video thumbnail |
+| `gendevrealms-cover.png` | Previous GenDev Realms artwork retained as an unused historical asset |
 
 The files are local copies of the Medium CDN assets. Copyright and usage rights remain with their respective owners.
 The project artwork was supplied for use in this repository.
