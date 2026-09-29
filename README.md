@@ -38,7 +38,7 @@ The setup is designed to be transparent and fast: all routine questions are coll
 
 ## 🎥 Project video
 
-[![The GenDev Realms](images/gendevrealms-cover.png)](videos/gendevrealms.mp4)
+[![The modern APEX GenDev Ecosystem](images/gendevrealms-modern.png)](videos/gendevrealms.mp4)
 
 [▶️ Open `gendevrealms.mp4`](videos/gendevrealms.mp4)
 
@@ -82,12 +82,12 @@ The database application user is `GENDEV` by default. Set both `APP_USER` and `A
 
 ## 🤖 Phase 2: APEX GenDev application
 
-After the core Oracle AI Database 26ai/ORDS 26.2/APEX 26.1 runtime is healthy, import the version-controlled APEXlang application from [`skills/apex-gen-dev-ecosystem/apex/`](skills/apex-gen-dev-ecosystem/apex/). It includes an AI Agent-backed Assistant page, a natural-language Interactive Report, and a Knowledge Search page for the local database grounding sample.
+After the core Oracle AI Database 26ai/ORDS 26.2/APEX 26.1 runtime is healthy, import the version-controlled APEXlang application from [`skills/apex-gen-dev-ecosystem/apex/APEXlang_export/`](skills/apex-gen-dev-ecosystem/apex/APEXlang_export/). It includes an AI Agent-backed Assistant page, a natural-language Interactive Report, and a Knowledge Search page for the local database grounding sample.
 
 Validate the source from the VS Code terminal, where the bundled SQLcl is available:
 
 ```bash
-sh skills/apex-gen-dev-ecosystem/apex/validate_apexlang.sh
+bash skills/apex-gen-dev-ecosystem/apex/validate_apexlang.sh
 ```
 
 The SQLcl installer imports the APEXlang source into the currently connected parsing schema:
@@ -99,12 +99,12 @@ sql GENDEV@<service> @skills/apex-gen-dev-ecosystem/apex/install_apex_gendev.sql
 To configure the external generative AI service, set `APEX_WORKSPACE`, `APEX_SCHEMA`, `APEX_APPLICATION_ID`, and a private `SQLCL_CONNECT_STRING`, then run:
 
 ```bash
-sh skills/apex-gen-dev-ecosystem/apex/configure_genai_service.sh
+bash skills/apex-gen-dev-ecosystem/apex/configure_genai_service.sh
 ```
 
 The script checks the application ID first, asks once for the provider and hidden API key, and stores the key in the APEX credential store. It supports OpenAI, Cohere, Google Gemini, and OpenAI-compatible APIs; OCI Generative AI requires its OCI-specific credential fields in APEX. The database ONNX/vector-search features continue to work without an external API key.
 
-The tracked `.apx` files are the maintainable source format. After a successful live import, [`export_apex_gendev_sql.sh`](skills/apex-gen-dev-ecosystem/apex/export_apex_gendev_sql.sh) can create the official SQL export in the ignored `workdir/apex-export/` directory without overwriting an earlier export.
+The tracked `.apx` files are the maintainable source format in [`APEXlang_export/`](skills/apex-gen-dev-ecosystem/apex/APEXlang_export/). After a successful live import, [`export_apex_gendev_sql.sh`](skills/apex-gen-dev-ecosystem/apex/export_apex_gendev_sql.sh) creates both official formats in new timestamped directories under [`sql_export/`](skills/apex-gen-dev-ecosystem/apex/sql_export/) and `APEXlang_export/` without overwriting an earlier export.
 
 ## 🛠️ Advanced: create additional applications
 
@@ -147,8 +147,10 @@ Both directories are intentionally ignored by Git and must never contain committ
     - `db.env` – database configuration template
     - `apex_app.env` – APEX/ORDS/host-path template
   - [`vscode/`](skills/apex-gen-dev-ecosystem/vscode/) – browser-based VS Code resources and scripts
-  - [`apex/`](skills/apex-gen-dev-ecosystem/apex/) – APEXlang application source and provider configuration scripts
+  - [`apex/`](skills/apex-gen-dev-ecosystem/apex/) – APEXlang application source, SQL/APEXlang export targets, and provider configuration scripts
     - `SKILL.md` – project-specific APEX application workflow and provider rules
+    - `sql_export/` – official SQL exports generated from a live APEX application
+    - `APEXlang_export/` – tracked `.apx` application source plus official APEXlang exports generated from a live APEX application
 
 ## 🔗 Source
 

@@ -44,6 +44,7 @@ Do not treat `db/init/` as a migration mechanism. For an existing volume, do not
 
 - Inspect before writing or executing. Never silently overwrite SQL scripts, model files, logs, exports, containers, volumes, or ORDS metadata.
 - Prefer idempotent DDL and seed logic. When a statement cannot be safely rerun, guard it with existence checks or stop with a precise conflict instead of swallowing errors.
+- Target Oracle AI Database 26ai exclusively and use native `CREATE ... IF NOT EXISTS` or `DROP ... IF EXISTS` syntax where the object type supports it. Preserve explicit validation for objects whose definition must also be checked, such as the ONNX directory path and the vector index configuration.
 - Use least-privilege connections for application work. Use the administrative connection only for operations that require it, and never place passwords in tracked files or logs.
 - Keep the database password, connection strings, registry credentials, and API keys outside the repository. The ONNX embedding path does not require an external AI provider or API key.
 - Validate both success and failure states. Record redacted results in a unique local log; never log full `.env` contents or secrets.

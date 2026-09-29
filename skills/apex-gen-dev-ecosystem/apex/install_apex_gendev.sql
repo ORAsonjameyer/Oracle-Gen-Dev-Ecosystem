@@ -6,4 +6,4 @@
 -- provider and its secret afterwards with configure_genai_service.sh.
 
 whenever sqlerror exit sql.sqlcode
-apex import -input "skills/apex-gen-dev-ecosystem/apex"
+apex import -input "skills/apex-gen-dev-ecosystem/apex/APEXlang_export"

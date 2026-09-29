@@ -13,9 +13,9 @@ This subskill is for the canonical Playground application. Do not use it as a ge
 
 ## Scope and source of truth
 
-- Keep the maintainable APEX application source in this directory using the standard APEXlang layout: `.apex/`, `application.apx`, `deployments/`, `pages/`, and `shared-components/`.
+- Keep the maintainable APEX application source in `APEXlang_export/` using the standard APEXlang layout: `.apex/`, `application.apx`, `deployments/`, `pages/`, and `shared-components/`.
 - Treat the tracked `.apx` files as the application source of truth. `install_apex_gendev.sql` is an SQLcl installer entry point, not a hand-written replacement for an official APEX export.
-- Generate an official SQL export only after a successful live import with `export_apex_gendev_sql.sh`. Store generated exports under ignored `workdir/apex-export/`; never overwrite an earlier export.
+- Generate official SQL and APEXlang exports only after a successful live import with `export_apex_gendev_sql.sh`. Store each run under new timestamped directories in `sql_export/` and `APEXlang_export/`; never overwrite an earlier export.
 - Keep all application files and instructions in English. Do not add an application README when the root README and this skill already provide the required guidance.
 
 ## Required order
