@@ -1,6 +1,6 @@
 services:
   oraclefree:
-    image: ${ORACLE_FREE_IMAGE:-ghcr.io/gvenzl/oracle-free:23.26.2}
+    image: ${ORACLE_FREE_IMAGE:-ghcr.io/gvenzl/oracle-free:23.26.3}
     ports:
       - "${DB_HOST_PORT:-1521}:1521"
     volumes:
@@ -25,6 +25,7 @@ services:
     environment:
       CONN_STRING: ${CONN_STRING}
       ORACLE_PWD: ${ORACLE_PWD}
+      ORACLE_USER_PWD: ${ORACLE_USER_PWD}
     volumes:
       - ords_config:/etc/ords/config
       - "${APEX_HOST_DIR:-./apex}:/opt/oracle/apex:ro"

@@ -8,7 +8,7 @@ This repository targets the current 26ai playground stack only:
 
 | Component | Supported target |
 | --- | --- |
-| Oracle AI Database Free | 26ai through `ghcr.io/gvenzl/oracle-free:23.26.2` |
+| Oracle AI Database Free | 26ai through `ghcr.io/gvenzl/oracle-free:23.26.3` |
 | Oracle APEX | 26.1 |
 | Oracle REST Data Services | 26.2.3 |
 | SQLcl / APEXlang tooling | 26.2+ |

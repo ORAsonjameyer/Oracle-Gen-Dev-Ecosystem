@@ -18,6 +18,7 @@ When a new user says `Please install APEX Gen Dev`, treat it as a complete guide
 - In the absence of podman and podman compose, check if you can find docker and docker compose. Use whichever you find present.
 - Explain the planned stages in plain English: platform-specific prerequisites, destination directories, configuration, image/package downloads including the public ONNX model, core Database/ORDS/APEX Compose startup, database model/seed validation, optional ORDS retrieval metadata, core health checks, and only then optional VS Code Compose startup. Do not use the `-slim` image, it does not contain Oracle TEXT, required for `DBMS_VECTOR_CHAIN`
 - After inspection, present one concise installation plan containing the detected platform, target directories, configuration changes, prerequisite installations, downloads, and the two startup phases. Ask once for confirmation of all listed non-destructive actions instead of asking before each individual download or installer step.
+- Read the documentation covering vector indices and the vector pool at https://docs.oracle.com/en/database/oracle/oracle-database/26/vecse/size-vector-pool.html and size the vector pool as applicable. Begin with a vector_area_size of 128M unless the documentation suggests otherwise.
 - Group ordinary conflict decisions into the same summary when possible. Ask a follow-up only when an existing file, container, machine, network, or volume needs a different decision, or when a destructive action, Oracle login/terms prompt, missing credential, or unexpected blocker requires separate consent.
 - Use a single checkpoint in this form: `Detected platform: <platform>. Proposed paths: <paths>. Planned actions: <prerequisites, downloads, core startup, verification, APEX app import/provider setup, VS Code startup>. Conflicts: <none or list>. Continue with this plan?`
 - After the initial confirmation, run the approved plan without routine questions. Verify each state-changing step, continue automatically to the next stage when checks pass, and stop only for a listed exception or a genuine blocker.
@@ -66,9 +67,10 @@ When a new user says `Please install APEX Gen Dev`, treat it as a complete guide
 ## Tool installation and system changes
 
 - Check first whether Podman Desktop, Podman, and the required Compose provider are already installed and usable on the host.
+- If the podman based toolchain is not found, check for Docker and docker compose
 - If a required tool is missing, explain the exact tool, target platform, official installation source, expected permissions, and likely system changes before asking the user for explicit confirmation.
-- Never install Podman Desktop, Podman, Compose tooling, WSL2, virtualization components, or related system dependencies silently.
-- After confirmation, use the official Podman installation path or the host's trusted package manager, then verify the installation with version and runtime checks before changing the playground.
+- Never install Podman Desktop, Podman, Compose tooling, WSL2, virtualization components, or related system dependencies silently. The same applies to the docker toolchain: never install any of these silently
+- After confirmation, use the official Podman installation path or the host's trusted package manager, then verify the installation with version and runtime checks before changing the playground. Substitute podman with docker if podman is not available
 - Treat changes to existing Podman machines, virtualization settings, containers, networks, and volumes as separate state changes; ask for confirmation before making them.
 
 ## Downloads and confirmation gates
@@ -82,8 +84,8 @@ When a new user says `Please install APEX Gen Dev`, treat it as a complete guide
 
 ## Operating workflow
 
-1. Inspect the current README, relevant Markdown document, Compose file if applicable, `.env.example`, existing playground components, installed Podman tooling, and `git status` before changing anything.
-2. Identify and confirm the host platform before choosing commands, path syntax, or Podman Desktop/WSL2 guidance.
+1. Inspect the current README, relevant Markdown document, Compose file if applicable, `.env.example`, existing playground components, installed Podman or Docker tooling, and `git status` before changing anything.
+2. Identify and confirm the host platform before choosing commands, path syntax, or Docker/Podman Desktop/WSL2 guidance.
 3. Check the requested version against the linked article and authoritative Oracle or upstream image documentation. The article URL may retain an older title slug while the page has newer version notes.
 4. For documentation work, write an original GitHub-oriented explanation with concise code snippets, source links, warnings, and runnable commands. Do not reproduce the article verbatim.
 5. For implementation work, preserve the core two-service topology: `oraclefree` on the Compose network and `ords` depending on the database healthcheck. Treat VS Code as an optional third service and do not start it until the core runtime passes its health and endpoint checks.
@@ -94,7 +96,7 @@ When a new user says `Please install APEX Gen Dev`, treat it as a complete guide
 
 ## Change guidance
 
-- Prefer documenting the underlying `podman-compose` commands directly in the article; keep runtime automation separate from the documentation layer.
+- Prefer documenting the underlying `podman-compose` or `docker compose` commands directly in the article; keep runtime automation separate from the documentation layer.
 - Keep `ORACLE_FREE_IMAGE`, `ORACLE_PASSWORD`, `ORACLE_PWD`, `APP_USER`, `APP_USER_PASSWORD`, `ONNX_HOST_DIR`, `CONN_STRING`, `DB_HOST_PORT`, `HOST_PORT`, `ORDS_VERSION`, `APEX_HOST_DIR`, `VSCODE_VERSION`, `VSCODE_PASSWORD`, `VSCODE_HOST_PORT`, `VSCODE_WORKSPACE_DIR`, and `SQLDEV_VSIX_DIR` in `.env.example` aligned with `compose.yml`.
 - Do not require an API key for the initial demo database. The seed data uses the database-resident ONNX embedding model and runs without an external AI provider. Add provider credentials only when a later module introduces external text generation or another remote model, and keep them in the ignored local `.env` or a secret provider.
 - For the VS Code container, explain that code-server is a browser-based VS Code-compatible editor, that its default extension gallery differs from Microsoft's marketplace, and that its local password must be changed before use.
