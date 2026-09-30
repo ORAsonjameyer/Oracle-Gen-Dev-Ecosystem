@@ -1,60 +1,123 @@
-page aiAssistant (
-    name: "AI Assistant"
-    alias: AI_ASSISTANT
-    page: 2
-    title: "AI Assistant"
-    region explanation (
-        name: "AI Assistant Explanation"
-        title: "Generative AI"
-        type: staticContent
+page 2 (
+    name: AI Assistant
+    alias: AI-ASSISTANT
+    title: AI Assistant
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region breadcrumb (
+        name: Breadcrumb
+        type: breadcrumb
         source {
-            htmlCode: ```
-<p>Ask the configured generative AI service a question. The provider and credential are selected during installation.</p>
-```
+            breadcrumb: @breadcrumb
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/title-bar
+            templateOptions: [
+                #DEFAULT#
+                t-BreadcrumbRegion--useBreadcrumbTitle
+            ]
+        }
+        componentAppearance {
+            breadcrumbTemplate: @/breadcrumb
+            templateOptions: #DEFAULT#
         }
     )
-    pageItem promptInput (
-        name: P2_PROMPT
-        type: textarea
+
+    pageItem P2_ANSWER (
+        type: displayOnly
+        label {
+            label: Answer
+            alignment: left
+        }
+        settings {
+            format: markdown
+        }
+        layout {
+            sequence: 30
+            slot: body
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+        }
+        sessionState {
+            dataType: clob
+        }
     )
-    pageItem responseOutput (
-        name: P2_RESPONSE
-        type: textarea
+
+    pageItem P2_PROMPT (
+        type: textField
+        label {
+            label: Prompt
+            alignment: left
+        }
+        layout {
+            sequence: 10
+            slot: body
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
     )
-    button askAi (
+
+    button ask-ai (
         buttonName: ASK_AI
-        label: "Generate response"
+        label: Ask Ai
+        layout {
+            sequence: 40
+            slot: body
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-ai-innovation-lightbulb
+        }
         behavior {
-            type: standard
-            action: submitPage
-            executeValidations: false
-            showProcessing: true
+            warnOnUnsavedChanges: doNotCheck
         }
     )
-    process generateResponse (
-        name: "Generate AI Response"
-        type: executeCode
-        source {
-            location: localDatabase
-            language: plsql
-    plsqlCode: ```
-begin
-    :P2_RESPONSE := apex_ai.generate(
-        p_prompt          => :P2_PROMPT,
-        p_agent_static_id => 'GENDEV_AI_AGENT'
-    );
-exception
-    when others then
-        :P2_RESPONSE := 'The AI request could not be completed: ' || sqlerrm;
-end;
-```
+
+    process generate-text-with-ai (
+        name: Generate Text with AI
+        type: generateTextWithAi
+        genAI {
+            service: @gendevplaygroundaiservice
+        }
+        inputValue {
+            item: P2_PROMPT
+        }
+        useResponse {
+            item: P2_ANSWER
         }
         execution {
-            point: afterSubmit
             sequence: 10
         }
         advanced {
-            staticId: GENDEV_GENERATE_RESPONSE
+            executionMappingIdentifier: 7801204777599112
         }
     )
+
 )
+

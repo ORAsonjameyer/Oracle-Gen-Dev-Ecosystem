@@ -1,0 +1,25 @@
+searchConfig vector-search (
+    name: Vector-Search
+    type: vector
+    source {
+        tableName: GD_KNOWLEDGE_SEARCH_V
+    }
+    vectorAttributes {
+        provider: @all-minilm-l12-v2
+        columnName: EMBEDDING
+        searchType: approx
+        targetAccuracy: 95
+    }
+    columnMapping {
+        primaryKey1Column: CHUNK_ID
+        titleColumn: DOCUMENT_TITLE
+        descriptionColumn: CHUNK_TEXT
+    }
+    iconAndBadge {
+        iconSource: initials
+    }
+    performance {
+        maxRowsToReturn: 100
+    }
+)
+

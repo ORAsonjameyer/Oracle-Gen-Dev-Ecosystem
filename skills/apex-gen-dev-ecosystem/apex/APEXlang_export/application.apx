@@ -1,32 +1,56 @@
-app gendevApp (
-    alias: APEX_GENDEV
-    name: "APEX GenDev Ecosystem"
-    type: standard
-    version: "1.0.0"
-    genAI {
-        service: @gendevAiService
-        aiConsentMessage: ```
-This playground sends prompts to the AI provider configured by the operator.
-Do not submit confidential or personal information.
-```
+app APEX-GENDEV-ECOSYSTEM (
+    name: APEX GenDev Ecosystem
+    logo {
+        type: text
+        text: APEX GenDev Ecosystem
     }
-    aiAgent gendevAgent (
-        name: "GenDev Grounded Assistant"
-        genAI {
-            service: @gendevAiService
-            systemPrompt: ```
-You are the GenDev Grounded Assistant. Explain Oracle AI Database 26ai, APEX 26.1, ORDS 26.2, vector search, and APEX application development in clear language. Do not invent database facts.
-```
-            welcomeMessage: ```
-Ask about the Playground, its data model, vector search, or APEX GenDev features.
-```
+    navigation {
+        homeUrl: {
+            page: 1
         }
-        responseFormat {
-            type: text
+        loginUrl: {
+            page: LOGIN
         }
-        advanced {
-            staticId: GENDEV_AI_AGENT
-            temperature: 0.2
+    }
+    navigationMenu {
+        listTemplate: @/side-navigation-menu
+        templateOptions: [
+            #DEFAULT#
+            t-TreeNav--styleA
+            js-navCollapsed--hidden
+        ]
+        list: @navigation-menu
+    }
+    navigationBar {
+        list: @navigation-bar
+        listTemplate: @/navigation-bar
+        templateOptions: #DEFAULT#
+    }
+    userInterface {
+        currentTheme: @universal-theme
+        globalPage: 0
+        addBuiltWithApexToFooter: false
+    }
+    appFormatMasks {
+        date: DS
+        timestamp: DS
+        timestampTimeZone: DS
+    }
+    authentication {
+        scheme: @oracle-apex-accounts
+    }
+    sessionStateProtection {
+        checksumSalt: D45523F936FFE94BD6BA3033F37743B8C0FB9D2D507B6273178C1A727F2A7863
+    }
+    runtime {
+        allowFeedback: true
+    }
+
+    substitution APP_NAME (
+        value {
+            staticValue: APEX GenDev Ecosystem
         }
     )
+
 )
+

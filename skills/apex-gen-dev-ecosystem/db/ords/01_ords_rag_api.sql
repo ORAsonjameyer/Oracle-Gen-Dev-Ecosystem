@@ -12,6 +12,10 @@ SET SERVEROUTPUT ON
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = GENDEV;
 
+DECLARE
+  l_roles    OWA.VC_ARR;
+  l_patterns OWA.VC_ARR;
+  l_modules  OWA.VC_ARR;
 BEGIN
   ORDS.ENABLE_SCHEMA(
     p_enabled          => TRUE,
@@ -69,7 +73,7 @@ BEGIN
     p_module_name        => 'gendev.rag',
     p_pattern            => 'knowledge/search/',
     p_method             => 'GET',
-    p_name               => 'q',
+    p_name               => 'query',
     p_bind_variable_name => 'q',
     p_source_type        => 'URI',
     p_param_type         => 'STRING',
@@ -77,8 +81,23 @@ BEGIN
     p_comments           => 'Text query embedded with the database-resident ONNX model'
   );
 
+  ORDS.DEFINE_PRIVILEGE(
+    p_privilege_name => 'gendev.rag.read',
+    p_roles          => l_roles,
+    p_patterns       => l_patterns,
+    p_modules        => l_modules,
+    p_label          => 'GenDev RAG Read',
+    p_description    => 'Authenticated access to GenDev vector retrieval',
+    p_comments       => NULL
+  );
+
+  ORDS.SET_MODULE_PRIVILEGE(
+    p_module_name    => 'gendev.rag',
+    p_privilege_name => 'gendev.rag.read'
+  );
+
   COMMIT;
 END;
 /
 
-PROMPT ORDS endpoint ready: /ords/gendev/v1/knowledge/search/?q=vector%20search%20for%20APEX
+PROMPT ORDS endpoint ready: /ords/gendev/v1/knowledge/search/?query=vector%20search%20for%20APEX

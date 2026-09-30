@@ -11,7 +11,7 @@ Use this skill when a task concerns this repository's local APEX playground, its
 
 ## Guided first-run onboarding
 
-When a new user says `Please install APEX Gen Dev`, treat it as a complete guided installation request. The user should not need to know the commands or repository structure.
+When a new user says `Please install APEX Gen Dev`, treat it as a complete guided installation request. The user should not need to know the commands or repository structure. If not indicated differently work with sane defaults and prompt the user as little as possible, assume a _silent_ mode installation. This is a dedicated playground environment and can be brought up and torn down at any time. No special precautions are to be taken.
 
 - Start by detecting the host platform (macOS, Linux, Windows, or Windows + WSL2), current working directory, installed Podman tooling, existing Compose files, containers, volumes, local `.env`, APEX directory, and the repository state. If the platform is not known, ask the user before selecting commands or paths.
 - Complete the read-only preflight before asking anything: collect all routine choices in one initial questionnaire, including platform, proposed destinations, permission to install missing prerequisites, registry/download readiness, local credential setup, and how to handle any existing components.
