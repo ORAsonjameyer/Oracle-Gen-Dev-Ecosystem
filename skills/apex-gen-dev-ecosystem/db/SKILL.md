@@ -23,7 +23,7 @@ This subskill protects and evolves the canonical Playground database. For unrela
 1. Inspect the host platform, Compose file, local `.env`, running containers, database volume, target schema, and all existing DB scripts.
 2. Resolve whether this is a fresh database volume or an existing stateful database. `db/init/` scripts run automatically only on first initialization.
 3. Check the ONNX destination and download the public `all-MiniLM-L12-v2` model into ignored `workdir/onnx/` only after the consolidated installation approval.
-4. Start and verify Oracle AI Database 26ai Free before applying ORDS 26.2 metadata.
+4. Start and verify Oracle AI Database 26ai Free before applying ORDS metadata.
 5. Apply `db/ords/01_ords_rag_api.sql` only after ORDS is healthy.
 6. Run validation queries and verify the schema, sample data, model, embeddings, vector index, and optional ORDS retrieval endpoint.
 7. Hand off to the APEX application subskill only after the database contract is verified.
@@ -67,4 +67,4 @@ Report the selected database image and volume state, model download status, init
 
 - Oracle ONNX model import guidance: <https://docs.oracle.com/en/database/oracle/oracle-database/26/vecse/import-pretrained-models-onnx-format-vector-generation-database.html>
 - Oracle Database vector search: <https://docs.oracle.com/en/database/oracle/oracle-database/26/vecse/>
-- Oracle ORDS documentation: <https://docs.oracle.com/en/database/oracle/oracle-rest-data-services/26.2/>
+- Oracle ORDS documentation: <https://docs.oracle.com/en/database/oracle/oracle-rest-data-services/>

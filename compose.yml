@@ -1,6 +1,6 @@
 services:
   oraclefree:
-    image: ${ORACLE_FREE_IMAGE:-ghcr.io/gvenzl/oracle-free:23.26.3}
+    image: ${ORACLE_FREE_IMAGE:-ghcr.io/gvenzl/oracle-free:latest}
     ports:
       - "${DB_HOST_PORT:-1521}:1521"
     volumes:
@@ -21,7 +21,7 @@ services:
 
   ords:
     hostname: ords-node
-    image: container-registry.oracle.com/database/ords:${ORDS_VERSION:-26.2.3}
+    image: container-registry.oracle.com/database/ords:${ORDS_VERSION:-latest}
     environment:
       CONN_STRING: ${CONN_STRING}
       ORACLE_PWD: ${ORACLE_PWD}

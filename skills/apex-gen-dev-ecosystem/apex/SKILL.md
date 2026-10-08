@@ -48,9 +48,9 @@ The local database ONNX embedding model and the Knowledge Search page do not req
 ## Application features
 
 - Home page: explains the GenDev data and AI path.
-- AI Assistant page: calls the APEX 26.1 agent-aware `APEX_AI.GENERATE` overload with agent static ID `GENDEV_AI_AGENT`.
+- AI Assistant page: calls the APEX 26.2 agent-aware `APEX_AI.GENERATE` overload with agent static ID `GENDEV_AI_AGENT`.
 - Knowledge Search page: reads `GENDEV.GD_KNOWLEDGE_SEARCH_V` and demonstrates local database grounding.
-- Interactive Report AI: enables APEX 26.1 natural-language search with the `GENDEV_AI_AGENT`.
+- Interactive Report AI: enables APEX 26.2 natural-language search with the `GENDEV_AI_AGENT`.
 - Shared AI service: references credential static ID `GENDEV_AI_CREDENTIAL` and is patched only in the disposable provider-specific import copy.
 
 When changing a page or component, preserve the one-declaration-per-block APEXlang structure, use compiler-backed property truth where available, and keep database-dependent SQL aligned with the DB subskill's schema contract.
@@ -64,9 +64,7 @@ When changing a page or component, preserve the one-declaration-per-block APEXla
 
 ## References
 
-- APEXlang structure and authoring: <https://docs.oracle.com/en/database/oracle/apex/26.1/apxdc/working-apexlang.html>
+- APEXlang structure and authoring: <https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/working-apexlang.html>
 - SQLcl 26.2 APEXlang validate/import/export: <https://docs.oracle.com/en/database/oracle/sql-developer-command-line/>
-- APEX GenAI service configuration: <https://docs.oracle.com/en/database/oracle/apex/26.1/apxdc/configuring-generative-ai-service.html>
-- APEX AI agents and tools: <https://docs.oracle.com/en/database/oracle/apex/26.1/htmdb/managing-ai-agents-and-ai-tools.html>
-- APEX AI natural-language Interactive Reports: <https://docs.oracle.com/en/database/oracle/apex/26.1/htmdb/adding-natural-language-support-to-interactive-reports.html>
-- Agent-aware `APEX_AI.GENERATE`: <https://docs.oracle.com/en/database/oracle/apex/26.1/aeapi/APEX_AI.GENERATE-Function-Signature-1.html>
+- APEX GenAI services, AI agents and tools, and natural-language Interactive Reports: [APEX 26.2 App Builder User's Guide](https://docs.oracle.com/en/database/oracle/apex/26.2/htmdb/).
+- Agent-aware `APEX_AI.GENERATE`: [APEX 26.2 API Reference](https://docs.oracle.com/en/database/oracle/apex/26.2/aeapi/).

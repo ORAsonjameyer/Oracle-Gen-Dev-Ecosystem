@@ -8,12 +8,12 @@ This repository targets the current 26ai playground stack only:
 
 | Component | Supported target |
 | --- | --- |
-| Oracle AI Database Free | 26ai through `ghcr.io/gvenzl/oracle-free:23.26.3` |
-| Oracle APEX | 26.1 |
-| Oracle REST Data Services | 26.2.3 |
-| SQLcl / APEXlang tooling | 26.2+ |
+| Oracle AI Database Free | 23.26.3 or `ghcr.io/gvenzl/oracle-free:latest` |
+| Oracle APEX | 26.2 |
+| Oracle REST Data Services | 26.3.0 or `container-registry.oracle.com/database/ords:latest` |
+| SQLcl | 26.3.0 |
 
-The APEX application uses APEX 26.1 AI Agents, agent-aware `APEX_AI.GENERATE`, and Natural-Language Interactive Report search. Do not substitute legacy runtime versions or a mutable `latest` database image tag.
+The APEX application uses APEX 26.2 AI Agents, agent-aware `APEX_AI.GENERATE`, and Natural-Language Interactive Report search. Use the `latest` container image tags configured for Database Free and ORDS.
 
 ## 🧭 Guided installation for new users
 
@@ -44,7 +44,7 @@ The setup is designed to be transparent and fast: all routine questions are coll
 
 ## 🧑‍💻 Optional browser-based VS Code
 
-The Compose stack includes an optional browser-based VS Code environment powered by [code-server](https://github.com/coder/code-server). It must be started only after the [core Oracle AI Database 26ai/ORDS 26.2/APEX 26.1 runtime](docs/apex-developer-playground.md) and the APEX GenDev application are healthy and reachable. It joins the same Compose network as Oracle AI Database 26ai Free and ORDS 26.2, so it can be used as the development workspace for the playground.
+The Compose stack includes an optional browser-based VS Code environment powered by [code-server](https://github.com/coder/code-server). It must be started only after the [core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime](docs/apex-developer-playground.md) and the APEX GenDev application are healthy and reachable. It joins the same Compose network as Oracle AI Database 26ai Free and ORDS, so it can be used as the development workspace for the playground.
 
 1. Use the existing `.env` created during the core setup. If it does not exist, copy [`.env.example`](.env.example) to `.env` without overwriting another file.
 2. Change `VSCODE_PASSWORD` in `.env` to a private local password.
@@ -82,7 +82,7 @@ The database application user is `GENDEV` by default. Set both `APP_USER` and `A
 
 ## 🤖 Phase 2: APEX GenDev application
 
-After the core Oracle AI Database 26ai/ORDS 26.2/APEX 26.1 runtime is healthy, import the version-controlled APEXlang application from [`skills/apex-gen-dev-ecosystem/apex/APEXlang_export/`](skills/apex-gen-dev-ecosystem/apex/APEXlang_export/). It includes an AI Agent-backed Assistant page, a natural-language Interactive Report, and a Knowledge Search page for the local database grounding sample.
+After the core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime is healthy, import the version-controlled APEXlang application from [`skills/apex-gen-dev-ecosystem/apex/APEXlang_export/`](skills/apex-gen-dev-ecosystem/apex/APEXlang_export/). It includes an AI Agent-backed Assistant page, a natural-language Interactive Report, and a Knowledge Search page for the local database grounding sample.
 
 Validate the source from the VS Code terminal, where the bundled SQLcl is available:
 
@@ -135,7 +135,7 @@ Both directories are intentionally ignored by Git and must never contain committ
 
 ## 📦 Supporting files
 
-- [`compose.yml`](compose.yml) – current container definition for Oracle AI Database 26ai Free, ORDS 26.2, and optional VS Code
+- [`compose.yml`](compose.yml) – current container definition for Oracle AI Database 26ai Free, ORDS, and optional VS Code
 - [`.env.example`](.env.example) – example configuration without real credentials
 - [`images/`](images/) – locally stored article images and source notes
 - [`videos/`](videos/) – project videos, including the GenDevRealms walkthrough

@@ -2,16 +2,16 @@
 
 ![Podman](https://img.shields.io/badge/Podman-5.8%2B-892CA0?logo=podman&logoColor=white)
 ![Oracle AI Database 26ai Free](https://img.shields.io/badge/Oracle%20AI%20Database%2026ai%20Free-F80000?logo=oracle&logoColor=white)
-![APEX](https://img.shields.io/badge/APEX-26.1-0096D6?logo=oracle&logoColor=white)
-![ORDS](https://img.shields.io/badge/ORDS-26.2.3-F80000?logo=oracle&logoColor=white)
+![APEX](https://img.shields.io/badge/APEX-26.2-0096D6?logo=oracle&logoColor=white)
+![ORDS](https://img.shields.io/badge/ORDS-latest-F80000?logo=oracle&logoColor=white)
 
-A reproducible, containerized Oracle APEX playground for local development with Podman, Oracle AI Database 26ai Free, ORDS 26.2, and APEX 26.1.
+A reproducible, containerized Oracle APEX playground for local development with Podman, Oracle AI Database 26ai Free, ORDS, and APEX 26.2.
 
 ![Container Development](../images/01-cover.png)
 
 > 🧭 This article is classified as `apex-playground-runtime` in the ecosystem. It describes the local platform/runtime layer—not the future database domain documentation or the future APEX application.
 
-> 📖 This GitHub adaptation is based on the article [“Do it yourself: updated Developer Playground for Oracle 26ai, APEX 26.1 & ORDS” by Sonja Meyer](https://medium.com/@sonja.meyer/do-it-yourself-updated-developer-playground-for-oracle-23ai-apex-24-2-ords-68c872fe4362). The source URL retains a historical slug; the linked page is maintained for the current 26ai-based setup.
+> 📖 This GitHub adaptation is based on the article [“Do it yourself: updated Developer Playground for Oracle 26ai, APEX 26.1 & ORDS” by Sonja Meyer](https://medium.com/@sonja.meyer/do-it-yourself-updated-developer-playground-for-oracle-23ai-apex-24-2-ords-68c872fe4362). The source title and URL describe the original article. This repository uses the `latest` container image tags for Database Free and ORDS, with APEX `26.2`.
 
 ## ✨ What this repository provides
 
@@ -46,16 +46,16 @@ The complete APEX directory obtained from Oracle is mounted into the ORDS contai
 
 | Component | Version / value |
 |---|---|
-| Oracle AI Database Free | 26ai through the latest supported explicit `gvenzl/oracle-free` image tag in `ORACLE_FREE_IMAGE` |
-| ORDS | `26.2.3` |
-| Oracle APEX | `26.1` — download separately from Oracle |
+| Oracle AI Database Free | 26ai through `ghcr.io/gvenzl/oracle-free:latest` |
+| ORDS | `container-registry.oracle.com/database/ords:latest` |
+| Oracle APEX | `26.2` — download separately from Oracle |
 | SQLcl / APEXlang tooling | `26.2+` |
 | Podman | tested with `5.8.2` |
 | Host port for ORDS | `8181` (configurable through `.env`) |
 | code-server | `4.137.0-39` — browser-based VS Code-compatible editor |
 | Host port for VS Code | `8443` on localhost (configurable through `.env`) |
 
-The installer resolves the latest supported explicit Database Free image tag before the first pull and stores it in the ignored local `.env`. The selected tag and digest are recorded in the local installation log. A mutable `latest` tag is not used.
+Database Free uses `ghcr.io/gvenzl/oracle-free:latest` and ORDS uses `container-registry.oracle.com/database/ords:latest`. These defaults are set in `skills/apex-gen-dev-ecosystem/env/env.playground` and the Compose fallbacks. Record the actual image digests in the local installation log to identify the releases used by each installation.
 
 ## ✅ Prerequisites
 
@@ -140,7 +140,7 @@ During this first initialization, the scripts in [`skills/apex-gen-dev-ecosystem
 
 ### 4. Provide the complete APEX distribution
 
-1. Download APEX 26.1 from Oracle.
+1. Download the complete APEX 26.2 distribution from [Oracle APEX Downloads](https://www.oracle.com/tools/downloads/apex-downloads/). Verify that `apex/images/apex_version.txt` reports `26.2` before starting ORDS. `APEX_VERSION=26.2` records the required version; it does not download APEX or upgrade an existing installation.
 2. Extract the archive.
 3. Place the **complete** extracted directory as `./apex` next to `compose.yml`.
 
@@ -324,7 +324,7 @@ Check the Oracle Container Registry login and repository permissions:
 
 ```bash
 podman login container-registry.oracle.com
-podman pull container-registry.oracle.com/database/ords:26.2.3
+podman pull container-registry.oracle.com/database/ords:latest
 ```
 
 ### Old database data prevents clean reinitialization
