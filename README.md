@@ -2,25 +2,19 @@
 
 Modular GitHub documentation and executable building blocks for a local Oracle APEX Gen Dev ecosystem.
 
-## 🎯 Supported version matrix
+<a href="videos/gendevrealms.mp4">
+  <img src="images/gendevrealms-modern.png" alt="The modern APEX GenDev Ecosystem" width="80%">
+</a>
 
-This repository targets the current 26ai playground stack only:
+[▶️ Open `gendevrealms.mp4`](videos/gendevrealms.mp4)
 
-| Component | Supported target |
-| --- | --- |
-| Oracle AI Database Free | 23.26.3 or `ghcr.io/gvenzl/oracle-free:latest` |
-| Oracle APEX | 26.2 |
-| Oracle REST Data Services | 26.3.0 or `container-registry.oracle.com/database/ords:latest` |
-| SQLcl | 26.3.0 |
-
-The APEX application uses APEX 26.2 AI Agents, agent-aware `APEX_AI.GENERATE`, and Natural-Language Interactive Report search. Use the `latest` container image tags configured for Database Free and ORDS.
 
 ## 🧭 Guided installation for new users
 
 You do not need to know Podman, Compose, Oracle Database, or command-line tools to get started. 
 Ask your favorite agent like Codex to do the whole setup for you:
 
-> Please install APEX Gen Dev
+> <span style="color: #0067B9; font-size: 130%;"><strong>Please install APEX Gen Dev</strong></span>
 
 The guided setup will:
 
@@ -37,11 +31,18 @@ The guided setup will:
 
 The setup is designed to be transparent and fast: all routine questions are collected during the initial preflight, the complete planned action set is shown before the system changes, and the approved stages then run without repetitive prompts. Each run is recorded in a new redacted file under `logs/`.
 
-## 🎥 Project video
+## 🎯 Supported version matrix
 
-[![The modern APEX GenDev Ecosystem](images/gendevrealms-modern.png)](videos/gendevrealms.mp4)
+This repository targets the current 26ai playground stack only:
 
-[▶️ Open `gendevrealms.mp4`](videos/gendevrealms.mp4)
+| Component | Supported target |
+| --- | --- |
+| Oracle AI Database Free | 23.26.3 or `ghcr.io/gvenzl/oracle-free:latest` |
+| Oracle APEX | 26.2 |
+| Oracle REST Data Services | 26.3.0 or `container-registry.oracle.com/database/ords:latest` |
+| SQLcl | 26.3.0 |
+
+The APEX application uses APEX 26.2 AI Agents, agent-aware `APEX_AI.GENERATE`, and Natural-Language Interactive Report search. Use the `latest` container image tags configured for Database Free and ORDS.
 
 ## 🧑‍💻 Optional browser-based VS Code
 
