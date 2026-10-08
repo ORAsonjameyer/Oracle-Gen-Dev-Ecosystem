@@ -17,7 +17,8 @@ The APEX application uses APEX 26.2 AI Agents, agent-aware `APEX_AI.GENERATE`, a
 
 ## 🧭 Guided installation for new users
 
-You do not need to know Podman, Compose, Oracle Database, or command-line tools to get started. Say:
+You do not need to know Podman, Compose, Oracle Database, or command-line tools to get started. 
+Ask your favorite agent like Codex to do the whole setup for you:
 
 > Please install APEX Gen Dev
 
@@ -46,9 +47,8 @@ The setup is designed to be transparent and fast: all routine questions are coll
 
 The Compose stack includes an optional browser-based VS Code environment powered by [code-server](https://github.com/coder/code-server). It must be started only after the [core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime](docs/apex-developer-playground.md) and the APEX GenDev application are healthy and reachable. It joins the same Compose network as Oracle AI Database 26ai Free and ORDS, so it can be used as the development workspace for the playground.
 
-1. Use the existing `.env` created during the core setup. If it does not exist, copy [`.env.example`](.env.example) to `.env` without overwriting another file.
-2. Change `VSCODE_PASSWORD` in `.env` to a private local password.
-3. Download the latest public Oracle SQL Developer for VS Code `.vsix` into the ignored `workdir/` directory:
+1. Use the existing `skills/apex-gen-dev-ecosystem/env/env.playground` from the core setup. 
+2. Download the latest public Oracle SQL Developer for VS Code `.vsix` into the ignored `workdir/` directory:
 
    ```bash
    sh skills/apex-gen-dev-ecosystem/vscode/update-sql-developer-vsix.sh
@@ -77,8 +77,6 @@ The schema and sample data are mounted from [`db/init/`](skills/apex-gen-dev-eco
 The model is downloaded to the ignored [`workdir/onnx/`](workdir/onnx/) directory with [`download-onnx-model.sh`](skills/apex-gen-dev-ecosystem/db/download-onnx-model.sh) before the first database start. The model artifact is never committed.
 
 The optional authenticated ORDS retrieval endpoint is kept separately in [`db/ords/01_ords_rag_api.sql`](skills/apex-gen-dev-ecosystem/db/ords/01_ords_rag_api.sql) and must be applied after ORDS is healthy. It accepts a text query, creates the query embedding inside Oracle, and returns retrieved context. It does not call an external AI provider or require an API key.
-
-The database application user is `GENDEV` by default. Set both `APP_USER` and `APP_USER_PASSWORD` in the ignored local `.env` before the first database start. Database password and initialization variables affect only a new database volume.
 
 ## 🤖 Phase 2: APEX GenDev application
 
@@ -133,24 +131,23 @@ The articles are intentionally kept separate so that each module can be extended
 
 Both directories are intentionally ignored by Git and must never contain committed credentials or secrets. Empty directories are not tracked by Git, so they may need to be recreated after a fresh clone.
 
-## 📦 Supporting files
+## 📁 Repository structure
 
-- [`compose.yml`](compose.yml) – current container definition for Oracle AI Database 26ai Free, ORDS, and optional VS Code
-- [`.env.example`](.env.example) – example configuration without real credentials
-- [`images/`](images/) – locally stored article images and source notes
-- [`videos/`](videos/) – project videos, including the GenDevRealms walkthrough
-- [`skills/apex-gen-dev-ecosystem/`](skills/apex-gen-dev-ecosystem/) – dedicated Codex skill
-  - [`db/`](skills/apex-gen-dev-ecosystem/db/) – repeatable demo schema, sample data, vector search, and optional ORDS retrieval API
-    - `SKILL.md` – project-specific database workflow and safety contract
-  - [`env/`](skills/apex-gen-dev-ecosystem/env/) – shared article/runtime module for macOS, Linux, and Windows
-    - `apex-playground-runtime.md` – runtime-layer naming and boundaries
-    - `db.env` – database configuration template
-    - `apex_app.env` – APEX/ORDS/host-path template
-  - [`vscode/`](skills/apex-gen-dev-ecosystem/vscode/) – browser-based VS Code resources and scripts
-  - [`apex/`](skills/apex-gen-dev-ecosystem/apex/) – APEXlang application source, SQL/APEXlang export targets, and provider configuration scripts
-    - `SKILL.md` – project-specific APEX application workflow and provider rules
-    - `sql_export/` – official SQL exports generated from a live APEX application
-    - `APEXlang_export/` – tracked `.apx` application source plus official APEXlang exports generated from a live APEX application
+This overview shows only directories that are not ignored by `.gitignore`, at three levels.
+
+```text
+.
+├── docs/
+├── images/
+├── skills/
+│   └── apex-gen-dev-ecosystem/
+│       ├── agents/
+│       ├── apex/
+│       ├── db/
+│       ├── env/
+│       └── vscode/
+└── videos/
+```
 
 ## 🔗 Source
 

@@ -51,9 +51,9 @@ The complete APEX directory obtained from Oracle is mounted into the ORDS contai
 | Oracle APEX | `26.2` — download separately from Oracle |
 | SQLcl / APEXlang tooling | `26.2+` |
 | Podman | tested with `5.8.2` |
-| Host port for ORDS | `8181` (configurable through `.env`) |
+| Host port for ORDS | `8181` (configurable through `env.playground`) |
 | code-server | `4.137.0-39` — browser-based VS Code-compatible editor |
-| Host port for VS Code | `8443` on localhost (configurable through `.env`) |
+| Host port for VS Code | `8443` on localhost (configurable through `env.playground`) |
 
 Database Free uses `ghcr.io/gvenzl/oracle-free:latest` and ORDS uses `container-registry.oracle.com/database/ords:latest`. These defaults are set in `skills/apex-gen-dev-ecosystem/env/env.playground` and the Compose fallbacks. Record the actual image digests in the local installation log to identify the releases used by each installation.
 
@@ -83,7 +83,6 @@ The original article was created on a MacBook. The Compose topology is shared ac
 | Windows | `./apex` or `C:/Users/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
 | Windows + WSL2 | `./apex` or `/mnt/c/Users/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
 
-The shared templates [`db.env`](../skills/apex-gen-dev-ecosystem/env/db.env) and [`apex_app.env`](../skills/apex-gen-dev-ecosystem/env/apex_app.env) separate database values from APEX/ORDS and host-path values. For the first run, `APEX_HOST_DIR=./apex` remains the recommended setting.
 
 ## ⚡ Quick start
 
@@ -91,19 +90,6 @@ The shared templates [`db.env`](../skills/apex-gen-dev-ecosystem/env/db.env) and
 
 Before running any command, confirm whether the host is macOS, Linux, Windows, or Windows + WSL2. Use the matching path format above. Keep `APEX_HOST_DIR=./apex` when the APEX directory is stored beside `compose.yml`.
 
-macOS, Linux, or WSL2, when `.env` does not already exist:
-
-```bash
-cp .env.example .env
-```
-
-Windows PowerShell, when `.env` does not already exist:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-In `.env`, replace `ORACLE_PASSWORD`, `ORACLE_PWD`, `APP_USER_PASSWORD`, and `VSCODE_PASSWORD` with your own secure local passwords. Keep `APP_USER=GENDEV` unless you intentionally want a different application schema. The `.env` file is intentionally listed in `.gitignore`.
 
 ### 2. Prepare the Oracle Container Registry
 
@@ -113,7 +99,7 @@ ORDS may require a login to the Oracle Container Registry. Complete the login an
 podman login container-registry.oracle.com
 ```
 
-The installer resolves and pulls the current supported Database Free image through the local `.env` configuration:
+The installer resolves and pulls the current supported Database Free image through the local `../skills/apex-gen-dev-ecosystem/env/env.playground` configuration:
 
 ```bash
 podman-compose pull oraclefree ords
@@ -196,7 +182,7 @@ This endpoint performs retrieval only. A future APEX application or AI module ca
 
 ### 8. Phase 2: Start browser-based VS Code
 
-Only after the core runtime is healthy, set `VSCODE_PASSWORD` in the local `.env`, download the latest public Oracle SQL Developer for VS Code `.vsix`, and start the optional editor:
+Only after the core runtime is healthy, set `VSCODE_PASSWORD` in the local `../skills/apex-gen-dev-ecosystem/env/env.playground`, download the latest public Oracle SQL Developer for VS Code `.vsix`, and start the optional editor:
 
 ```bash
 sh skills/apex-gen-dev-ecosystem/vscode/update-sql-developer-vsix.sh
@@ -316,7 +302,7 @@ If `apex/apexins.sql` is missing, the archive is either not available under `./a
 
 ### Port 8181 or 1521 is already in use
 
-Change `HOST_PORT` in `.env` for ORDS. If the host already has a listener on `1521`, adjust the database port mapping in `compose.yml`.
+Change `HOST_PORT` in `../skills/apex-gen-dev-ecosystem/env/env.playground` for ORDS. If the host already has a listener on `1521`, adjust the database port mapping in `compose.yml`.
 
 ### The ORDS image cannot be pulled
 
@@ -337,36 +323,20 @@ podman-compose down -v
 
 ## 📁 Repository structure
 
+This overview shows only directories that are not ignored by `.gitignore`, at three levels.
+
 ```text
 .
-├── .env.example
-├── .gitignore
-├── README.md
 ├── docs/
-│   └── apex-developer-playground.md
-├── compose.yml
-├── apex/                         # local, not versioned
-├── images/                       # article images and source notes
-└── skills/
-    └── apex-gen-dev-ecosystem/
-        ├── db/
-        │   ├── download-onnx-model.sh
-        │   ├── init/
-        │   │   ├── 00_schema.sql
-        │   │   ├── 01_onnx_model.sql
-        │   │   ├── 01_sample_data.sql
-        │   │   ├── 02_vector_search.sql
-        │   │   └── 99_validation.sql
-        │   └── ords/
-        │       └── 01_ords_rag_api.sql
-        ├── env/
-        │   ├── apex-playground-runtime.md
-        │   ├── db.env
-        │   └── apex_app.env
-        └── vscode/
-            ├── install-sql-developer-extension.sh
-            ├── update-sql-developer-vsix.sh
-            └── vscode.env
+├── images/
+├── skills/
+│   └── apex-gen-dev-ecosystem/
+│       ├── agents/
+│       ├── apex/
+│       ├── db/
+│       ├── env/
+│       └── vscode/
+└── videos/
 ```
 
 ## 🔗 Further sources
