@@ -20,24 +20,24 @@ This subskill is for the canonical Playground application. Do not use it as a ge
 
 ## Required order
 
-1. Confirm that the core Database/ORDS/APEX Compose runtime is healthy and that the `GENDEV` parsing schema is reachable.
+1. Confirm that the complete Database/ORDS/APEX/VS Code environment is running and that the `GENDEV` parsing schema is reachable.
 2. Inspect the target APEX application ID, workspace, schema, APEX distribution, SQLcl availability, and existing application source before changing anything.
 3. Validate the APEXlang source with `validate_apexlang.sh` when SQLcl is available.
 4. For a live run, import only after the validation passes and after an existing application-ID conflict has received an explicit update decision.
 5. Configure an external GenAI provider only after the application import succeeds.
 6. Verify the application pages, AI service static ID, credential reference, and database grounding page before reporting completion.
 
-Do not start or import the application before the core database and ORDS/APEX runtime. Do not start the optional VS Code service until this application phase has completed or the user explicitly chose to skip it.
+Do not begin application creation or import until the core database, ORDS/APEX, and VS Code environment is running and verified. This skill covers the later application phase; the parent skill starts VS Code as part of environment setup.
 
 ## Initial decisions and secret handling
 
-Collect routine decisions in one initial plan whenever this subskill is invoked:
+For a request that includes environment setup and app import, inspect the app source and runtime configuration during the initial preflight, then collect any genuinely missing decisions in one grouped plan before downloads or service startup. If this subskill is invoked on its own, collect required decisions at its start. Use these defaults and do not ask about values already defined in the repository or implied by the user's request:
 
-- offline APEXlang validation or live database import;
-- APEX workspace, parsing schema, and application ID;
-- preserve, update, or replace an existing application ID;
-- whether to configure remote generative AI or use only the local ONNX/vector-search demo;
-- provider, endpoint, and model when remote GenAI is requested.
+- live database import when the user requests importing the app; offline validation only when explicitly requested or when the runtime is unavailable;
+- the configured APEX workspace, parsing schema, and application ID;
+- import/update only the canonical app from tracked repository source under the configured application ID without an extra confirmation; preserve all other apps and credentials. If an unrelated app occupies the configured ID, stop and report that conflict rather than deleting it;
+- local ONNX/vector-search demo without remote generative AI unless the user requests a provider;
+- provider, endpoint, model, and secret only when remote GenAI is requested.
 
 Ask for the API key only through a hidden prompt immediately before the approved provider configuration. Never write it to `.apx`, `.sql`, shell history examples, command output, or logs. Use a disposable local copy for provider metadata and remove it on exit. Store the secret only in the APEX credential store.
 

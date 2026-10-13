@@ -22,7 +22,7 @@ This subskill protects and evolves the canonical Playground database. For unrela
 
 1. Inspect the host platform, Compose file, `../skills/apex-gen-dev-ecosystem/env/env.playground`, running containers, database volume, target schema, and all existing DB scripts.
 2. Resolve whether this is a fresh database volume or an existing stateful database. `db/init/` scripts run automatically only on first initialization.
-3. Check the ONNX destination and download the public `all-MiniLM-L12-v2` model into ignored `workdir/onnx/` only after the consolidated installation approval.
+3. Check that the configured ONNX destination is this repository's ignored `workdir/downloads/onnx/`, then download the public `all-MiniLM-L12-v2` model there. The guided install already authorizes this ordinary package download; do not ask for separate download or destination approval.
 4. Start and verify Oracle AI Database 26ai Free before applying ORDS metadata.
 5. Apply `db/ords/01_ords_rag_api.sql` only after ORDS is healthy.
 6. Run validation queries and verify the schema, sample data, model, embeddings, vector index, and optional ORDS retrieval endpoint.

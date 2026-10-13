@@ -6,7 +6,7 @@ services:
     volumes:
       - ora_db_vol26ai:/opt/oracle/oradata
       - "./skills/apex-gen-dev-ecosystem/db/init:/container-entrypoint-initdb.d:ro"
-      - "${ONNX_HOST_DIR:-./workdir/onnx}:/opt/oracle/onnx:ro"
+      - "${ONNX_HOST_DIR:-./workdir/downloads/onnx}:/opt/oracle/onnx:ro"
     networks:
       - ora_app_network
     healthcheck:
@@ -48,7 +48,7 @@ services:
       - vscode_config:/home/coder/.config
       - vscode_data:/home/coder/.local
       - "${VSCODE_WORKSPACE_DIR:-.}:/home/coder/project"
-      - "${SQLDEV_VSIX_DIR:-./workdir/vscode}:/opt/oracle/vsix:ro"
+      - "${SQLDEV_VSIX_DIR:-./workdir/downloads/vscode}:/opt/oracle/vsix:ro"
       - "./skills/apex-gen-dev-ecosystem/vscode/install-sql-developer-extension.sh:/usr/local/bin/install-sql-developer-extension.sh:ro"
     networks:
       - ora_app_network

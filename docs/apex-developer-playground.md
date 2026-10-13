@@ -15,7 +15,7 @@ A reproducible, containerized Oracle APEX playground for local development with 
 
 ## ✨ What this repository provides
 
-- 🐳 Three preconfigured services through `compose.yml`: the database, ORDS, and optional browser-based VS Code
+- 🐳 Three preconfigured services through `compose.yml`: the database, ORDS, and browser-based VS Code
 - 🧩 Automatic APEX/ORDS bootstrapping through the ORDS container image
 - 📦 Persistent named volumes for database data, ORDS configuration, and VS Code configuration/extensions
 - 🖼️ Local article images in [`images/`](../images/)
@@ -113,7 +113,7 @@ Download the public Oracle-augmented all-MiniLM-L12-v2 ONNX embedding model befo
 sh skills/apex-gen-dev-ecosystem/db/download-onnx-model.sh
 ```
 
-The model is stored only in the ignored `workdir/onnx/` directory. No API key is required. The database can then be started independently before APEX. This follows the bootstrap sequence from the article:
+The model is stored only in the ignored `workdir/downloads/onnx/` directory. No API key is required. The database can then be started independently before APEX. This follows the bootstrap sequence from the article:
 
 ```bash
 podman-compose up -d oraclefree
@@ -126,9 +126,9 @@ During this first initialization, the scripts in [`skills/apex-gen-dev-ecosystem
 
 ### 4. Provide the complete APEX distribution
 
-1. Download the complete APEX 26.2 distribution from [Oracle APEX Downloads](https://www.oracle.com/tools/downloads/apex-downloads/). Verify that `apex/images/apex_version.txt` reports `26.2` before starting ORDS. `APEX_VERSION=26.2` records the required version; it does not download APEX or upgrade an existing installation.
-2. Extract the archive.
-3. Place the **complete** extracted directory as `./apex` next to `compose.yml`.
+1. Download the complete APEX 26.2 archive from [Oracle APEX Downloads](https://www.oracle.com/tools/downloads/apex-downloads/) into this repository's ignored `workdir/downloads/apex/` directory. Keep the archive there; never download it to a system Downloads folder or another external location. `APEX_VERSION=26.2` records the required version; it does not download APEX or upgrade an existing installation.
+2. Extract the archive only into a temporary staging directory under `workdir/`. Do not run archive extraction in the repository root or any other directory.
+3. Move the complete extracted `apex/` directory from that staging area to `./apex` next to `compose.yml` (a filesystem move, not another extraction), then remove the now-empty staging directory. Verify that `apex/images/apex_version.txt` reports `26.2` before starting ORDS.
 
 For example, these files and directories should exist:
 
@@ -150,7 +150,7 @@ podman-compose up -d ords
 podman-compose ps
 ```
 
-This command starts only the core ORDS service after the database has been initialized. Do not start the optional VS Code service yet.
+This command starts ORDS after the database has been initialized. Once the core health and endpoint checks pass, start VS Code to complete the development environment; create and import the application afterwards.
 
 ### 6. Verify the core runtime
 
@@ -161,7 +161,7 @@ After the database is healthy and ORDS has started successfully:
 
 First sign in to the `INTERNAL` workspace with the `ADMIN` account created during APEX initialization. Then create your own workspace, for example `DEV`, `APEX_TEST`, or `HR`.
 
-Do not continue to VS Code until the database, ORDS, and APEX checks pass.
+Start VS Code after the database, ORDS, and APEX checks pass. Application creation and import are a later phase.
 
 ### 7. Optional: publish the ORDS retrieval endpoint
 
@@ -180,16 +180,16 @@ The authenticated endpoint is exposed at `/ords/gendev/v1/knowledge/search/`. It
 
 This endpoint performs retrieval only. A future APEX application or AI module can use the returned context without placing an API key in the database seed scripts.
 
-### 8. Phase 2: Start browser-based VS Code
+### 8. Complete the environment: Start browser-based VS Code
 
-Only after the core runtime is healthy, set `VSCODE_PASSWORD` in the local `../skills/apex-gen-dev-ecosystem/env/env.playground`, download the latest public Oracle SQL Developer for VS Code `.vsix`, and start the optional editor:
+After the core runtime is healthy, set `VSCODE_PASSWORD` in the local `../skills/apex-gen-dev-ecosystem/env/env.playground`, download the latest public Oracle SQL Developer for VS Code `.vsix`, and start the editor:
 
 ```bash
 sh skills/apex-gen-dev-ecosystem/vscode/update-sql-developer-vsix.sh
-podman-compose up -d vscode
+podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d vscode
 ```
 
-Open <http://127.0.0.1:8443>. The repository is available inside the editor at `/home/coder/project`, and the Oracle SQL Developer extension is installed from the local ignored `workdir/vscode/` directory. The module-specific operational files are kept in the [`vscode/` resource directory](../skills/apex-gen-dev-ecosystem/vscode/); the user-facing quick start remains in the root [`README.md`](../README.md).
+Open <http://127.0.0.1:8443>. The repository is available inside the editor at `/home/coder/project`, and the Oracle SQL Developer extension is installed from the local ignored `workdir/downloads/vscode/` directory. The module-specific operational files are kept in the [`vscode/` resource directory](../skills/apex-gen-dev-ecosystem/vscode/); the user-facing quick start remains in the root [`README.md`](../README.md).
 
 ## 🛠️ CLI commands from the article
 

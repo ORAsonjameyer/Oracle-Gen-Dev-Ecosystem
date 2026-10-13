@@ -16,20 +16,7 @@ Ask your favorite agent like Codex to do the whole setup for you:
 
 > <span style="color: #0067B9; font-size: 130%;"><strong>Please install APEX Gen Dev</strong></span>
 
-The guided setup will:
-
-1. Ask whether you are using macOS, Linux, Windows, or Windows + WSL2, then adapt the commands and host paths.
-2. Check whether Podman, Compose, containers, volumes, and required files already exist.
-3. Present one concise plan covering destinations, configuration, prerequisites, downloads, and both startup phases.
-4. Ask once for confirmation of the listed non-destructive actions.
-5. Install missing prerequisites, prepare the configuration and APEX directory, and perform the approved downloads without repeating the same confirmation.
-6. Start the core `oraclefree` + ORDS + complete APEX environment first.
-7. Verify the database health, ORDS, and APEX endpoints before continuing.
-8. Import the version-controlled APEX GenDev application and, if requested, configure one external GenAI provider.
-9. Only after the core runtime and APEX application are healthy, download the SQL Developer extension and start the optional VS Code Compose service.
-10. Stop only for conflicts, destructive actions, Oracle login/terms, missing credentials, or another unexpected prerequisite.
-
-The setup is designed to be transparent and fast: all routine questions are collected during the initial preflight, the complete planned action set is shown before the system changes, and the approved stages then run without repetitive prompts. Each run is recorded in a new redacted file under `logs/`.
+The guided setup detects the platform and existing runtime automatically, prepares the repository configuration, downloads required packages, and starts the core `oraclefree`, ORDS, and complete APEX environment. After the core checks pass, it downloads the Oracle SQL Developer extension, starts the configured VS Code Compose service, and verifies both endpoints. It records the full run in a redacted file under `workdir/logs/` and stops only for external changes, data-loss conflicts, credential or terms prompts, or genuine blockers. Creating and importing the APEX GenDev application is a later stage, after the complete development environment is running.
 
 ## 🎯 Supported version matrix
 
@@ -44,26 +31,26 @@ This repository targets the current 26ai playground stack only:
 
 The APEX application uses APEX 26.2 AI Agents, agent-aware `APEX_AI.GENERATE`, and Natural-Language Interactive Report search. Use the `latest` container image tags configured for Database Free and ORDS.
 
-## 🧑‍💻 Optional browser-based VS Code
+## 🧑‍💻 Browser-based VS Code
 
-The Compose stack includes an optional browser-based VS Code environment powered by [code-server](https://github.com/coder/code-server). It must be started only after the [core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime](docs/apex-developer-playground.md) and the APEX GenDev application are healthy and reachable. It joins the same Compose network as Oracle AI Database 26ai Free and ORDS, so it can be used as the development workspace for the playground.
+The Compose stack includes a browser-based VS Code environment powered by [code-server](https://github.com/coder/code-server). Start it after the [core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime](docs/apex-developer-playground.md) is healthy; application creation and import come later. It joins the same Compose network as Oracle AI Database 26ai Free and ORDS, so it can be used as the development workspace for the playground.
 
 1. Use the existing `skills/apex-gen-dev-ecosystem/env/env.playground` from the core setup. 
-2. Download the latest public Oracle SQL Developer for VS Code `.vsix` into the ignored `workdir/` directory:
+2. Download the latest public Oracle SQL Developer for VS Code `.vsix` into `workdir/downloads/vscode/`:
 
    ```bash
    sh skills/apex-gen-dev-ecosystem/vscode/update-sql-developer-vsix.sh
    ```
 
-4. Start the editor:
+3. Start the editor:
 
    ```bash
-   podman-compose up -d vscode
+   podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d vscode
    ```
 
-5. Open <http://127.0.0.1:8443> in your browser and sign in with the configured password.
+4. Open <http://127.0.0.1:28443> in your browser and sign in with the configured password.
 
-The editor is bound to localhost by default and mounts the repository at `/home/coder/project`. Its configuration and extensions are kept in the named volumes `vscode_config` and `vscode_data`. The container installs the newest matching Oracle SQL Developer `.vsix` found in `workdir/vscode/` at startup. That extension bundles the matching SQLcl runtime and JDK; the startup script exposes the bundled `sql` command in VS Code terminal sessions, so no separate SQLcl download is required. The operational scripts and environment template are kept in the [`vscode/` resource directory](skills/apex-gen-dev-ecosystem/vscode/).
+The editor is bound to localhost by default and mounts the repository at `/home/coder/project`. Its configuration and extensions are kept in the named volumes `vscode_config` and `vscode_data`. The container installs the newest matching Oracle SQL Developer `.vsix` found in `workdir/downloads/vscode/` at startup. That extension bundles the matching SQLcl runtime and JDK; the startup script exposes the bundled `sql` command in VS Code terminal sessions, so no separate SQLcl download is required. The operational scripts and environment template are kept in the [`vscode/` resource directory](skills/apex-gen-dev-ecosystem/vscode/).
 
 The image is pinned to `ghcr.io/coder/code-server:4.137.0-39`, checked against the official Coder container registry on 2026-09-18. This is a browser-based VS Code-compatible editor, not the Microsoft desktop application; its extension gallery is documented by the upstream project.
 
@@ -75,7 +62,7 @@ The core database phase also includes a small sample schema for the Gen Dev data
 
 The schema and sample data are mounted from [`db/init/`](skills/apex-gen-dev-ecosystem/db/init/) and run automatically only when the named database volume is initialized for the first time. They include departments, customers, products, orders, knowledge sources, documents, chunks, a 384-dimensional vector column, an HNSW vector index, and validation views. The sample chunks are embedded inside Oracle using the public Oracle-augmented `all-MiniLM-L12-v2` ONNX model, so no API key is required.
 
-The model is downloaded to the ignored [`workdir/onnx/`](workdir/onnx/) directory with [`download-onnx-model.sh`](skills/apex-gen-dev-ecosystem/db/download-onnx-model.sh) before the first database start. The model artifact is never committed.
+The model is downloaded to the ignored [`workdir/downloads/onnx/`](workdir/downloads/onnx/) directory with [`download-onnx-model.sh`](skills/apex-gen-dev-ecosystem/db/download-onnx-model.sh) before the first database start. The model artifact is never committed.
 
 The optional authenticated ORDS retrieval endpoint is kept separately in [`db/ords/01_ords_rag_api.sql`](skills/apex-gen-dev-ecosystem/db/ords/01_ords_rag_api.sql) and must be applied after ORDS is healthy. It accepts a text query, creates the query embedding inside Oracle, and returns retrieved context. It does not call an external AI provider or require an API key.
 
@@ -127,10 +114,19 @@ The articles are intentionally kept separate so that each module can be extended
 
 ## 🗂️ Local-only directories
 
-- `workdir/` – local uploads, extracted packages, and temporary working files
-- `logs/` – local validation, diagnostic, and runtime logs
+- `workdir/` – local uploads, extracted packages, temporary files, and persistent attempt logs under `workdir/logs/`
 
 Both directories are intentionally ignored by Git and must never contain committed credentials or secrets. Empty directories are not tracked by Git, so they may need to be recreated after a fresh clone.
+
+## 🧹 Remove the local environment
+
+To remove the APEX Gen Dev runtime and its local downloads, run:
+
+```bash
+sh skills/apex-gen-dev-ecosystem/reset-playground.sh
+```
+
+The script first requires `DELETE` followed by the configured Compose project name to remove that project's containers, network, and named volumes. It then asks what to do with local files: keep downloads and logs, delete only old logs, or delete downloads and old logs. The current reset log is kept. This file cleanup is limited to `workdir/downloads/` and `workdir/logs/`; it never removes `apex/`, source, configuration, or project images. Other containers and volumes, including `db2601free`, are not targeted.
 
 ## 📁 Repository structure
 

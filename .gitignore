@@ -10,5 +10,3 @@
 
 # Local-only uploads, intermediate files, diagnostics, and logs
 /workdir/
-/logs/
-*.log
