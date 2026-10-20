@@ -11,7 +11,7 @@ The sole local application source is `workdir/projects/apex-gendev-ecosystem/`, 
 - Authentication: Oracle APEX Accounts
 - Theme: Universal Theme
 
-The `GENDEV` workspace is mapped to the `GENDEV` database schema. The local `GENDEV_ADMIN` workspace account is created with the workspace on a fresh installation. Its generated password is kept only in the ignored `workdir/projects/howto_work_with_playground.md` copy. Import the app through database user `GENDEV` into this workspace; never import it into `SYS` or `INTERNAL`.
+The `GENDEV` workspace is mapped to the `GENDEV` database schema. The workspace login is also `GENDEV`, with the fixed non-production playground password documented in the how-to. The APEX workspace account and database user are separate accounts with the same username. Import the app through database user `GENDEV` into this workspace.
 
 ## Pages
 

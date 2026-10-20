@@ -66,18 +66,19 @@ esac
 # disposable development environment; no production credentials are used.
 cat > "$SQL_FILE" <<SQL
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
+ALTER SESSION SET CONTAINER=CDB\$ROOT;
+ALTER USER SYS IDENTIFIED BY "$PLAYGROUND_PASSWORD" CONTAINER=ALL;
 ALTER SESSION SET CONTAINER=FREEPDB1;
-ALTER USER SYS IDENTIFIED BY "$PLAYGROUND_PASSWORD";
 ALTER USER GENDEV IDENTIFIED BY "$PLAYGROUND_PASSWORD";
 DECLARE
   l_user_id NUMBER;
 BEGIN
   APEX_UTIL.SET_SECURITY_GROUP_ID(APEX_UTIL.FIND_SECURITY_GROUP_ID('GENDEV'));
-  l_user_id := APEX_UTIL.GET_USER_ID('GENDEV_ADMIN');
+  l_user_id := APEX_UTIL.GET_USER_ID('GENDEV');
   IF l_user_id IS NULL THEN
     APEX_UTIL.CREATE_USER(
-      p_user_name => 'GENDEV_ADMIN',
-      p_email_address => 'gendev-admin@localhost',
+      p_user_name => 'GENDEV',
+      p_email_address => 'gendev@localhost',
       p_web_password => '$PLAYGROUND_PASSWORD',
       p_developer_privs => 'ADMIN:CREATE:DATA_LOADER:EDIT:HELP:MONITOR:SQL',
       p_default_schema => 'GENDEV',
@@ -86,7 +87,7 @@ BEGIN
   ELSE
     APEX_UTIL.EDIT_USER(
       p_user_id => l_user_id,
-      p_user_name => 'GENDEV_ADMIN',
+      p_user_name => 'GENDEV',
       p_web_password => '$PLAYGROUND_PASSWORD',
       p_new_password => '$PLAYGROUND_PASSWORD',
       p_developer_roles => 'ADMIN:CREATE:DATA_LOADER:EDIT:HELP:MONITOR:SQL',

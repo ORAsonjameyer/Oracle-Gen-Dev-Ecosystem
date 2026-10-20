@@ -68,7 +68,7 @@ The optional authenticated ORDS retrieval endpoint is kept separately in [`db/or
 
 ## 🤖 Phase 2: APEX GenDev application
 
-After the core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime is healthy, the installer ensures that the APEX workspace `GENDEV` exists and is mapped to the application parsing schema `GENDEV`, then creates `GENDEV_ADMIN` if needed. It imports the local APEXlang application from `workdir/projects/apex-gendev-ecosystem/` through the `GENDEV` database account, into workspace `GENDEV`. The application is imported into the `GENDEV` workspace and parsing schema. The Git-ignored directory is the only app source location; it includes an AI Agent-backed Assistant page, a natural-language Interactive Report, and a Knowledge Search page for the local database grounding sample.
+After the core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime is healthy, the installer ensures that the APEX workspace `GENDEV` exists and is mapped to the application parsing schema `GENDEV`, then creates the APEX workspace user `GENDEV` if needed. It imports the local APEXlang application from `workdir/projects/apex-gendev-ecosystem/` through the `GENDEV` database account, into workspace `GENDEV`. The APEX workspace login and database username are both `GENDEV`. The Git-ignored directory is the only app source location; it includes an AI Agent-backed Assistant page, a natural-language Interactive Report, and a Knowledge Search page for the local database grounding sample.
 
 Validate the source from the VS Code terminal, where the bundled SQLcl is available:
 

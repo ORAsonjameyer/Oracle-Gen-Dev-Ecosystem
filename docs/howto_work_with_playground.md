@@ -9,7 +9,6 @@ Use these links in a browser on the computer running Podman:
 | Service | Link | Sign-in |
 |---|---|---|
 | VS Code | <http://localhost:28443> | `ChangeMe_VSCode_12345` |
-| APEX Builder | <http://localhost:28181/ords/f?p=4550:1> | Workspace `INTERNAL`, user `ADMIN`; `ChangeMe_VSCode_12345` |
 | ORDS home | <http://localhost:28181/ords/> | Sign-in depends on the ORDS resource being opened |
 
 The VS Code port is bound to the host's loopback address. `localhost` therefore works on the host computer; it is not a remote-access URL. This is a non-production playground and uses `ChangeMe_VSCode_12345` for every login. Never use this password in production.
@@ -23,14 +22,13 @@ Use these accounts for the local playground:
 | Service | User / workspace | Connection details | Password |
 |---|---|---|---|
 | VS Code | `coder` | <http://localhost:28443> | `ChangeMe_VSCode_12345` |
-| APEX Builder | `ADMIN` in workspace `INTERNAL` | <http://localhost:28181/ords/f?p=4550:1> | `ChangeMe_VSCode_12345` |
-| APEX GenDev workspace and app | `GENDEV_ADMIN` in workspace `GENDEV` | Builder: <http://localhost:28181/ords/f?p=4550:1>; app: <http://localhost:28181/ords/r/gendev/apex-gendev-ecosystem/home> | `ChangeMe_VSCode_12345` |
+| APEX GenDev workspace and app | `GENDEV` in workspace `GENDEV` | Builder: <http://localhost:28181/ords/f?p=4550:1>; app: <http://localhost:28181/ords/r/gendev/apex-gendev-ecosystem/home> | `ChangeMe_VSCode_12345` |
 | Oracle SQL Developer | `GENDEV` | `oraclefree:1521/FREEPDB1` inside VS Code; `127.0.0.1:21521/FREEPDB1` from the host | `ChangeMe_VSCode_12345`; VS Code saves it in its protected DBTools store |
 | Oracle Database administrator | `SYS AS SYSDBA` | `oraclefree:1521/FREEPDB1` inside VS Code; `127.0.0.1:21521/FREEPDB1` from the host | `ChangeMe_VSCode_12345` |
 
-This non-production playground uses `ChangeMe_VSCode_12345` for every listed login. The value is intentionally shared and documented for this local environment; never use or reuse it in production. The installer synchronizes the database and APEX account passwords during setup.
+This non-production playground uses `ChangeMe_VSCode_12345` for every listed login. The value is intentionally shared and documented for this local environment; never use or reuse it in production.
 
-The separate `GENDEV_ADMIN` account is the workspace developer login for the playground app. Setup assigns the shared playground password to both APEX administrator accounts.
+The APEX workspace login is `GENDEV`, matching the database username. APEX and database credentials are separate account records even though they use the same username and shared playground password.
 
 The Playground app belongs in the `GENDEV` APEX workspace, mapped to the `GENDEV` parsing schema. Setup creates that workspace and mapping if they are missing. Import the app while connected as the database user `GENDEV`; use workspace `GENDEV` and parsing schema `GENDEV` for the import.
 <!-- PLAYGROUND_LOGIN_DETAILS_END -->

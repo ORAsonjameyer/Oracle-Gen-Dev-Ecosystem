@@ -159,7 +159,7 @@ After the database is healthy and ORDS has started successfully:
 - 🌐 ORDS landing page: <http://localhost:8181/ords>
 - 🛠️ APEX Administration Services: <http://localhost:8181/ords/apex_admin>
 
-First sign in to the `INTERNAL` workspace with the `ADMIN` account created during APEX initialization. Then create your own workspace, for example `DEV`, `APEX_TEST`, or `HR`.
+First sign in to the `INTERNAL` workspace with the `ADMIN` account created during APEX initialization. In this local non-production playground, setup synchronizes its password to `ChangeMe_VSCode_12345`. Then create your own workspace, for example `DEV`, `APEX_TEST`, or `HR`.
 
 Start VS Code after the database, ORDS, and APEX checks pass. Application creation and import are a later phase.
 

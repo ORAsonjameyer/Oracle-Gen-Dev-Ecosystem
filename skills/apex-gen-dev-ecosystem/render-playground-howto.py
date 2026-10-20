@@ -53,16 +53,15 @@ def main() -> int:
 | Service | User / workspace | Connection details | Password |
 |---|---|---|---|
 | VS Code | `coder` | <http://localhost:{vscode_port}> | `{playground_password}` |
-| APEX Builder | `ADMIN` in workspace `INTERNAL` | <http://localhost:{apex_port}/ords/f?p=4550:1> | `{playground_password}` |
-| APEX GenDev workspace and app | `GENDEV_ADMIN` in workspace `GENDEV` | Builder: <http://localhost:{apex_port}/ords/f?p=4550:1>; app: <http://localhost:{apex_port}/ords/r/gendev/apex-gendev-ecosystem/home> | `{playground_password}` |
+| APEX GenDev workspace and app | `GENDEV` in workspace `GENDEV` | Builder: <http://localhost:{apex_port}/ords/f?p=4550:1>; app: <http://localhost:{apex_port}/ords/r/gendev/apex-gendev-ecosystem/home> | `{playground_password}` |
 | Oracle SQL Developer | `{md(db_user)}` | `oraclefree:1521/FREEPDB1` inside VS Code; `127.0.0.1:{db_port}/FREEPDB1` from the host | `{playground_password}`; VS Code stores it in the protected DBTools store |
 | Oracle Database administrator | `SYS AS SYSDBA` | `oraclefree:1521/FREEPDB1` inside VS Code; `127.0.0.1:{db_port}/FREEPDB1` from the host | `{playground_password}` |
 
 This non-production playground uses the same shared password for every listed login: `{playground_password}`. Never use or reuse this password in production.
 
-The separate `GENDEV_ADMIN` account is the workspace developer login for the playground app.
+The APEX workspace login is `GENDEV`, matching the database username. APEX and database credentials are separate account records even though they use the same username and shared playground password.
 
-The Playground app belongs in the `GENDEV` APEX workspace, mapped to the `GENDEV` parsing schema. Setup creates that workspace and mapping if they are missing. Import the app while connected as the database user `GENDEV`; never import it into the `SYS` schema or the `INTERNAL` workspace.
+The Playground app belongs in the `GENDEV` APEX workspace, mapped to the `GENDEV` parsing schema. Setup creates that workspace and mapping if they are missing. Import the app while connected as the database user `GENDEV`.
 """
 
     if local_start >= 0 and local_end >= 0:
