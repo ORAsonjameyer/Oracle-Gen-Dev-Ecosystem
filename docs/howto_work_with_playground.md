@@ -8,11 +8,11 @@ Use these links in a browser on the computer running Podman:
 
 | Service | Link | Sign-in |
 |---|---|---|
-| VS Code | <http://localhost:28443> | Password from `VSCODE_PASSWORD` in the local `skills/apex-gen-dev-ecosystem/env/env.playground` file |
-| APEX Builder | <http://localhost:28181/ords/f?p=4550:1> | Workspace `INTERNAL`, user `ADMIN`; get the current password from the playground administrator |
+| VS Code | <http://localhost:28443> | `ChangeMe_VSCode_12345` |
+| APEX Builder | <http://localhost:28181/ords/f?p=4550:1> | Workspace `INTERNAL`, user `ADMIN`; `ChangeMe_VSCode_12345` |
 | ORDS home | <http://localhost:28181/ords/> | Sign-in depends on the ORDS resource being opened |
 
-The VS Code port is bound to the host's loopback address. `localhost` therefore works on the host computer; it is not a remote-access URL. The VS Code and APEX passwords are deliberately not copied into this tracked guide. Do not commit passwords, tokens, or connection strings containing credentials.
+The VS Code port is bound to the host's loopback address. `localhost` therefore works on the host computer; it is not a remote-access URL. This is a non-production playground and uses `ChangeMe_VSCode_12345` for every login. Never use this password in production.
 
 ## Sign-in and connection details
 
@@ -22,17 +22,17 @@ Use these accounts for the local playground:
 
 | Service | User / workspace | Connection details | Password |
 |---|---|---|---|
-| VS Code | `coder` | <http://localhost:28443> | The configured `VSCODE_PASSWORD` for this playground |
-| APEX Builder | `ADMIN` in workspace `INTERNAL` | <http://localhost:28181/ords/f?p=4550:1> | The configured APEX administrator password for this playground |
-| APEX GenDev workspace and app | `GENDEV_ADMIN` in workspace `GENDEV` | Builder: <http://localhost:28181/ords/f?p=4550:1>; app: <http://localhost:28181/ords/r/gendev/apex-gendev-ecosystem/home> | The local workspace administrator password, included only in the ignored VS Code copy |
-| Oracle SQL Developer | `GENDEV` | `oraclefree:1521/FREEPDB1` inside VS Code; `127.0.0.1:21521/FREEPDB1` from the host | The configured `APP_USER_PASSWORD` for this playground; VS Code saves it in its protected DBTools store |
-| Oracle Database administrator | `SYS AS SYSDBA` | `oraclefree:1521/FREEPDB1` inside VS Code; `127.0.0.1:21521/FREEPDB1` from the host | The configured `ORACLE_PASSWORD` for this playground |
+| VS Code | `coder` | <http://localhost:28443> | `ChangeMe_VSCode_12345` |
+| APEX Builder | `ADMIN` in workspace `INTERNAL` | <http://localhost:28181/ords/f?p=4550:1> | `ChangeMe_VSCode_12345` |
+| APEX GenDev workspace and app | `GENDEV_ADMIN` in workspace `GENDEV` | Builder: <http://localhost:28181/ords/f?p=4550:1>; app: <http://localhost:28181/ords/r/gendev/apex-gendev-ecosystem/home> | `ChangeMe_VSCode_12345` |
+| Oracle SQL Developer | `GENDEV` | `oraclefree:1521/FREEPDB1` inside VS Code; `127.0.0.1:21521/FREEPDB1` from the host | `ChangeMe_VSCode_12345`; VS Code saves it in its protected DBTools store |
+| Oracle Database administrator | `SYS AS SYSDBA` | `oraclefree:1521/FREEPDB1` inside VS Code; `127.0.0.1:21521/FREEPDB1` from the host | `ChangeMe_VSCode_12345` |
 
-The tracked guide names the local credential settings without embedding their secret values. During installation, the local copy in `workdir/projects/` should include the actual values from the designated playground configuration so users can sign in immediately. Keep that copy out of Git and do not paste those values into logs.
+This non-production playground uses `ChangeMe_VSCode_12345` for every listed login. The value is intentionally shared and documented for this local environment; never use or reuse it in production. The installer synchronizes the database and APEX account passwords during setup.
 
-The ORDS image uses `oracle` as the initial `ADMIN` password in the `INTERNAL` workspace. If APEX rejects it under the current password policy, set a compliant password through APEX Administration Services. The separate `GENDEV_ADMIN` account is the workspace developer login for the playground app.
+The separate `GENDEV_ADMIN` account is the workspace developer login for the playground app. Setup assigns the shared playground password to both APEX administrator accounts.
 
-The Playground app belongs only in the `GENDEV` APEX workspace, mapped to the `GENDEV` parsing schema. Setup creates that workspace and mapping if they are missing. Import the app while connected as the database user `GENDEV`; never import it into the `SYS` schema or the `INTERNAL` workspace. The workspace name is `GENDEV` without an underscore; do not create or use `GEN_DEV`.
+The Playground app belongs in the `GENDEV` APEX workspace, mapped to the `GENDEV` parsing schema. Setup creates that workspace and mapping if they are missing. Import the app while connected as the database user `GENDEV`; use workspace `GENDEV` and parsing schema `GENDEV` for the import.
 <!-- PLAYGROUND_LOGIN_DETAILS_END -->
 
 ## VS Code workspace
@@ -58,7 +58,7 @@ The connection uses these values from inside the Compose network:
 | Port | `1521` |
 | Service name | `FREEPDB1` |
 
-For a SQL Developer client running directly on the host, use host `127.0.0.1`, port `21521`, and service `FREEPDB1`. The password is the local `APP_USER_PASSWORD` configured for this playground. The host and container endpoints are different because `oraclefree` is the Compose network name.
+For a SQL Developer client running directly on the host, use host `127.0.0.1`, port `21521`, and service `FREEPDB1`. Use `ChangeMe_VSCode_12345` as the password. The host and container endpoints are different because `oraclefree` is the Compose network name.
 
 ### SQLcl from the VS Code terminal
 
@@ -67,7 +67,7 @@ The SQL Developer extension bundles SQLcl, and the container adds its `sql` comm
 ```text
 sql /nolog
 SQL> connect GENDEV@//oraclefree:1521/FREEPDB1
-Enter password: [type the local APP_USER_PASSWORD]
+Enter password: ChangeMe_VSCode_12345
 ```
 
 To run a SQL script stored in the workspace, use its container path:
@@ -141,7 +141,7 @@ Import requires a connection to the target parsing schema and the correct APEX w
 ```text
 sql /nolog
 SQL> connect GENDEV@//oraclefree:1521/FREEPDB1
-Enter password: [type the local APP_USER_PASSWORD]
+Enter password: ChangeMe_VSCode_12345
 SQL> apex import -input /home/coder/project/hello-playground
 ```
 

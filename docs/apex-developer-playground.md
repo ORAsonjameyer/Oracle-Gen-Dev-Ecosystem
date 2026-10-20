@@ -182,7 +182,7 @@ This endpoint performs retrieval only. A future APEX application or AI module ca
 
 ### 8. Complete the environment: Start browser-based VS Code
 
-After the core runtime is healthy, set `VSCODE_PASSWORD` in the local `../skills/apex-gen-dev-ecosystem/env/env.playground`, download the latest public Oracle SQL Developer for VS Code `.vsix`, and start the editor:
+After the core runtime is healthy, use the non-production shared password `ChangeMe_VSCode_12345` (configured in `../skills/apex-gen-dev-ecosystem/env/env.playground` for every login), download the latest public Oracle SQL Developer for VS Code `.vsix`, and start the editor:
 
 ```bash
 sh skills/apex-gen-dev-ecosystem/vscode/update-sql-developer-vsix.sh
@@ -315,7 +315,7 @@ podman pull container-registry.oracle.com/database/ords:latest
 
 ### Old database data prevents clean reinitialization
 
-The database password variables only affect the first initialization of the database volume. To create a new local playground, remove the volume deliberately:
+The database password variables alone only affect the first initialization of the database volume. The playground provisioning step synchronizes the SYS and GENDEV database passwords; changing an env value by itself does not update an existing database. To create a new local playground, remove the volume deliberately:
 
 ```bash
 podman-compose down -v

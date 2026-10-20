@@ -48,7 +48,7 @@ The Compose stack includes a browser-based VS Code environment powered by [code-
    podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d vscode
    ```
 
-4. Open <http://127.0.0.1:28443> in your browser and sign in with the configured password.
+4. Open <http://127.0.0.1:28443> in your browser. This non-production playground uses `ChangeMe_VSCode_12345` for all logins.
 
 The editor is bound to localhost by default and opens the dedicated scratch workspace at `workdir/projects/`, mounted at `/home/coder/project`. A copy of the [Playground how-to](docs/howto_work_with_playground.md) is placed there for users. The repository root and its `.git` directory are not mounted, so the editor cannot inspect or push repository branches. The workspace is shared by users of this local VS Code instance and is not a per-user private directory. Its contents are ignored by Git. VS Code configuration, extensions, and the protected database credential store are kept in the named volumes `vscode_config`, `vscode_data`, and `vscode_dbtools`. The container installs the newest matching Oracle SQL Developer `.vsix` found in `workdir/downloads/vscode/` at startup. Code-server starts with workspace trust disabled so the extension is enabled without a manual Trust/Enable click. Startup also creates or refreshes a `GENDEV Playground` connection for the `GENDEV` schema in `FREEPDB1`, saving the configured database password to SQLcl's protected DBTools credential store in the `vscode_dbtools` volume. The extension bundles the matching SQLcl runtime and JDK; the startup script exposes the bundled `sql` command in VS Code terminal sessions, so no separate SQLcl download is required. The operational scripts and environment template are kept in the [`vscode/` resource directory](skills/apex-gen-dev-ecosystem/vscode/).
 
@@ -68,7 +68,7 @@ The optional authenticated ORDS retrieval endpoint is kept separately in [`db/or
 
 ## 🤖 Phase 2: APEX GenDev application
 
-After the core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime is healthy, the installer ensures that the APEX workspace `GENDEV` exists and is mapped to the application parsing schema `GENDEV`, then creates `GENDEV_ADMIN` if needed. It imports the local APEXlang application from `workdir/projects/apex-gendev-ecosystem/` through the `GENDEV` database account, into workspace `GENDEV`. The application is never imported into the `SYS` schema or the `INTERNAL` workspace; no separate `GEN_DEV` workspace is used. The Git-ignored directory is the only app source location; it includes an AI Agent-backed Assistant page, a natural-language Interactive Report, and a Knowledge Search page for the local database grounding sample.
+After the core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime is healthy, the installer ensures that the APEX workspace `GENDEV` exists and is mapped to the application parsing schema `GENDEV`, then creates `GENDEV_ADMIN` if needed. It imports the local APEXlang application from `workdir/projects/apex-gendev-ecosystem/` through the `GENDEV` database account, into workspace `GENDEV`. The application is imported into the `GENDEV` workspace and parsing schema. The Git-ignored directory is the only app source location; it includes an AI Agent-backed Assistant page, a natural-language Interactive Report, and a Knowledge Search page for the local database grounding sample.
 
 Validate the source from the VS Code terminal, where the bundled SQLcl is available:
 

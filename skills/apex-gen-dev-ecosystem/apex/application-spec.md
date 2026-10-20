@@ -6,7 +6,7 @@ The sole local application source is `workdir/projects/apex-gendev-ecosystem/`, 
 
 - Application: **APEX GenDev Ecosystem**
 - Application ID: **100**; alias: `APEX-GENDEV-ECOSYSTEM`
-- APEX workspace: `GENDEV` (create it if missing; never use `GEN_DEV`)
+- APEX workspace: `GENDEV` (create it if missing)
 - Parsing schema: `GENDEV`
 - Authentication: Oracle APEX Accounts
 - Theme: Universal Theme
