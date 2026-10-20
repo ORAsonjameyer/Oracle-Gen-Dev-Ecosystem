@@ -7,7 +7,7 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd)"
-APP_SOURCE_DIR="${APEXLANG_SOURCE_DIR:-$SCRIPT_DIR/APEXlang_export}"
+APP_SOURCE_DIR="${APEXLANG_SOURCE_DIR:-$REPO_DIR/workdir/projects/apex-gendev-ecosystem}"
 SQLCL_BIN="${SQLCL_BIN:-}"
 APP_ID="${APEX_APPLICATION_ID:-100}"
 WORKSPACE="${APEX_WORKSPACE:-}"

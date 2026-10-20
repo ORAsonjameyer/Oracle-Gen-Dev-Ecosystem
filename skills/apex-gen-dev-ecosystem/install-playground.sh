@@ -46,6 +46,11 @@ printf 'DELETE %s\n2\n' "$PROJECT_NAME" | sh "$RESET_SCRIPT"
 
 STAGE=preflight
 LOG_FILE=$(sh "$LOG_HELPER" init "install-start | requested log-only reset complete; reuse existing downloads and extracted APEX")
+mkdir -p "$REPO_ROOT/workdir/projects"
+python3 "$SCRIPT_DIR/render-playground-howto.py" \
+  "$REPO_ROOT/docs/howto_work_with_playground.md" \
+  "$REPO_ROOT/workdir/projects/howto_work_with_playground.md" \
+  "$ENV_FILE"
 
 test -s "$REPO_ROOT/workdir/downloads/onnx/all_MiniLM_L12_v2.onnx"
 test -s "$REPO_ROOT/workdir/downloads/apex/apex_26.2_en.zip"
@@ -53,10 +58,11 @@ test -s "$REPO_ROOT/workdir/downloads/vscode/sql-developer-linux-arm64-26.3.0.vs
   || test -s "$REPO_ROOT/workdir/downloads/vscode/sql-developer-linux-x64-26.3.0.vsix"
 test "$(sed -n 's/^[[:space:]]*Oracle APEX Version:[[:space:]]*//p' apex/images/apex_version.txt | head -n 1)" = 26.2
 compose config --quiet
+echo "Installation progress [█░░░░░░░░░░] 1/11 · Preflight complete"
 log_event "preflight-complete | existing ONNX, APEX 26.2, and SQL Developer package verified; Compose config valid"
 
 STAGE=image-pull
-echo "Installation progress [██░░░░░░░░] 2/10 · Pulling configured project images"
+echo "Installation progress [██░░░░░░░░░] 2/11 · Pulling configured project images"
 log_event "image-pull-start | services=oraclefree,ords,vscode"
 compose pull oraclefree ords vscode
 log_event "image-pull-complete | configured project images available"
@@ -96,13 +102,13 @@ wait_db_healthy() {
 }
 
 STAGE=database-start
-echo "Installation progress [███░░░░░░░] 3/10 · Starting database"
+echo "Installation progress [███░░░░░░░░] 3/11 · Starting database"
 log_event "database-start | service=oraclefree"
 compose up -d oraclefree
 wait_db_healthy oraclefree
 
 STAGE=vector-pool-activation
-echo "Installation progress [████░░░░░░] 4/10 · Activating vector pool and building HNSW index"
+echo "Installation progress [████░░░░░░░] 4/11 · Activating vector pool and building HNSW index"
 log_event "vector-pool-restart | restarting only oraclefree to activate persisted VECTOR_MEMORY_SIZE"
 compose restart oraclefree
 wait_db_healthy oraclefree
@@ -131,7 +137,7 @@ printf '%s\n' "$VECTOR_CHECK" | grep -q 'GENDEV_SCHEMA=GENDEV:OPEN'
 log_event "vector-pool-verified | active CDB/PDB size=128M | HNSW=VALID | GENDEV=OPEN"
 
 STAGE=ords-start
-echo "Installation progress [█████░░░░░] 5/10 · Starting ORDS/APEX"
+echo "Installation progress [█████░░░░░] 5/11 · Starting ORDS/APEX"
 log_event "ords-start | service=ords"
 compose up -d ords
 
@@ -143,27 +149,41 @@ BUILDER_URL="http://127.0.0.1:${HOST_PORT:-8181}/ords/f?p=4550:1"
 VSCODE_URL="http://127.0.0.1:${VSCODE_HOST_PORT:-8443}/"
 
 STAGE=ords-readiness
-echo "Installation progress [██████░░░░] 6/10 · Waiting for ORDS and APEX"
+echo "Installation progress [██████░░░░░] 6/11 · Waiting for ORDS and APEX"
 sh "$READINESS_HELPER" ords "$ORDS_URL" "$BUILDER_URL" "$LOG_FILE" 3600
 log_event "ords-ready | ORDS and APEX routes returned successfully; startup signals verified"
 
+STAGE=apex-workspace
+echo "Installation progress [███████░░░░] 7/11 · Preparing the GENDEV APEX workspace and user guide"
+sh "$SCRIPT_DIR/provision-apex-workspace.sh"
+log_event "apex-workspace-ready | workspace=GENDEV | parsing-schema=GENDEV | local how-to refreshed"
+
 STAGE=vscode-start
-echo "Installation progress [███████░░░] 7/10 · Starting VS Code"
+echo "Installation progress [████████░░░] 8/11 · Starting VS Code"
 log_event "vscode-start | service=vscode"
 compose up -d vscode
 
 STAGE=vscode-readiness
-echo "Installation progress [████████░░] 8/10 · Waiting for VS Code and SQL Developer extension"
+echo "Installation progress [█████████░░] 9/11 · Waiting for VS Code and SQL Developer extension"
 sh "$READINESS_HELPER" vscode "$VSCODE_URL" - "$LOG_FILE" 1800
 log_event "vscode-ready | endpoint and SQL Developer extension startup signal verified"
 
-STAGE=final-status
+STAGE=apex-app-import
+sh "$SCRIPT_DIR/apex/install-apex-application.sh"
+log_event "apex-app-imported | app-id=100 | workspace=GENDEV | parsing-schema=GENDEV"
+
+STAGE=final-verification
+echo "Installation progress [███████████] 11/11 · Verifying application and services"
 FINAL_STATUS=$(compose ps)
 printf '%s\n' "$FINAL_STATUS"
 printf '%s\n' "$FINAL_STATUS" | grep -q oraclefree
 printf '%s\n' "$FINAL_STATUS" | grep -q ords
 printf '%s\n' "$FINAL_STATUS" | grep -q vscode
-log_event "install-complete | oraclefree, ORDS/APEX, VS Code, SQL Developer, vector pool, HNSW, and GENDEV schema verified; APEX application not imported"
+APP_URL="http://127.0.0.1:${HOST_PORT:-8181}/ords/r/gendev/apex-gendev-ecosystem/home"
+APP_HTTP_CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$APP_URL")
+case "$APP_HTTP_CODE" in 200|302) ;; *) echo "APEX application endpoint returned HTTP $APP_HTTP_CODE." >&2; exit 1 ;; esac
+log_event "install-complete | oraclefree, ORDS/APEX, VS Code, SQL Developer, vector pool, HNSW, GENDEV schema/workspace, app 100, and app endpoint verified | app_http=$APP_HTTP_CODE"
 STAGE=complete
 trap - EXIT
 echo "Installation log: $LOG_FILE"
+echo "APEX application URL: $APP_URL"

@@ -9,4 +9,8 @@
 .vscode/
 
 # Local-only uploads, intermediate files, diagnostics, and logs
-/workdir/
+/workdir/downloads/apex/*
+/workdir/downloads/onnx/*
+/workdir/downloads/vscode/*
+/workdir/logs/*
+/workdir/projects/*

@@ -13,19 +13,20 @@ This subskill is for the canonical Playground application. Do not use it as a ge
 
 ## Scope and source of truth
 
-- Keep the maintainable APEX application source in `APEXlang_export/` using the standard APEXlang layout: `.apex/`, `application.apx`, `deployments/`, `pages/`, and `shared-components/`.
-- Treat the tracked `.apx` files as the application source of truth. `install_apex_gendev.sql` is an SQLcl installer entry point, not a hand-written replacement for an official APEX export.
-- Generate official SQL and APEXlang exports only after a successful live import with `export_apex_gendev_sql.sh`. Store each run under new timestamped directories in `sql_export/` and `APEXlang_export/`; never overwrite an earlier export.
+- Keep the sole active APEX application source in the Git-ignored `workdir/projects/apex-gendev-ecosystem/` using the standard APEXlang layout: `.apex/`, `application.apx`, `deployments/`, `pages/`, and `shared-components/`. Do not keep an app copy under `skills/` or elsewhere in the repository.
+- Treat the local `.apx` files there as the application source of truth. `install_apex_gendev.sql` is an SQLcl installer entry point, not a hand-written replacement for an official APEX export.
+- Generate official SQL and APEXlang exports only after a successful live import with `export_apex_gendev_sql.sh`. Keep timestamped SQL exports under `workdir/projects/sql_export/`. Generate APEXlang into a temporary directory, then refresh the one canonical source in `workdir/projects/apex-gendev-ecosystem/`; remove staging data on exit and retain no duplicate app export.
 - Keep all application files and instructions in English. Do not add an application README when the root README and this skill already provide the required guidance.
 
 ## Required order
 
 1. Confirm that the complete Database/ORDS/APEX/VS Code environment is running and that the `GENDEV` parsing schema is reachable.
 2. Inspect the target APEX application ID, workspace, schema, APEX distribution, SQLcl availability, and existing application source before changing anything.
-3. Validate the APEXlang source with `validate_apexlang.sh` when SQLcl is available.
-4. For a live run, import only after the validation passes and after an existing application-ID conflict has received an explicit update decision.
-5. Configure an external GenAI provider only after the application import succeeds.
-6. Verify the application pages, AI service static ID, credential reference, and database grounding page before reporting completion.
+3. If the local source is missing, recreate it from `application-spec.md` using the target APEX 26.2 tooling and save the resulting APEXlang files in `workdir/projects/apex-gendev-ecosystem/`; do not create another copy in the skill directory or treat missing source as permission to skip the app.
+4. Validate the APEXlang source with `validate_apexlang.sh` when SQLcl is available.
+5. For the canonical app ID, import only after validation passes. Update an existing copy when its name and alias identify it as this canonical app; preserve every unrelated application and stop if another app occupies the ID.
+6. Configure an external GenAI provider only after the application import succeeds.
+7. Verify pages 1, 2, and 9999, workspace/schema mapping, the Knowledge Search report source, and the local application URL before reporting completion.
 
 Do not begin application creation or import until the core database, ORDS/APEX, and VS Code environment is running and verified. This skill covers the later application phase; the parent skill starts VS Code as part of environment setup.
 
@@ -45,20 +46,19 @@ The automated provider choices must match the current APEXlang grammar: `openai`
 
 The local database ONNX embedding model and the Knowledge Search page do not require an external API key.
 
-## Application features
+## Installed application features
 
-- Home page: explains the GenDev data and AI path.
-- AI Assistant page: calls the APEX 26.2 agent-aware `APEX_AI.GENERATE` overload with agent static ID `GENDEV_AI_AGENT`.
-- Knowledge Search page: reads `GENDEV.GD_KNOWLEDGE_SEARCH_V` and demonstrates local database grounding.
-- Interactive Report AI: enables APEX 26.2 natural-language search with the `GENDEV_AI_AGENT`.
-- Shared AI service: references credential static ID `GENDEV_AI_CREDENTIAL` and is patched only in the disposable provider-specific import copy.
+- Home page: explains the local database, ORDS/APEX, seeded knowledge data, and VS Code SQL Developer workflow.
+- Knowledge Search page: reports seeded rows from `GENDEV.GD_KNOWLEDGE_SEARCH_V` with document, section, chunk, and preview columns.
+- Login page: uses Oracle APEX Accounts in the `GENDEV` workspace.
+- The database's ONNX model and HNSW index are initialized separately; page 2 is a knowledge-data report and does not currently perform vector ranking.
 
 When changing a page or component, preserve the one-declaration-per-block APEXlang structure, use compiler-backed property truth where available, and keep database-dependent SQL aligned with the DB subskill's schema contract.
 
 ## Conflict and validation rules
 
 - Check every target file and application component before writing. Never silently replace an existing APEX application, application ID, page, GenAI service, or credential.
-- If an application ID exists, display its application name and require an explicit update decision. Preserve existing credentials by default; changing a credential requires a separate explicit confirmation in the same plan.
+- If an application ID exists and identifies this canonical app, update it from the validated source. If a different app owns the ID, preserve it and stop. Preserve unrelated workspace apps and credentials.
 - Validate with SQLcl `apex validate` before importing. If SQLcl or the APEX runtime is unavailable, report that live validation remains pending; do not claim the app is import-verified.
 - Use `git diff --check`, shell syntax checks, and path checks for repository changes. Do not record API keys or connection strings in diagnostics.
 

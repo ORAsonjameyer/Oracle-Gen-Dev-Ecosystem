@@ -2,7 +2,8 @@
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-SOURCE_DIR="${APEXLANG_SOURCE_DIR:-$SCRIPT_DIR/APEXlang_export}"
+REPO_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd)"
+SOURCE_DIR="${APEXLANG_SOURCE_DIR:-$REPO_DIR/workdir/projects/apex-gendev-ecosystem}"
 if ! SQLCL_BIN="$(SQLCL_BIN="${SQLCL_BIN:-}" sh "$SCRIPT_DIR/resolve_sqlcl.sh")"; then
   printf '%s\n' "SQLcl was not found. Run this validator from the VS Code terminal after the SQL Developer extension has been installed, or set SQLCL_BIN explicitly."
   exit 1

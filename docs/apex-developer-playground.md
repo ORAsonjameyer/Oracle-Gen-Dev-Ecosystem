@@ -189,7 +189,7 @@ sh skills/apex-gen-dev-ecosystem/vscode/update-sql-developer-vsix.sh
 podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d vscode
 ```
 
-Open <http://127.0.0.1:8443>. The repository is available inside the editor at `/home/coder/project`, and the Oracle SQL Developer extension is installed from the local ignored `workdir/downloads/vscode/` directory. The module-specific operational files are kept in the [`vscode/` resource directory](../skills/apex-gen-dev-ecosystem/vscode/); the user-facing quick start remains in the root [`README.md`](../README.md).
+Open <http://127.0.0.1:8443>. VS Code opens the dedicated scratch workspace in `workdir/projects/` at `/home/coder/project`; the repository root and `.git` directory are not mounted. The workspace is shared by users of this VS Code instance. The Playground how-to is copied into this directory for in-editor access. The Oracle SQL Developer extension is installed from the local `workdir/downloads/vscode/` directory. The module-specific operational files are kept in the [`vscode/` resource directory](../skills/apex-gen-dev-ecosystem/vscode/); the user-facing quick start remains in the root [`README.md`](../README.md).
 
 ## 🛠️ CLI commands from the article
 

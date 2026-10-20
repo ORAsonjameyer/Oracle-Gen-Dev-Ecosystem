@@ -50,7 +50,7 @@ The Compose stack includes a browser-based VS Code environment powered by [code-
 
 4. Open <http://127.0.0.1:28443> in your browser and sign in with the configured password.
 
-The editor is bound to localhost by default and opens the repository mounted at `/home/coder/project`. Its configuration and extensions are kept in the named volumes `vscode_config` and `vscode_data`. The container installs the newest matching Oracle SQL Developer `.vsix` found in `workdir/downloads/vscode/` at startup. Because this is a dedicated local-only project workspace, code-server starts with workspace trust disabled so the extension is enabled without a manual Trust/Enable click. Startup also creates or refreshes a `GENDEV Playground` connection for the `GENDEV` schema in `FREEPDB1`, saving the configured database password to SQLcl's protected DBTools credential store in the `vscode_data` volume. The extension bundles the matching SQLcl runtime and JDK; the startup script exposes the bundled `sql` command in VS Code terminal sessions, so no separate SQLcl download is required. The operational scripts and environment template are kept in the [`vscode/` resource directory](skills/apex-gen-dev-ecosystem/vscode/).
+The editor is bound to localhost by default and opens the dedicated scratch workspace at `workdir/projects/`, mounted at `/home/coder/project`. A copy of the [Playground how-to](docs/howto_work_with_playground.md) is placed there for users. The repository root and its `.git` directory are not mounted, so the editor cannot inspect or push repository branches. The workspace is shared by users of this local VS Code instance and is not a per-user private directory. Its contents are ignored by Git. VS Code configuration, extensions, and the protected database credential store are kept in the named volumes `vscode_config`, `vscode_data`, and `vscode_dbtools`. The container installs the newest matching Oracle SQL Developer `.vsix` found in `workdir/downloads/vscode/` at startup. Code-server starts with workspace trust disabled so the extension is enabled without a manual Trust/Enable click. Startup also creates or refreshes a `GENDEV Playground` connection for the `GENDEV` schema in `FREEPDB1`, saving the configured database password to SQLcl's protected DBTools credential store in the `vscode_dbtools` volume. The extension bundles the matching SQLcl runtime and JDK; the startup script exposes the bundled `sql` command in VS Code terminal sessions, so no separate SQLcl download is required. The operational scripts and environment template are kept in the [`vscode/` resource directory](skills/apex-gen-dev-ecosystem/vscode/).
 
 The image is pinned to `ghcr.io/coder/code-server:4.137.0-39`, checked against the official Coder container registry on 2026-09-18. This is a browser-based VS Code-compatible editor, not the Microsoft desktop application; its extension gallery is documented by the upstream project.
 
@@ -68,7 +68,7 @@ The optional authenticated ORDS retrieval endpoint is kept separately in [`db/or
 
 ## 🤖 Phase 2: APEX GenDev application
 
-After the core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime is healthy, import the version-controlled APEXlang application from [`skills/apex-gen-dev-ecosystem/apex/APEXlang_export/`](skills/apex-gen-dev-ecosystem/apex/APEXlang_export/). It includes an AI Agent-backed Assistant page, a natural-language Interactive Report, and a Knowledge Search page for the local database grounding sample.
+After the core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime is healthy, the installer ensures that the APEX workspace `GENDEV` exists and is mapped to the application parsing schema `GENDEV`, then creates `GENDEV_ADMIN` if needed. It imports the local APEXlang application from `workdir/projects/apex-gendev-ecosystem/` through the `GENDEV` database account, into workspace `GENDEV`. The application is never imported into the `SYS` schema or the `INTERNAL` workspace; no separate `GEN_DEV` workspace is used. The Git-ignored directory is the only app source location; it includes an AI Agent-backed Assistant page, a natural-language Interactive Report, and a Knowledge Search page for the local database grounding sample.
 
 Validate the source from the VS Code terminal, where the bundled SQLcl is available:
 
@@ -90,7 +90,7 @@ bash skills/apex-gen-dev-ecosystem/apex/configure_genai_service.sh
 
 The script checks the application ID first, asks once for the provider and hidden API key, and stores the key in the APEX credential store. It supports OpenAI, Cohere, Google Gemini, and OpenAI-compatible APIs; OCI Generative AI requires its OCI-specific credential fields in APEX. The database ONNX/vector-search features continue to work without an external API key.
 
-The tracked `.apx` files are the maintainable source format in [`APEXlang_export/`](skills/apex-gen-dev-ecosystem/apex/APEXlang_export/). After a successful live import, [`export_apex_gendev_sql.sh`](skills/apex-gen-dev-ecosystem/apex/export_apex_gendev_sql.sh) creates both official formats in new timestamped directories under [`sql_export/`](skills/apex-gen-dev-ecosystem/apex/sql_export/) and `APEXlang_export/` without overwriting an earlier export.
+The local `.apx` files in `workdir/projects/apex-gendev-ecosystem/` are the only maintained app source. After a successful live import, [`export_apex_gendev_sql.sh`](skills/apex-gen-dev-ecosystem/apex/export_apex_gendev_sql.sh) stores timestamped SQL exports under `workdir/projects/sql_export/` and refreshes the single APEXlang source in place.
 
 ## 🛠️ Advanced: create additional applications
 
@@ -107,8 +107,9 @@ Keep the following boundary:
 ## 📚 Documentation
 
 - [🧩 APEX Developer Playground](docs/apex-developer-playground.md) – GitHub adaptation of the linked Medium article
+- [🧑‍💻 How to Work with the Playground](docs/howto_work_with_playground.md) – service sign-ins, database connections, SQL, and APEXlang starter commands
 - [🗄️ Demo database scripts](skills/apex-gen-dev-ecosystem/db/) – schema, sample data, vector search, and optional ORDS retrieval
-- [📱 APEX GenDev app source](skills/apex-gen-dev-ecosystem/apex/) – version-controlled APEXlang pages, AI Assistant, knowledge search, and SQLcl setup scripts
+- [📱 APEX GenDev app setup](skills/apex-gen-dev-ecosystem/apex/) – APEXlang validation/import scripts and application guidance; the local app source is kept only in `workdir/projects/apex-gendev-ecosystem/`
 
 The articles are intentionally kept separate so that each module can be extended, tested, and later supplemented with executable scripts or Compose modules independently.
 
