@@ -54,4 +54,9 @@ if [ -x "$sqlcl_resolver" ]; then
   fi
 fi
 
-exec /usr/bin/entrypoint.sh --bind-addr 0.0.0.0:8080 .
+default_connection_setup="$project_root/skills/apex-gen-dev-ecosystem/vscode/ensure-default-connection.sh"
+if [ -f "$default_connection_setup" ]; then
+  sh "$default_connection_setup"
+fi
+
+exec /usr/bin/entrypoint.sh --disable-workspace-trust --bind-addr 0.0.0.0:8080 "$project_root"

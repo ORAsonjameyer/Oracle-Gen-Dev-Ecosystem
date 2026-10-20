@@ -10,6 +10,7 @@ ALTER SESSION SET CURRENT_SCHEMA = GENDEV;
 
 DECLARE
   l_exists PLS_INTEGER;
+  l_vector_memory_size VARCHAR2(128);
 BEGIN
   SELECT COUNT(*)
     INTO l_exists
@@ -17,7 +18,16 @@ BEGIN
    WHERE OWNER = SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')
      AND INDEX_NAME = 'GD_KNOWLEDGE_CHUNKS_HNSW';
 
-  IF l_exists = 0 THEN
+  SELECT VALUE
+    INTO l_vector_memory_size
+    FROM V$PARAMETER
+   WHERE NAME = 'vector_memory_size';
+
+  IF l_exists = 0 AND NVL(TO_NUMBER(REGEXP_SUBSTR(l_vector_memory_size, '^[0-9]+')), 0) = 0 THEN
+    DBMS_OUTPUT.PUT_LINE(
+      'Deferred GD_KNOWLEDGE_CHUNKS_HNSW until VECTOR_MEMORY_SIZE is active; restart oraclefree to apply the CDB SPFILE value.'
+    );
+  ELSIF l_exists = 0 THEN
     EXECUTE IMMEDIATE q'~
       CREATE VECTOR INDEX GD_KNOWLEDGE_CHUNKS_HNSW
         ON GD_KNOWLEDGE_CHUNKS (EMBEDDING)

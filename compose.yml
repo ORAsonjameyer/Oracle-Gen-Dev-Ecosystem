@@ -6,6 +6,7 @@ services:
     volumes:
       - ora_db_vol26ai:/opt/oracle/oradata
       - "./skills/apex-gen-dev-ecosystem/db/init:/container-entrypoint-initdb.d:ro"
+      - "./skills/apex-gen-dev-ecosystem/db/init/02_vector_search.sql:/container-entrypoint-startdb.d/02_vector_search.sql:ro"
       - "${ONNX_HOST_DIR:-./workdir/downloads/onnx}:/opt/oracle/onnx:ro"
     networks:
       - ora_app_network
@@ -42,6 +43,8 @@ services:
     entrypoint: ["/bin/sh", "/usr/local/bin/install-sql-developer-extension.sh"]
     environment:
       PASSWORD: ${VSCODE_PASSWORD}
+      APP_USER: ${APP_USER:-GENDEV}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD}
     ports:
       - "127.0.0.1:${VSCODE_HOST_PORT:-8443}:8080"
     volumes:
@@ -50,6 +53,9 @@ services:
       - "${VSCODE_WORKSPACE_DIR:-.}:/home/coder/project"
       - "${SQLDEV_VSIX_DIR:-./workdir/downloads/vscode}:/opt/oracle/vsix:ro"
       - "./skills/apex-gen-dev-ecosystem/vscode/install-sql-developer-extension.sh:/usr/local/bin/install-sql-developer-extension.sh:ro"
+    depends_on:
+      oraclefree:
+        condition: service_healthy
     networks:
       - ora_app_network
 
