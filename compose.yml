@@ -10,6 +10,7 @@ services:
       - "${ONNX_HOST_DIR:-./workdir/downloads/onnx}:/opt/oracle/onnx:ro"
     networks:
       - ora_app_network
+      - ora_ai_network
     healthcheck:
       test: ["CMD", "/opt/oracle/healthcheck.sh"]
       interval: 10s
@@ -63,12 +64,26 @@ services:
     networks:
       - ora_app_network
 
+  ollama:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - ora_ai_network
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
 volumes:
   ora_db_vol26ai:
   ords_config:
   vscode_config:
   vscode_data:
   vscode_dbtools:
+  ollama_data:
 
 networks:
   ora_app_network:
+  ora_ai_network:

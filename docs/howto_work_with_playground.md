@@ -112,6 +112,10 @@ DESC gd_customers
 
 The playground includes an ONNX model and a vector index for local semantic search. The optional authenticated ORDS retrieval module is configured separately; its URL is `/ords/gendev/v1/knowledge/search/?query=...` only after `skills/apex-gen-dev-ecosystem/db/ords/01_ords_rag_api.sql` has been applied. The database model does not need an external GenAI API key.
 
+### Optional APEX Generative AI Service
+
+Importing the APEX app does not create a Generative AI Service. After import and app verification, choose **OCI Generative AI**, **OpenAI**, **Anthropic Claude**, or **No external provider**. APEX stores the service at workspace level; configure a selected provider in **App Builder → Workspace Utilities → Generative AI → Create** and use **Test Connection** before saving. OpenAI and Anthropic need their provider API key. OCI needs a region, compartment OCID, serving mode, and OCI credentials (user OCID, tenancy OCID, public-key fingerprint, and private PEM key); Dedicated serving also needs an endpoint ID, and the Responses API needs a Project ID. Enter all secrets directly in APEX, not in this shared project folder. The setup is complete only after a selected provider passes its connection test or you choose no provider. The local app's ONNX/vector search does not depend on this service. See [Oracle's APEX 26.2 setup guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html).
+
 ## Start an APEXlang project
 
 APEXlang files are text source files, usually organized as an application directory with `.apex/`, `application.apx`, `deployments/`, `pages/`, and `shared-components/`. Create a new directory in the workspace so `apex generate` does not overwrite existing files:

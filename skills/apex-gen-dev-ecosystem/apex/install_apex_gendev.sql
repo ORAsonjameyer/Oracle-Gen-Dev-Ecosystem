@@ -5,8 +5,9 @@
 -- VS Code container, where the local workdir/projects source is mounted at
 -- /opt/oracle/apex-source.
 --
--- This imports the local APEXlang source in workdir/projects. Configure the selected
--- provider and its secret afterwards with configure_genai_service.sh.
+-- This imports the local APEXlang source in workdir/projects. Generative AI
+-- Services are separate workspace objects and must be configured in APEX
+-- Workspace Utilities > Generative AI after import, if a provider is wanted.
 
 whenever sqlerror exit sql.sqlcode
 apex import -input "workdir/projects/apex-gendev-ecosystem"

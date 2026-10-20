@@ -25,24 +25,29 @@ This subskill is for the canonical Playground application. Do not use it as a ge
 3. If the local source is missing, recreate it from `application-spec.md` using the target APEX 26.2 tooling and save the resulting APEXlang files in `workdir/projects/apex-gendev-ecosystem/`; do not create another copy in the skill directory or treat missing source as permission to skip the app.
 4. Validate the APEXlang source with `validate_apexlang.sh` when SQLcl is available.
 5. For the canonical app ID, import only after validation passes. Update an existing copy when its name and alias identify it as this canonical app; preserve every unrelated application and stop if another app occupies the ID.
-6. Configure an external GenAI provider only after the application import succeeds.
-7. Verify pages 1, 2, and 9999, workspace/schema mapping, the Knowledge Search report source, and the local application URL before reporting completion.
+6. After import, verify the app and its local pages, then ask the user to choose exactly one: `1) OCI Generative AI`, `2) OpenAI`, `3) Anthropic Claude`, or `4) No external provider`. Do not ask this during preflight. APEX Generative AI Services are workspace-level objects and are not created by importing the app.
+7. For choices 1–3, configure the selected service in APEX Builder > Workspace Utilities > Generative AI, enter the secret directly into APEX's credential form, run **Test Connection**, and save only after it succeeds. For choice 4, record that no external provider was requested. The successful-implementation message is allowed only after the selected service passes its connection test or choice 4 is explicitly selected.
+8. Verify pages 1, 2, and 9999, workspace/schema mapping, the Knowledge Search report source, the local application URL, and the selected provider outcome before reporting completion.
 
 Do not begin application creation or import until the core database, ORDS/APEX, and VS Code environment is running and verified. This skill covers the later application phase; the parent skill starts VS Code as part of environment setup.
 
 ## Initial decisions and secret handling
 
-For a request that includes environment setup and app import, inspect the app source and runtime configuration during the initial preflight, then collect any genuinely missing decisions in one grouped plan before downloads or service startup. If this subskill is invoked on its own, collect required decisions at its start. Use these defaults and do not ask about values already defined in the repository or implied by the user's request:
+For a request that includes environment setup and app import, inspect the app source and runtime configuration during the initial preflight, Do not ask for the GenAI provider until after app import and verification. If this subskill is invoked on its own, use the same post-import provider step. Use these defaults and do not ask about values already defined in the repository or implied by the user's request:
 
 - live database import when the user requests importing the app; offline validation only when explicitly requested or when the runtime is unavailable;
-- the configured APEX workspace, parsing schema, and application ID;
 - import/update only the canonical app from tracked repository source under the configured application ID without an extra confirmation; preserve all other apps and credentials. If an unrelated app occupies the configured ID, stop and report that conflict rather than deleting it;
-- local ONNX/vector-search demo without remote generative AI unless the user requests a provider;
-- provider, endpoint, model, and secret only when remote GenAI is requested.
+- use default service name, static ID, endpoint, and model values unless a provider requires a user-specific value.
 
-Ask for the API key only through a hidden prompt immediately before the approved provider configuration. Never write it to `.apx`, `.sql`, shell history examples, command output, or logs. Use a disposable local copy for provider metadata and remove it on exit. Store the secret only in the APEX credential store.
+After the app is imported and verified, ask the provider choice with these exact options: `1) OCI Generative AI`, `2) OpenAI`, `3) Anthropic Claude`, `4) No external provider`. Ask only the follow-up details required by that choice. Never request or accept API keys or private keys in chat, shell arguments, environment values, `.apx`, `.sql`, or logs. Have the user enter secrets directly in the APEX credential fields; APEX stores them as Web Credentials. Do not copy secrets into a temporary app source or run the retired `configure_genai_service.sh` workflow.
 
-The automated provider choices must match the current APEXlang grammar: `openai`, `cohere`, `googleGemini`, `genericOpenaiApiCompatible`, and `ociGenAI`. OCI Generative AI needs OCI-specific tenancy, user, fingerprint, private-key, and region details; do not treat it as an API-key provider or silently create an incomplete service.
+Provider-specific follow-up information:
+
+- **OpenAI:** Ask only that the user has an OpenAI API key. Use the standard OpenAI base URL, the current default Responses API, and default service name/static ID/model unless APEX requires the user to select a model. The API key is entered directly in APEX.
+- **Anthropic Claude:** Ask only that the user has an Anthropic API key. Use APEX's Anthropic provider defaults and default service name/static ID/model unless APEX requires a model selection. Enter the API key directly in APEX.
+- **OCI Generative AI:** Ask for the OCI region, compartment OCID, and serving mode (On-Demand or Dedicated). For Dedicated, also ask for the endpoint ID. If the Responses API is selected, ask for the OCI Project ID; otherwise use the default Generic API. For OCI API-key authentication, the credential requires the OCI user OCID, tenancy OCID, public-key fingerprint, and private key in PEM format; enter the private key directly in APEX, never chat. Keep the service's region and credential region aligned.
+
+Use APEX's **Test Connection** before saving. If authentication, network access, or provider-side permissions fail, report the exact non-secret error and do not emit the successful-implementation message. The local database ONNX embedding model and Knowledge Search page do not require an external API key.
 
 The local database ONNX embedding model and the Knowledge Search page do not require an external API key.
 

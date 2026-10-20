@@ -82,13 +82,7 @@ The SQLcl installer imports the APEXlang source into the currently connected par
 sql GENDEV@<service> @skills/apex-gen-dev-ecosystem/apex/install_apex_gendev.sql
 ```
 
-To configure the external generative AI service, set `APEX_WORKSPACE`, `APEX_SCHEMA`, `APEX_APPLICATION_ID`, and a private `SQLCL_CONNECT_STRING`, then run:
-
-```bash
-bash skills/apex-gen-dev-ecosystem/apex/configure_genai_service.sh
-```
-
-The script checks the application ID first, asks once for the provider and hidden API key, and stores the key in the APEX credential store. It supports OpenAI, Cohere, Google Gemini, and OpenAI-compatible APIs; OCI Generative AI requires its OCI-specific credential fields in APEX. The database ONNX/vector-search features continue to work without an external API key.
+The imported application does not create a Generative AI Service. APEX stores these services at workspace level, separately from an application export. After import, configure one in **App Builder → Workspace Utilities → Generative AI → Create**. For this playground, the guided choices are OCI Generative AI, OpenAI, and Anthropic Claude. A provider account/API key (or OCI credentials) is required; enter secrets only in APEX's credential fields. Use **Test Connection** before creating the service. The database ONNX/vector-search features continue to work without an external AI provider. See [Oracle's APEX 26.2 configuration guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html).
 
 The local `.apx` files in `workdir/projects/apex-gendev-ecosystem/` are the only maintained app source. After a successful live import, [`export_apex_gendev_sql.sh`](skills/apex-gen-dev-ecosystem/apex/export_apex_gendev_sql.sh) stores timestamped SQL exports under `workdir/projects/sql_export/` and refreshes the single APEXlang source in place.
 

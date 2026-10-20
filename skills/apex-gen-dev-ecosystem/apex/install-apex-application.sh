@@ -6,7 +6,7 @@ REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd -P)
 cd "$REPO_ROOT"
 
 ENV_REL=skills/apex-gen-dev-ecosystem/env/env.playground
-SOURCE_DIR=/opt/oracle/apex-source
+SOURCE_DIR=/home/coder/project/apex-gendev-ecosystem
 SQLCL_RESOLVER=/usr/local/bin/resolve_sqlcl.sh
 
 if command -v podman-compose >/dev/null 2>&1; then
@@ -19,7 +19,7 @@ else
 fi
 
 SQLCL_BIN=$(compose exec -T vscode "$SQLCL_RESOLVER")
-test -x "$SQLCL_BIN"
+compose exec -T vscode test -x "$SQLCL_BIN"
 
 echo "Installation progress [██████████░] 10/11 · Validating and importing APEX application"
 TARGET_CHECK=$(compose exec -T vscode "$SQLCL_BIN" -L -S -name 'GENDEV Playground' \
@@ -32,8 +32,13 @@ case "$TARGET_CHECK" in
     ;;
 esac
 
-compose exec -T vscode "$SQLCL_BIN" -L -S -name 'GENDEV Playground' \
-  -e "apex validate -input $SOURCE_DIR"
+VALIDATION_OUTPUT=$(compose exec -T vscode "$SQLCL_BIN" -L -S -name 'GENDEV Playground' \
+  -e "apex validate -input $SOURCE_DIR")
+printf '%s\n' "$VALIDATION_OUTPUT"
+printf '%s\n' "$VALIDATION_OUTPUT" | grep -Eq '^Validation successful\.$' || {
+  echo "APEXlang validation did not report success; refusing to import." >&2
+  exit 1
+}
 
 EXISTING_APP=$(compose exec -T vscode "$SQLCL_BIN" -L -S -name 'GENDEV Playground' \
   -e "select application_name from apex_applications where application_id=100")
