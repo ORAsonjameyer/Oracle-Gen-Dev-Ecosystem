@@ -28,7 +28,7 @@ flowchart LR
     H[🧑‍💻 Host / Browser]
     O[🌐 ORDS :8181]
     C[🧑‍💻 Browser-based VS Code :8443]
-    A[🧩 APEX Distribution ./apex]
+    A[🧩 Pinned APEX 26.2 Distribution workdir/downloads/apex/apex-26.2]
     D[(🗄️ Oracle AI Database 26ai Free :1521)]
     V[(💾 Named Volumes)]
 
@@ -78,17 +78,17 @@ The original article was created on a MacBook. The Compose topology is shared ac
 
 | Host | Active path in `APEX_HOST_DIR` |
 |---|---|
-| macOS / MacBook | `./apex` or `/Users/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
-| Linux | `./apex` or `/home/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
-| Windows | `./apex` or `C:/Users/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
-| Windows + WSL2 | `./apex` or `/mnt/c/Users/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
+| macOS / MacBook | `./workdir/downloads/apex/apex-26.2` |
+| Linux | `./workdir/downloads/apex/apex-26.2` |
+| Windows | `./workdir/downloads/apex/apex-26.2` |
+| Windows + WSL2 | `./workdir/downloads/apex/apex-26.2` |
 
 
 ## ⚡ Quick start
 
 ### 1. Confirm the host platform and create the configuration
 
-Before running any command, confirm whether the host is macOS, Linux, Windows, or Windows + WSL2. Use the matching path format above. Keep `APEX_HOST_DIR=./apex` when the APEX directory is stored beside `compose.yml`.
+Before running any command, confirm whether the host is macOS, Linux, Windows, or Windows + WSL2. The setup always mounts its pinned APEX 26.2 distribution from `workdir/downloads/apex/apex-26.2`, independent of any pre-existing `./apex` directory. Keep `APEX_HOST_DIR=./workdir/downloads/apex/apex-26.2` in the designated environment file.
 
 
 ### 2. Prepare the Oracle Container Registry
@@ -126,14 +126,14 @@ During this first initialization, the scripts in [`skills/apex-gen-dev-ecosystem
 
 ### 4. Provide the complete APEX distribution
 
-1. Download the complete APEX 26.2 archive from [Oracle APEX Downloads](https://www.oracle.com/tools/downloads/apex-downloads/) into this repository's ignored `workdir/downloads/apex/` directory. Keep the archive there; never download it to a system Downloads folder or another external location. `APEX_VERSION=26.2` records the required version; it does not download APEX or upgrade an existing installation.
-2. Extract the archive only into a temporary staging directory under `workdir/`. Do not run archive extraction in the repository root or any other directory.
-3. Move the complete extracted `apex/` directory from that staging area to `./apex` next to `compose.yml` (a filesystem move, not another extraction), then remove the now-empty staging directory. Verify that `apex/images/apex_version.txt` reports `26.2` before starting ORDS.
+1. Download the complete APEX 26.2 archive from [Oracle APEX Downloads](https://www.oracle.com/tools/downloads/apex-downloads/) into this repository's ignored `workdir/downloads/apex/` directory. Keep the archive there; never download it to a system Downloads folder or another external location.
+2. The installer calculates the archive's SHA-256, extracts it into a temporary staging directory under `workdir/downloads/apex/`, and verifies `apex/images/apex_version.txt`. It uses `workdir/downloads/apex/apex-26.2` when free or when it already contains the matching verified distribution. If that path is occupied by different content, the resolver selects a unique unused sibling path based on the archive hash. The occupied path is never renamed, replaced, or deleted.
+3. ORDS always mounts `workdir/downloads/apex/apex-26.2`. Any pre-existing `./apex` directory is ignored and is not used for this environment. `APEX_VERSION=26.2` and `APEX_HOST_DIR=./workdir/downloads/apex/apex-26.2` are pinned in the designated environment file.
 
 For example, these files and directories should exist:
 
 ```text
-apex/
+workdir/downloads/apex/apex-26.2/
 ├── apexins.sql
 ├── apxremov.sql
 ├── builder/
@@ -294,11 +294,11 @@ podman-compose logs -f oraclefree
 ### APEX files are missing
 
 ```bash
-test -f apex/apexins.sql
-test -d apex/images
+test -f workdir/downloads/apex/apex-26.2/apexins.sql
+test -d workdir/downloads/apex/apex-26.2/images
 ```
 
-If `apex/apexins.sql` is missing, the archive is either not available under `./apex` or only the `images` directory was copied.
+If `workdir/downloads/apex/apex-26.2/apexins.sql` is missing, the pinned archive may not have been extracted there. Run the setup resolver; if the configured path is occupied, it selects an unused sibling path and leaves the existing content untouched. The setup never falls back to or changes an existing `./apex` tree.
 
 ### Port 8181 or 1521 is already in use
 

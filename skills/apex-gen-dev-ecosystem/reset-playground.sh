@@ -8,6 +8,8 @@ ENV_FILE="$REPO_ROOT/skills/apex-gen-dev-ecosystem/env/env.playground"
 WORKDIR="$REPO_ROOT/workdir"
 DOWNLOAD_DIR="$WORKDIR/downloads"
 LOG_DIR="$WORKDIR/logs"
+APEX_HOST_DIR=$(sh "$REPO_ROOT/skills/apex-gen-dev-ecosystem/resolve-apex-host-dir.sh")
+export APEX_HOST_DIR
 
 if [ ! -f "$COMPOSE_FILE" ] || [ ! -f "$ENV_FILE" ]; then
   echo "A Compose file or the designated environment file is missing; nothing was deleted." >&2
@@ -41,7 +43,7 @@ This reset will permanently remove:
   - Compose project $PROJECT_NAME: its containers, networks, and named volumes (including database and llama model data)
 
 Other containers and volumes (including db2601free), repository source,
-configuration, ./apex/, and project images are outside this reset.
+configuration, the selected local APEX distribution ($APEX_HOST_DIR), legacy ./apex/, and project images are outside this reset.
 EOF
 
 printf 'To continue, type DELETE %s: ' "$PROJECT_NAME"
@@ -119,12 +121,18 @@ if [ "$CLEANUP_CHOICE" = downloads-and-logs ] && [ -d "$DOWNLOAD_DIR" ]; then
   log_event "download-cleanup | contents of workdir/downloads/ removed"
 fi
 
-log_event "reset-complete | source, configuration, ./apex/, project images, and current log preserved"
+case "$CLEANUP_CHOICE" in
+  downloads-and-logs) log_event "reset-complete | source, configuration, legacy ./apex/, project images, and current log preserved; downloads including extracted APEX distribution removed" ;;
+  *) log_event "reset-complete | source, configuration, selected local APEX distribution=$APEX_HOST_DIR, legacy ./apex/, project images, and current log preserved" ;;
+esac
 echo "APEX Gen Dev Compose environment removed. Project images were kept."
 case "$CLEANUP_CHOICE" in
   keep) echo "Downloads and existing logs were kept." ;;
   logs) echo "Old logs were deleted; downloads and the new reset log were kept." ;;
   downloads-and-logs) echo "Downloads and old logs were deleted; the new reset log was kept." ;;
 esac
-echo "Repository source, configuration, ./apex/, and other containers/volumes remain."
+case "$CLEANUP_CHOICE" in
+  downloads-and-logs) echo "Repository source, configuration, legacy ./apex/, and other containers/volumes remain; downloads including the extracted APEX distribution were deleted." ;;
+  *) echo "Repository source, configuration, selected local APEX distribution ($APEX_HOST_DIR), legacy ./apex/, and other containers/volumes remain." ;;
+esac
 echo "Reset log: $LOG_FILE"

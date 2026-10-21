@@ -18,10 +18,12 @@ The `GENDEV` workspace is mapped to the `GENDEV` database schema. The workspace 
 | Page | Purpose |
 |---|---|
 | 1, Home | Describes the local APEX/ORDS/Oracle Database setup, seeded knowledge data, and the VS Code SQL Developer workflow. |
-| 2, Knowledge Search | Displays seeded records from `GENDEV.GD_KNOWLEDGE_SEARCH_V` in a report, with document, section, chunk number, and a text preview. |
+| 2, Semantic Search | Searches the seeded knowledge chunks by vector similarity and displays each result's document title and chunk text. The page uses an APEX Search region backed by the `Knowledge-Search` vector search configuration. |
 | 9999, Login | Oracle APEX Accounts sign-in page for the `GENDEV` workspace. |
 
-The database also has a local ONNX embedding model and HNSW index. They are initialized independently by the database scripts; page 2 currently demonstrates the seeded knowledge rows and does not run vector similarity ranking. No external GenAI key is required for this installed application.
+The `Knowledge-Search` configuration searches `GENDEV.GD_KNOWLEDGE_SEARCH_V.EMBEDDING` with the `LOCAL_ONNX_EMBEDDINGS` provider (`GENDEV.ALL_MINILM_L12_V2`). It maps `CHUNK_ID` as the key, `DOCUMENT_TITLE` as the title, and `CHUNK_TEXT` as the description, with `maxRowsToReturn` set to 100 and `maxVectorDistance` set to `0.8`. The distance cutoff filters out candidates beyond that configured distance. Search runs when the user submits the term (Enter), not while typing. No external GenAI key is required for database embeddings.
+
+The live APEXlang export records `maxVectorDistance: 0.8`. SQLcl 26.3.0 currently rejects that generated decimal during `apex validate` with `Invalid integer`, even though APEX exports and runs the setting. Preserve the exported value; do not change it to an integer just to satisfy this compiler check.
 
 ## Install and verify
 
@@ -29,6 +31,6 @@ The database also has a local ONNX embedding model and HNSW index. They are init
 2. Create the `GENDEV` APEX workspace and schema mapping when they do not exist.
 3. Validate `workdir/projects/apex-gendev-ecosystem/` with the installed SQLcl APEXlang compiler.
 4. Connect as database user `GENDEV` and import application 100 into workspace `GENDEV` as parsing schema `GENDEV`. If ID 100 already belongs to this canonical app, update it from this source. If a different app uses ID 100, preserve it and stop.
-5. Verify the application name, workspace, expected pages, knowledge data source, and local application URL.
+5. Verify the application name, workspace, expected pages, vector search configuration and provider, seeded data, and local application URL.
 
 Use the [APEXlang export guidance](APEXlang_export.md) before generating a new official export. Keep timestamped SQL output under `workdir/projects/sql_export/`; refresh the APEXlang source in place so only one application copy remains.

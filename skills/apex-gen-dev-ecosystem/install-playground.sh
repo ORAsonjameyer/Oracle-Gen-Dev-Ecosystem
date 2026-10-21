@@ -41,11 +41,11 @@ fail_log() {
 }
 trap fail_log EXIT
 
-echo "Resetting only project $PROJECT_NAME and deleting only old logs; downloads and apex/ will be kept."
+echo "Resetting only project $PROJECT_NAME and deleting only old logs; downloads and the pinned APEX 26.2 package will be kept."
 printf 'DELETE %s\n2\n' "$PROJECT_NAME" | sh "$RESET_SCRIPT"
 
 STAGE=preflight
-LOG_FILE=$(sh "$LOG_HELPER" init "install-start | requested log-only reset complete; reuse existing downloads and extracted APEX")
+LOG_FILE=$(sh "$LOG_HELPER" init "install-start | requested log-only reset complete; reuse the pinned APEX 26.2 archive and extracted package")
 mkdir -p "$REPO_ROOT/workdir/projects"
 python3 "$SCRIPT_DIR/render-playground-howto.py" \
   "$REPO_ROOT/docs/howto_work_with_playground.md" \
@@ -53,13 +53,70 @@ python3 "$SCRIPT_DIR/render-playground-howto.py" \
   "$ENV_FILE"
 
 test -s "$REPO_ROOT/workdir/downloads/onnx/all_MiniLM_L12_v2.onnx"
-test -s "$REPO_ROOT/workdir/downloads/apex/apex_26.2_en.zip"
+APEX_VERSION=$(sed -n 's/^APEX_VERSION=//p' "$ENV_FILE" | tail -n 1)
+APEX_HOST_DIR=$(sed -n 's/^APEX_HOST_DIR=//p' "$ENV_FILE" | tail -n 1)
+if [ "$APEX_VERSION" != "26.2" ] || [ "$APEX_HOST_DIR" != "./workdir/downloads/apex/apex-26.2" ]; then
+  echo "This setup is pinned to APEX 26.2 at ./workdir/downloads/apex/apex-26.2; refusing a different APEX source or mount." >&2
+  exit 1
+fi
+APEX_ARCHIVE="$REPO_ROOT/workdir/downloads/apex/apex_${APEX_VERSION}_en.zip"
+test -s "$APEX_ARCHIVE"
 test -s "$REPO_ROOT/workdir/downloads/vscode/sql-developer-linux-arm64-26.3.0.vsix" \
   || test -s "$REPO_ROOT/workdir/downloads/vscode/sql-developer-linux-x64-26.3.0.vsix"
-test "$(sed -n 's/^[[:space:]]*Oracle APEX Version:[[:space:]]*//p' apex/images/apex_version.txt | head -n 1)" = 26.2
+
+if command -v shasum >/dev/null 2>&1; then
+  APEX_ARCHIVE_SHA256=$(shasum -a 256 "$APEX_ARCHIVE" | awk '{print $1}')
+elif command -v sha256sum >/dev/null 2>&1; then
+  APEX_ARCHIVE_SHA256=$(sha256sum "$APEX_ARCHIVE" | awk '{print $1}')
+else
+  echo "A SHA-256 utility (shasum or sha256sum) is required to verify the pinned APEX archive." >&2
+  exit 1
+fi
+
+APEX_HOST_DIR=$(sh "$SCRIPT_DIR/resolve-apex-host-dir.sh")
+export APEX_HOST_DIR
+APEX_TARGET="$REPO_ROOT/${APEX_HOST_DIR#./}"
+APEX_MARKER="$APEX_TARGET/.playground-source-archive-sha256"
+if [ -s "$APEX_TARGET/apexins.sql" ] && [ -s "$APEX_TARGET/images/apex_version.txt" ] \
+  && [ "$(sed -n 's/^[[:space:]]*Oracle APEX Version:[[:space:]]*//p' "$APEX_TARGET/images/apex_version.txt" | head -n 1)" = "$APEX_VERSION" \
+  && [ "$(cat "$APEX_MARKER" 2>/dev/null || true)" = "$APEX_ARCHIVE_SHA256" ]; then
+  log_event "apex-package-reused | verified pinned APEX $APEX_VERSION package at $APEX_HOST_DIR; any conflicting path left untouched"
+else
+  command -v unzip >/dev/null 2>&1 || { echo "unzip is required to prepare the pinned APEX archive." >&2; exit 1; }
+  APEX_STAGE="$REPO_ROOT/workdir/downloads/apex/.apex-${APEX_VERSION}-stage-$$"
+  if ! mkdir "$APEX_STAGE"; then
+    echo "The temporary APEX staging path already exists; it was left untouched: $APEX_STAGE" >&2
+    exit 1
+  fi
+  if ! unzip -q "$APEX_ARCHIVE" -d "$APEX_STAGE"; then
+    rm -rf "$APEX_STAGE"
+    echo "Could not extract the pinned APEX $APEX_VERSION archive." >&2
+    exit 1
+  fi
+  APEX_EXTRACTED="$APEX_STAGE/apex"
+  APEX_EXTRACTED_VERSION=
+  if [ -s "$APEX_EXTRACTED/images/apex_version.txt" ]; then
+    APEX_EXTRACTED_VERSION=$(sed -n 's/^[[:space:]]*Oracle APEX Version:[[:space:]]*//p' "$APEX_EXTRACTED/images/apex_version.txt" | head -n 1)
+  fi
+  if [ ! -s "$APEX_EXTRACTED/apexins.sql" ] || [ "$APEX_EXTRACTED_VERSION" != "$APEX_VERSION" ]; then
+    rm -rf "$APEX_STAGE"
+    echo "The staged APEX archive does not contain the expected complete APEX $APEX_VERSION distribution." >&2
+    exit 1
+  fi
+  printf '%s\n' "$APEX_ARCHIVE_SHA256" > "$APEX_EXTRACTED/.playground-source-archive-sha256"
+  if [ -e "$APEX_TARGET" ] || [ -L "$APEX_TARGET" ]; then
+    rm -rf "$APEX_STAGE"
+    echo "The resolver selected a path that became occupied; existing content was left untouched: $APEX_TARGET" >&2
+    exit 1
+  fi
+  mv "$APEX_EXTRACTED" "$APEX_TARGET"
+  rmdir "$APEX_STAGE"
+  log_event "apex-package-prepared | extracted verified APEX $APEX_VERSION archive into $APEX_HOST_DIR; any conflicting path left untouched"
+fi
+test "$(sed -n 's/^[[:space:]]*Oracle APEX Version:[[:space:]]*//p' "$APEX_TARGET/images/apex_version.txt" | head -n 1)" = "$APEX_VERSION"
 compose config --quiet
 echo "Installation progress [█░░░░░░░░░] 1/11 · 9% · Preflight complete"
-log_event "preflight-complete | existing ONNX, APEX 26.2, and SQL Developer package verified; Compose config valid"
+log_event "preflight-complete | existing ONNX, pinned APEX 26.2, and SQL Developer package verified; Compose config valid"
 
 STAGE=image-pull
 echo "Installation progress [██░░░░░░░░] 2/11 · 18% · Pulling configured project images"

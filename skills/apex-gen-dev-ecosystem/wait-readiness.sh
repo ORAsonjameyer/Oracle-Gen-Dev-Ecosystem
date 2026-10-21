@@ -19,6 +19,8 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd -P)
 COMPOSE_FILE="$REPO_ROOT/compose.yml"
 ENV_FILE="$SCRIPT_DIR/env/env.playground"
+APEX_HOST_DIR=$(sh "$SCRIPT_DIR/resolve-apex-host-dir.sh")
+export APEX_HOST_DIR
 case "$LOG_FILE" in /*) ;; *) LOG_FILE="$REPO_ROOT/$LOG_FILE" ;; esac
 
 if command -v podman-compose >/dev/null 2>&1; then

@@ -7,6 +7,8 @@ ENV_REL=skills/apex-gen-dev-ecosystem/env/env.playground
 ENV_FILE="$SCRIPT_DIR/env/env.playground"
 PROJECTS_DIR="$REPO_ROOT/workdir/projects"
 SQL_FILE="$PROJECTS_DIR/.provision-apex-workspace.sql"
+APEX_HOST_DIR=$(sh "$SCRIPT_DIR/resolve-apex-host-dir.sh")
+export APEX_HOST_DIR
 PLAYGROUND_PASSWORD=$(sed -n 's/^PLAYGROUND_PASSWORD=//p' "$ENV_FILE" | tail -n 1)
 [ "$PLAYGROUND_PASSWORD" = "ChangeMe_VSCode_12345" ] || {
   echo "The local playground must use its documented non-production password." >&2

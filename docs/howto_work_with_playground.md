@@ -68,6 +68,14 @@ SQL> connect GENDEV@//oraclefree:1521/FREEPDB1
 Enter password: ChangeMe_VSCode_12345
 ```
 
+To connect directly from the Bash terminal as `SYS AS SYSDBA` to a database in a separate Compose project, use the host gateway and the database port published on the host. For this playground, the host port is `21521`:
+
+```bash
+sql sys/ChangeMe_VSCode_12345@//host.containers.internal:21521/FREEPDB1 as sysdba
+```
+
+This direct form puts the shared non-production password in shell history. Prefer the password-prompt form when shell history must not contain it. Replace `21521` if the other Compose project publishes the database on a different host port. `host.containers.internal` is Podman's host-gateway name; `oraclefree` only resolves between containers on the same Compose network.
+
 To run a SQL script stored in the workspace, use its container path:
 
 ```sql
@@ -123,9 +131,9 @@ podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f co
 
 The equivalent Docker command is `docker compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d llama`. The `llama` service downloads the model into the Compose-managed `granite_model_cache` volume. It has no host-directory mount and no published host port. It is reachable by the database on a dedicated Compose network; VS Code is not attached to that network. The initial image pull requires GHCR access; the model pull requires access to IBM's Hugging Face repository. Any manually staged archives belong under `workdir/downloads/ollama/`, which is never mounted into a running container.
 
-The playground's current APEX configuration already has a workspace-level service named **Local Granite Playground** (Static ID `LOCAL_GRANITE`) and selects it in Application 100 under **Application Attributes → AI → Service**. Its provider is **Generic (OpenAI API Compatible)**, Provider API is **Responses**, Endpoint URL is `http://llama:8080/v1`, and AI Model is `ibm-granite/granite-4.1-3b-GGUF:Q4_K_M`. No API credential is needed. The connection test succeeded. The APEX service object is workspace-level and therefore visible to apps in workspace `GENDEV`; the application attribute selects it for this app.
+The workspace currently has a service named **Local Granite Playground** (Static ID `LOCAL_GRANITE`). The public `APEX_WORKSPACE_AI_SERVICES` view reports provider **Generic (OpenAI API Compatible)**, Provider API **Responses**, endpoint `http://llama:8080/v1`, and model `ibm-granite/granite-4.1-3b-GGUF:Q4_K_M`; no API credential is needed. App 100's AI service assignment is currently empty, and an APEX Test Connection has not been verified. The direct model endpoint was tested separately. This workspace-level service is visible to applications in workspace `GENDEV`, but App 100 must select it as its application default before APEX features that call a GenAI service can use it.
 
-If the service needs to be recreated, use **App Builder → Workspace Utilities → Generative AI → Create**, enter the values above, turn **Default for New Apps** off, and use **Test Connection** before saving. Then select the service in the app under **Application Attributes → AI → Service**. The server supports the OpenAI-compatible Responses API. Setup does not ask the user to choose a provider.
+Do not open a browser as part of automated setup. APEX 26.2's documented SQLcl/APEXlang and public PL/SQL APIs do not currently expose a supported way to set an application's default GenAI service by SQL alone. Until Oracle provides such a path, do not modify internal APEX metadata or claim App 100 is configured; report its assignment as pending. The server supports the OpenAI-compatible Responses API. Setup does not ask the user to choose a provider.
 
 For more substantial AI work, configure an approved provider in Workspace Utilities, then select that service for the application. Provider credentials belong in APEX's credential form, not in this shared project folder. The demo's ONNX/vector search does not require an AI provider. See [Oracle's APEX 26.2 setup guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html), [llama.cpp's official container guide](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md), and [IBM's Granite 4.1 GGUF model](https://huggingface.co/ibm-granite/granite-4.1-3b-GGUF).
 
@@ -142,8 +150,8 @@ sql /nolog
 At the SQLcl prompt, generate starter files and validate them without importing:
 
 ```text
-SQL> apex generate -name "Hello Playground" -dir .
-SQL> apex validate -input .
+SQL> apex generate -name "Hello Playground" -dir . -workspace GENDEV
+SQL> apex validate -input . -workspace GENDEV
 SQL> exit
 ```
 
@@ -151,22 +159,30 @@ Validation compiles the APEXlang source and reports syntax or compilation errors
 
 ### Import or export an application
 
-Import requires a connection to the target parsing schema and the correct APEX workspace mapping. First validate the source and confirm the target application ID is available. `apex import` can create or update an application, so use it only when the target is clear:
+Import requires a connection to the target parsing schema and the correct APEX workspace mapping. First validate the source and confirm the target application ID is available. Use `-workspace GENDEV` when the parsing schema maps to multiple workspaces. `apex import` can create or update an application, so use it only when the target is clear:
 
 ```text
 sql /nolog
 SQL> connect GENDEV@//oraclefree:1521/FREEPDB1
 Enter password: ChangeMe_VSCode_12345
-SQL> apex import -input /home/coder/project/hello-playground
+SQL> apex import -input /home/coder/project/hello-playground -workspace GENDEV
 ```
+
+For this application's source, the validation command is:
+
+```text
+SQL> apex validate -input /home/coder/project/apex-gendev-ecosystem/ -workspace GENDEV
+```
+
+SQLcl 26.3 currently rejects its `maxVectorDistance: 0.8` property as an invalid integer. Since `apex import` compiles the source too, it is expected to stop on the same known compiler issue. Keep `0.8` unchanged; do not treat this as a successful validation or import.
 
 To export an existing application, connect as its parsing schema and choose a new, empty output directory:
 
 ```text
-SQL> apex export -applicationid <application-id> -exptype APEXLANG -dir /home/coder/project/exported-app
+SQL> apex export -applicationid 100 -exptype APEXLANG -dir /home/coder/project/exported-app
 ```
 
-Do not use an existing directory for export unless you intend to replace its files. See the [SQLcl APEXlang command guide](https://docs.oracle.com/en/database/oracle/sql-developer-command-line/26.1/sqcug/apexlang.html) for `generate`, `validate`, `import`, and `export` options. The APEXlang compiler version can be selected by `.apex/apexlang.json`.
+Export requires a database connection to the parsing schema. It selects the app by ID; SQLcl's `export` command does not have a `-workspace` option. Do not use an existing directory for export unless you intend to replace its files. See the [SQLcl APEXlang command guide](https://docs.oracle.com/en/database/oracle/sql-developer-command-line/26.1/sqcug/apexlang.html) for `generate`, `validate`, `import`, and `export` options. The APEXlang compiler version can be selected by `.apex/apexlang.json`.
 
 ## Host-side service checks
 
@@ -177,4 +193,12 @@ podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f co
 podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml logs --tail=100 oraclefree
 ```
 
-The canonical APEX GenDev application is created or imported only after Database/ORDS/APEX, VS Code, and llama.cpp are ready, the local APEX Generative AI service connection test succeeds, and the GENDEV workspace/schema is available. Setup assigns that service in the app's AI attributes and verifies it before reporting completion. For installation, reset, and sample-data details, see the [playground setup guide](apex-developer-playground.md) and the [repository README](../README.md).
+The canonical APEX GenDev application is created or imported only after Database/ORDS/APEX, VS Code, and llama.cpp are ready, the local APEX Generative AI workspace service is configured, and the GENDEV workspace/schema is available. Automated setup does not open a browser; it only reports the app as ready when a supported command/API has also assigned and verified the service in App 100. For installation, reset, and sample-data details, see the [playground setup guide](apex-developer-playground.md) and the [repository README](../README.md).
+
+## Tips & Tricks for Using This Environment
+
+- **Pasting into the VS Code terminal:** code-server is served from `http://localhost:28443`. Clipboard permission is controlled by the browser for this specific site; Compose cannot grant it. If paste fails, allow **Clipboard** in this site's permissions and reload the VS Code tab. On organization-managed Chrome or Edge profiles, IT can centrally allow the playground URL with the browser's clipboard site-permission policy.
+- **Use the right command prompt:** `sql` is a shell command; `sqlplus` is not installed in this container. `connect`, `apex validate`, and other SQLcl commands belong at the `SQL>` prompt. For this app, validate with `apex validate -input /home/coder/project/apex-gendev-ecosystem/ -workspace GENDEV`.
+- **Connect across Compose projects:** `oraclefree` resolves only on its own Compose network. From this VS Code container, reach a database in another local Compose project through `host.containers.internal` and that project's published database port. This playground publishes port `21521` for the database.
+- **Known APEXlang validator issue:** SQLcl 26.3 reports `maxVectorDistance: 0.8` as `Invalid integer`, although `0.8` is the intended APEX value. Keep the decimal unchanged; a failed APEXlang validation here is the known compiler/MMD issue, not evidence that the live app's setting is invalid.
+- **Password handling:** the shared playground password is intentionally non-production. The direct SYSDBA command shown above includes the password in the shell command and may save it in shell history; prefer the password-prompt form when possible.

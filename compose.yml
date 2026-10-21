@@ -30,7 +30,7 @@ services:
       ORACLE_USER_PWD: ${ORACLE_USER_PWD}
     volumes:
       - ords_config:/etc/ords/config
-      - "${APEX_HOST_DIR:-./apex}:/opt/oracle/apex:ro"
+      - "${APEX_HOST_DIR:-./workdir/downloads/apex/apex-26.2}:/opt/oracle/apex:ro"
     ports:
       - "${HOST_PORT:-8181}:8080"
     depends_on:
