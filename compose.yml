@@ -64,30 +64,24 @@ services:
     networks:
       - ora_app_network
 
-  ollama:
-    image: ${OLLAMA_IMAGE:-docker.io/ollama/ollama:latest}
-    volumes:
-      - ollama_data:/root/.ollama
-    networks:
-      - ora_ai_network
-    healthcheck:
-      test: ["CMD", "ollama", "list"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-
-  ollama-model-init:
-    image: ${OLLAMA_IMAGE:-docker.io/ollama/ollama:latest}
-    entrypoint: ["ollama"]
-    command: ["pull", "qwen3:0.6b"]
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command:
+      - --hf-repo
+      - ibm-granite/granite-4.1-3b-GGUF:Q4_K_M
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --ctx-size
+      - "4096"
     environment:
-      OLLAMA_HOST: http://ollama:11434
-    depends_on:
-      ollama:
-        condition: service_healthy
+      LLAMA_CACHE: /models
+    volumes:
+      - granite_model_cache:/models
     networks:
       - ora_ai_network
-    restart: "no"
+    restart: unless-stopped
 
 volumes:
   ora_db_vol26ai:
@@ -95,7 +89,7 @@ volumes:
   vscode_config:
   vscode_data:
   vscode_dbtools:
-  ollama_data:
+  granite_model_cache:
 
 networks:
   ora_app_network:

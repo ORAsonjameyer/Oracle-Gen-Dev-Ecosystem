@@ -20,25 +20,25 @@ This subskill is for the canonical Playground application. Do not use it as a ge
 
 ## Required order
 
-1. Confirm that the complete Database/ORDS/APEX/VS Code environment is running and that the `GENDEV` parsing schema is reachable.
-2. Inspect the target APEX application ID, workspace, schema, APEX distribution, SQLcl availability, and existing application source before changing anything.
-3. If the local source is missing, recreate it from `application-spec.md` using the target APEX 26.2 tooling and save the resulting APEXlang files in `workdir/projects/apex-gendev-ecosystem/`; do not create another copy in the skill directory or treat missing source as permission to skip the app.
-4. Validate the APEXlang source with `validate_apexlang.sh` when SQLcl is available.
-5. For the canonical app ID, import only after validation passes. Update an existing copy when its name and alias identify it as this canonical app; preserve every unrelated application and stop if another app occupies the ID.
-6. After import, verify the app and its local pages. Do not ask the user to choose an AI provider as part of installation.
-7. Verify pages 1, 2, and 9999, workspace/schema mapping, the Knowledge Search report source, and the local application URL before reporting completion.
+1. Confirm Database/ORDS/APEX, VS Code, and the Compose `llama` service are running; require the Granite model API to respond.
+2. Ensure workspace `GENDEV` maps to schema `GENDEV`, then create or reuse and successfully test the `Local Granite Playground` workspace service before any APEX application is created or imported.
+3. Inspect the target APEX application ID, workspace, schema, APEX distribution, SQLcl availability, and existing application source before changing anything.
+4. If the local source is missing, recreate it from `application-spec.md` using the target APEX 26.2 tooling and save the resulting APEXlang files in `workdir/projects/apex-gendev-ecosystem/`; do not create another copy in the skill directory or treat missing source as permission to skip the app.
+5. Validate the APEXlang source with `validate_apexlang.sh` when SQLcl is available.
+6. For the canonical app ID, import only after validation passes. Update an existing copy when its name and alias identify it as this canonical app; preserve every unrelated application and stop if another app occupies the ID.
+7. Set Application Attributes → AI → Service to `Local Granite Playground`, verify the saved assignment, then verify pages 1, 2, and 9999, workspace/schema mapping, the Knowledge Search report source, and the local application URL before reporting completion.
 
-Do not begin application creation or import until the core database, ORDS/APEX, and VS Code environment is running and verified. This skill covers the later application phase; the parent skill starts VS Code as part of environment setup.
+Do not begin APEX application creation or import until the database, ORDS/APEX, VS Code, and llama model endpoint are ready and the local workspace AI service test succeeds. This skill covers the final application phase; the parent skill builds and verifies the complete runtime and configures the AI service first.
 
 ## Initial decisions and secret handling
 
-For a request that includes environment setup and app import, inspect the app source and runtime configuration during the initial preflight. Do not ask the user to choose a GenAI provider during setup or after import. Ollama is an optional local add-on; do not start it unless requested. If it is requested, use the Ollama services in `compose.yml` rather than a shell model-install script. Use these defaults and do not ask about values already defined in the repository or implied by the user's request:
+For a request that includes environment setup and app import, inspect the app source and runtime configuration during the initial preflight. Do not ask the user to choose a GenAI provider during setup or after import. The local `llama.cpp` server and Granite model are required parts of the normal playground build. Use the `llama` service in `compose.yml`; never install the AI runtime on the host. Configure and test its APEX workspace service before creating or importing the app. Use these defaults and do not ask about values already defined in the repository or implied by the user's request:
 
 - live database import when the user requests importing the app; offline validation only when explicitly requested or when the runtime is unavailable;
 - import/update only the canonical app from tracked repository source under the configured application ID without an extra confirmation; preserve all other apps and credentials. If an unrelated app occupies the configured ID, stop and report that conflict rather than deleting it;
-- use the local Ollama service and `qwen3:0.6b` for lightweight experiments when explicitly requested; the service is on a dedicated network accessible to the database but not VS Code.
+- use the Compose-managed `llama.cpp` server with IBM Granite 4.1 3B GGUF as a required part of the normal playground setup; keep the model in the named Compose volume, with no host directory mounts or published port, on a dedicated network accessible to the database but not VS Code. After its model endpoint is ready, create or reuse the APEX workspace service `Local Granite Playground` (`LOCAL_GRANITE`) as Generic (OpenAI API Compatible), Responses API, endpoint `http://llama:8080/v1`, and the exact model ID returned by `GET /v1/models`; no credential is required. Keep `Default for New Apps` off. Configure and test this workspace service before creating or importing the app; after import, set the canonical application's **Application Attributes → AI → Service** to this service, then verify the selection persisted. Do this through APEX's supported UI workflow, not by editing APEX metadata tables or using the retired configurator.
 
-For later provider setup, a developer creates the provider service through APEX Workspace Utilities > Generative AI and selects it in the application's AI attributes/Shared Components when needed. APEX manages provider credentials; never request or accept API keys or private keys in chat, shell arguments, environment values, `.apx`, `.sql`, or logs. Never copy secrets into temporary app source. The database ONNX/vector features require no external API key. Do not run the retired `configure_genai_service.sh` workflow.
+For a requested local-model setup, create or reuse the workspace service and assign it to the canonical application's AI Service attribute as described above. A workspace AI service is visible to all apps in that workspace, while the application attribute selects which service this app uses. For later external provider setup, use APEX Workspace Utilities > Generative AI and then select the service in the application's AI attributes/Shared Components when needed. APEX manages provider credentials; never request or accept API keys or private keys in chat, shell arguments, environment values, `.apx`, `.sql`, or logs. Never copy secrets into temporary app source. The database ONNX/vector features require no external API key. Do not run the retired `configure_genai_service.sh` workflow.
 
 The local database ONNX embedding model and the Knowledge Search page do not require an external API key.
 

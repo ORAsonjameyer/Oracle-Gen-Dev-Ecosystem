@@ -16,7 +16,7 @@ Ask your favorite agent like Codex to do the whole setup for you:
 
 > <span style="color: #0067B9; font-size: 130%;"><strong>Please install APEX Gen Dev</strong></span>
 
-The guided setup detects the platform and existing runtime automatically, prepares the repository configuration, downloads required packages, and starts Oracle Database, ORDS/APEX, and VS Code. It then imports the APEX GenDev application and verifies the services. It records the full run in a redacted file under `workdir/logs/` and stops only for external changes, data-loss conflicts, credential or terms prompts, or genuine blockers. Setup does not ask which AI provider to use. A small local Ollama model is optional and is defined in the same Compose file.
+The guided setup detects the platform and existing runtime automatically, prepares repository configuration, downloads required packages, and starts Oracle Database, ORDS/APEX, VS Code, and the local `llama.cpp`/IBM Granite model. It verifies the model endpoint, configures and tests the local APEX Generative AI service, and only then creates or imports the APEX GenDev application and assigns that service to it. The run is recorded in a redacted file under `workdir/logs/`; setup does not ask which AI provider to use.
 
 ## 🎯 Supported version matrix
 
@@ -33,7 +33,7 @@ The APEX application uses APEX 26.2 AI Agents, agent-aware `APEX_AI.GENERATE`, a
 
 ## 🧑‍💻 Browser-based VS Code
 
-The Compose stack includes a browser-based VS Code environment powered by [code-server](https://github.com/coder/code-server). Start it after the [core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime](docs/apex-developer-playground.md) is healthy; application creation and import come later. VS Code shares the application network with Oracle Database and ORDS. Optional Ollama is defined in `compose.yml` on a separate private network shared only with the database.
+The Compose stack includes a browser-based VS Code environment powered by [code-server](https://github.com/coder/code-server). Start it after the [core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime](docs/apex-developer-playground.md) is healthy. `llama.cpp` runs on a separate private network shared only with the database; VS Code is not attached to that network. The environment and local APEX AI service are verified before the application is created or imported.
 
 1. Use the existing `skills/apex-gen-dev-ecosystem/env/env.playground` from the core setup. 
 2. Download the latest public Oracle SQL Developer for VS Code `.vsix` into `workdir/downloads/vscode/`:
@@ -68,7 +68,7 @@ The optional authenticated ORDS retrieval endpoint is kept separately in [`db/or
 
 ## 🤖 Phase 2: APEX GenDev application
 
-After the core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime is healthy, the installer ensures that the APEX workspace `GENDEV` exists and is mapped to the application parsing schema `GENDEV`, then creates the APEX workspace user `GENDEV` if needed. It imports the local APEXlang application from `workdir/projects/apex-gendev-ecosystem/` through the `GENDEV` database account, into workspace `GENDEV`. The APEX workspace login and database username are both `GENDEV`. The Git-ignored directory is the only app source location; it includes an AI Agent-backed Assistant page, a natural-language Interactive Report, and a Knowledge Search page for the local database grounding sample. Configure an APEX Generative AI Service and select it in the app to use the AI-backed features; setup does not ask which provider to configure.
+After the complete database, ORDS/APEX, VS Code, and llama.cpp runtime is healthy and the local APEX AI service test succeeds, the installer ensures that the APEX workspace `GENDEV` exists and is mapped to the application parsing schema `GENDEV`, then creates the APEX workspace user `GENDEV` if needed. It creates or imports the local APEXlang application from `workdir/projects/apex-gendev-ecosystem/` through the `GENDEV` database account into workspace `GENDEV`, and assigns `Local Granite Playground` in **Application Attributes → AI → Service**. The APEX workspace login and database username are both `GENDEV`. The Git-ignored directory is the only app source location. Setup does not ask which provider to configure.
 
 Validate the source from the VS Code terminal, where the bundled SQLcl is available:
 
@@ -82,14 +82,14 @@ The SQLcl installer imports the APEXlang source into the currently connected par
 sql GENDEV@<service> @skills/apex-gen-dev-ecosystem/apex/install_apex_gendev.sql
 ```
 
-The small Ollama model `qwen3:0.6b` (523 MB) is optional. From the repository root, start the add-on and let its Compose one-shot service download the model:
+The local IBM Granite 4.1 3B model is part of the standard environment setup. It is in the generally approvable IBM Granite 4.1 family in Oracle's internal AI model policy. The official `llama.cpp` server image runs from GHCR and downloads IBM's official GGUF model from Hugging Face directly into a Compose-managed volume. To start or recover that service independently:
 
 ```bash
-podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d ollama-model-init
-podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml logs ollama-model-init
+podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d llama
+podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml logs --follow llama
 ```
 
-Ollama is an optional service in the single `compose.yml` file and is not started by the default installer. Start it with the command above when wanted. It uses a private network shared only with the database. Ollama is reachable by the database at `http://ollama:11434`; it is not published to the host and VS Code cannot reach it. Once the model is ready, a developer can create an **Ollama** service under **App Builder → Workspace Utilities → Generative AI → Create**, use model `qwen3:0.6b`, test it, and select the service in the application's AI attributes/Shared Components. Setup does not ask the user to choose a provider. For more demanding AI work, configure a workspace-level OpenAI, Anthropic, or OCI service and select it for the app. Enter secrets only in APEX's credential fields. The database ONNX/vector-search features do not depend on an external provider. See [Oracle's APEX 26.2 configuration guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html) and the [Ollama Qwen3 model entry](https://ollama.com/library/qwen3:0.6b).
+The runtime and model remain inside Compose: model files are stored in the named `granite_model_cache` volume, no host directory is mounted into the AI container, and no AI port is published on the host. The private AI network is shared only with the database; VS Code cannot reach it. `workdir/downloads/ollama/` is reserved for manually staged archives and is never mounted into a running container. Before creating or importing the app, setup configures and tests the workspace-level **Generic (OpenAI API Compatible)** service in APEX with Endpoint URL `http://llama:8080/v1`, Provider API `Responses`, and the model ID returned by `GET /v1/models`, then assigns it under **Application Attributes → AI → Service**. The playground service is named `Local Granite Playground` with Static ID `LOCAL_GRANITE` and no API credential. APEX 26.2 supports the OpenAI-compatible Responses API, which `llama.cpp` serves. The Granite 4.1 family is listed as generally approvable in the internal AI model policy; follow the full policy and applicable approval requirements. For more substantial AI work, configure an approved workspace-level provider and select it for the app. Enter provider secrets only in APEX's credential fields. The database ONNX/vector-search features do not depend on an external provider. See [Oracle's APEX 26.2 configuration guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html), the [official llama.cpp container documentation](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md), and [IBM's Granite 4.1 GGUF model](https://huggingface.co/ibm-granite/granite-4.1-3b-GGUF).
 
 The local `.apx` files in `workdir/projects/apex-gendev-ecosystem/` are the only maintained app source. After a successful live import, [`export_apex_gendev_sql.sh`](skills/apex-gen-dev-ecosystem/apex/export_apex_gendev_sql.sh) stores timestamped SQL exports under `workdir/projects/sql_export/` and refreshes the single APEXlang source in place.
 

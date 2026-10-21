@@ -112,20 +112,22 @@ DESC gd_customers
 
 The playground includes an ONNX model and a vector index for local semantic search. The optional authenticated ORDS retrieval module is configured separately; its URL is `/ords/gendev/v1/knowledge/search/?query=...` only after `skills/apex-gen-dev-ecosystem/db/ords/01_ords_rag_api.sql` has been applied. The database model does not need an external GenAI API key.
 
-### Local AI for lightweight experiments
+### Local AI service for lightweight experiments
 
-Ollama is optional and lives in the main `compose.yml`; the default installer does not start it. The small `qwen3:0.6b` model is 523 MB and is intended for simple experiments, not demanding production use. From the repository root, start it when wanted; its Compose one-shot service pulls the model and keeps it in a named volume:
+The standard playground setup starts the local AI service from the main `compose.yml` before creating or importing the APEX app. It uses the official `llama.cpp` server image from GHCR and IBM's Granite 4.1 3B GGUF model from IBM's Hugging Face repository. This model family is generally approvable under Oracle's internal policy, subject to the full policy and any applicable approval requirements. From the repository root, start or recover the service independently with:
 
 ```bash
-podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d ollama-model-init
-podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml logs ollama-model-init
+podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d llama
+podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml logs --follow llama
 ```
 
-The Docker equivalent is `docker compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d ollama-model-init`. Ollama is reachable from the database on a dedicated Compose network; it is not exposed on the host and VS Code is not attached to that network. The initial image and model pull require access to Docker Hub and the Ollama model registry.
+The equivalent Docker command is `docker compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d llama`. The `llama` service downloads the model into the Compose-managed `granite_model_cache` volume. It has no host-directory mount and no published host port. It is reachable by the database on a dedicated Compose network; VS Code is not attached to that network. The initial image pull requires GHCR access; the model pull requires access to IBM's Hugging Face repository. Any manually staged archives belong under `workdir/downloads/ollama/`, which is never mounted into a running container.
 
-To connect APEX to this local model, create an **Ollama** service in **App Builder → Workspace Utilities → Generative AI → Create**, then use **Test Connection**. Set the Base URL to `http://ollama:11434` and the model to `qwen3:0.6b`. The service is a workspace-level object. Select it in the app's AI attributes/Shared Components when wiring an AI-enabled app feature. Setup does not ask the user to choose a provider.
+The playground's current APEX configuration already has a workspace-level service named **Local Granite Playground** (Static ID `LOCAL_GRANITE`) and selects it in Application 100 under **Application Attributes → AI → Service**. Its provider is **Generic (OpenAI API Compatible)**, Provider API is **Responses**, Endpoint URL is `http://llama:8080/v1`, and AI Model is `ibm-granite/granite-4.1-3b-GGUF:Q4_K_M`. No API credential is needed. The connection test succeeded. The APEX service object is workspace-level and therefore visible to apps in workspace `GENDEV`; the application attribute selects it for this app.
 
-For more substantial AI work, configure a provider such as OpenAI, Anthropic Claude, or OCI in Workspace Utilities, then select that service for the application. Provider credentials belong in APEX's credential form, not in this shared project folder. The demo's ONNX/vector search does not require an AI provider. See [Oracle's APEX 26.2 setup guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html) and the [Ollama Qwen3 model entry](https://ollama.com/library/qwen3).
+If the service needs to be recreated, use **App Builder → Workspace Utilities → Generative AI → Create**, enter the values above, turn **Default for New Apps** off, and use **Test Connection** before saving. Then select the service in the app under **Application Attributes → AI → Service**. The server supports the OpenAI-compatible Responses API. Setup does not ask the user to choose a provider.
+
+For more substantial AI work, configure an approved provider in Workspace Utilities, then select that service for the application. Provider credentials belong in APEX's credential form, not in this shared project folder. The demo's ONNX/vector search does not require an AI provider. See [Oracle's APEX 26.2 setup guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html), [llama.cpp's official container guide](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md), and [IBM's Granite 4.1 GGUF model](https://huggingface.co/ibm-granite/granite-4.1-3b-GGUF).
 
 ## Start an APEXlang project
 
@@ -175,4 +177,4 @@ podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f co
 podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml logs --tail=100 oraclefree
 ```
 
-The canonical APEX GenDev application is imported after the Database/ORDS/APEX and VS Code services are ready. The installation is complete only after the application import and its local features have been verified. For installation, reset, and sample-data details, see the [playground setup guide](apex-developer-playground.md) and the [repository README](../README.md).
+The canonical APEX GenDev application is created or imported only after Database/ORDS/APEX, VS Code, and llama.cpp are ready, the local APEX Generative AI service connection test succeeds, and the GENDEV workspace/schema is available. Setup assigns that service in the app's AI attributes and verifies it before reporting completion. For installation, reset, and sample-data details, see the [playground setup guide](apex-developer-playground.md) and the [repository README](../README.md).

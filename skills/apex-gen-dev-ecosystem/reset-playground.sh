@@ -38,7 +38,7 @@ fi
 
 cat <<EOF
 This reset will permanently remove:
-  - Compose project $PROJECT_NAME: its containers, networks, and named volumes (including database and optional Ollama model data)
+  - Compose project $PROJECT_NAME: its containers, networks, and named volumes (including database and llama model data)
 
 Other containers and volumes (including db2601free), repository source,
 configuration, ./apex/, and project images are outside this reset.
