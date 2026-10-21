@@ -112,9 +112,20 @@ DESC gd_customers
 
 The playground includes an ONNX model and a vector index for local semantic search. The optional authenticated ORDS retrieval module is configured separately; its URL is `/ords/gendev/v1/knowledge/search/?query=...` only after `skills/apex-gen-dev-ecosystem/db/ords/01_ords_rag_api.sql` has been applied. The database model does not need an external GenAI API key.
 
-### Optional APEX Generative AI Service
+### Local AI for lightweight experiments
 
-Importing the APEX app does not create a Generative AI Service. After import and app verification, choose **OCI Generative AI**, **OpenAI**, **Anthropic Claude**, or **No external provider**. APEX stores the service at workspace level; configure a selected provider in **App Builder → Workspace Utilities → Generative AI → Create** and use **Test Connection** before saving. OpenAI and Anthropic need their provider API key. OCI needs a region, compartment OCID, serving mode, and OCI credentials (user OCID, tenancy OCID, public-key fingerprint, and private PEM key); Dedicated serving also needs an endpoint ID, and the Responses API needs a Project ID. Enter all secrets directly in APEX, not in this shared project folder. The setup is complete only after a selected provider passes its connection test or you choose no provider. The local app's ONNX/vector search does not depend on this service. See [Oracle's APEX 26.2 setup guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html).
+Ollama is optional and lives in the main `compose.yml`; the default installer does not start it. The small `qwen3:0.6b` model is 523 MB and is intended for simple experiments, not demanding production use. From the repository root, start it when wanted; its Compose one-shot service pulls the model and keeps it in a named volume:
+
+```bash
+podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d ollama-model-init
+podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml logs ollama-model-init
+```
+
+The Docker equivalent is `docker compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d ollama-model-init`. Ollama is reachable from the database on a dedicated Compose network; it is not exposed on the host and VS Code is not attached to that network. The initial image and model pull require access to Docker Hub and the Ollama model registry.
+
+To connect APEX to this local model, create an **Ollama** service in **App Builder → Workspace Utilities → Generative AI → Create**, then use **Test Connection**. Set the Base URL to `http://ollama:11434` and the model to `qwen3:0.6b`. The service is a workspace-level object. Select it in the app's AI attributes/Shared Components when wiring an AI-enabled app feature. Setup does not ask the user to choose a provider.
+
+For more substantial AI work, configure a provider such as OpenAI, Anthropic Claude, or OCI in Workspace Utilities, then select that service for the application. Provider credentials belong in APEX's credential form, not in this shared project folder. The demo's ONNX/vector search does not require an AI provider. See [Oracle's APEX 26.2 setup guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html) and the [Ollama Qwen3 model entry](https://ollama.com/library/qwen3).
 
 ## Start an APEXlang project
 

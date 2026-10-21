@@ -16,7 +16,7 @@ Ask your favorite agent like Codex to do the whole setup for you:
 
 > <span style="color: #0067B9; font-size: 130%;"><strong>Please install APEX Gen Dev</strong></span>
 
-The guided setup detects the platform and existing runtime automatically, prepares the repository configuration, downloads required packages, and starts the core `oraclefree`, ORDS, and complete APEX environment. After the core checks pass, it downloads the Oracle SQL Developer extension, starts the configured VS Code Compose service, and verifies both endpoints. It records the full run in a redacted file under `workdir/logs/` and stops only for external changes, data-loss conflicts, credential or terms prompts, or genuine blockers. Creating and importing the APEX GenDev application is a later stage, after the complete development environment is running.
+The guided setup detects the platform and existing runtime automatically, prepares the repository configuration, downloads required packages, and starts Oracle Database, ORDS/APEX, and VS Code. It then imports the APEX GenDev application and verifies the services. It records the full run in a redacted file under `workdir/logs/` and stops only for external changes, data-loss conflicts, credential or terms prompts, or genuine blockers. Setup does not ask which AI provider to use. A small local Ollama model is optional and is defined in the same Compose file.
 
 ## 🎯 Supported version matrix
 
@@ -33,7 +33,7 @@ The APEX application uses APEX 26.2 AI Agents, agent-aware `APEX_AI.GENERATE`, a
 
 ## 🧑‍💻 Browser-based VS Code
 
-The Compose stack includes a browser-based VS Code environment powered by [code-server](https://github.com/coder/code-server). Start it after the [core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime](docs/apex-developer-playground.md) is healthy; application creation and import come later. It joins the same Compose network as Oracle AI Database 26ai Free and ORDS, so it can be used as the development workspace for the playground.
+The Compose stack includes a browser-based VS Code environment powered by [code-server](https://github.com/coder/code-server). Start it after the [core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime](docs/apex-developer-playground.md) is healthy; application creation and import come later. VS Code shares the application network with Oracle Database and ORDS. Optional Ollama is defined in `compose.yml` on a separate private network shared only with the database.
 
 1. Use the existing `skills/apex-gen-dev-ecosystem/env/env.playground` from the core setup. 
 2. Download the latest public Oracle SQL Developer for VS Code `.vsix` into `workdir/downloads/vscode/`:
@@ -68,7 +68,7 @@ The optional authenticated ORDS retrieval endpoint is kept separately in [`db/or
 
 ## 🤖 Phase 2: APEX GenDev application
 
-After the core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime is healthy, the installer ensures that the APEX workspace `GENDEV` exists and is mapped to the application parsing schema `GENDEV`, then creates the APEX workspace user `GENDEV` if needed. It imports the local APEXlang application from `workdir/projects/apex-gendev-ecosystem/` through the `GENDEV` database account, into workspace `GENDEV`. The APEX workspace login and database username are both `GENDEV`. The Git-ignored directory is the only app source location; it includes an AI Agent-backed Assistant page, a natural-language Interactive Report, and a Knowledge Search page for the local database grounding sample.
+After the core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime is healthy, the installer ensures that the APEX workspace `GENDEV` exists and is mapped to the application parsing schema `GENDEV`, then creates the APEX workspace user `GENDEV` if needed. It imports the local APEXlang application from `workdir/projects/apex-gendev-ecosystem/` through the `GENDEV` database account, into workspace `GENDEV`. The APEX workspace login and database username are both `GENDEV`. The Git-ignored directory is the only app source location; it includes an AI Agent-backed Assistant page, a natural-language Interactive Report, and a Knowledge Search page for the local database grounding sample. Configure an APEX Generative AI Service and select it in the app to use the AI-backed features; setup does not ask which provider to configure.
 
 Validate the source from the VS Code terminal, where the bundled SQLcl is available:
 
@@ -82,7 +82,14 @@ The SQLcl installer imports the APEXlang source into the currently connected par
 sql GENDEV@<service> @skills/apex-gen-dev-ecosystem/apex/install_apex_gendev.sql
 ```
 
-The imported application does not create a Generative AI Service. APEX stores these services at workspace level, separately from an application export. After import, configure one in **App Builder → Workspace Utilities → Generative AI → Create**. For this playground, the guided choices are OCI Generative AI, OpenAI, and Anthropic Claude. A provider account/API key (or OCI credentials) is required; enter secrets only in APEX's credential fields. Use **Test Connection** before creating the service. The database ONNX/vector-search features continue to work without an external AI provider. See [Oracle's APEX 26.2 configuration guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html).
+The small Ollama model `qwen3:0.6b` (523 MB) is optional. From the repository root, start the add-on and let its Compose one-shot service download the model:
+
+```bash
+podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d ollama-model-init
+podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml logs ollama-model-init
+```
+
+Ollama is an optional service in the single `compose.yml` file and is not started by the default installer. Start it with the command above when wanted. It uses a private network shared only with the database. Ollama is reachable by the database at `http://ollama:11434`; it is not published to the host and VS Code cannot reach it. Once the model is ready, a developer can create an **Ollama** service under **App Builder → Workspace Utilities → Generative AI → Create**, use model `qwen3:0.6b`, test it, and select the service in the application's AI attributes/Shared Components. Setup does not ask the user to choose a provider. For more demanding AI work, configure a workspace-level OpenAI, Anthropic, or OCI service and select it for the app. Enter secrets only in APEX's credential fields. The database ONNX/vector-search features do not depend on an external provider. See [Oracle's APEX 26.2 configuration guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html) and the [Ollama Qwen3 model entry](https://ollama.com/library/qwen3:0.6b).
 
 The local `.apx` files in `workdir/projects/apex-gendev-ecosystem/` are the only maintained app source. After a successful live import, [`export_apex_gendev_sql.sh`](skills/apex-gen-dev-ecosystem/apex/export_apex_gendev_sql.sh) stores timestamped SQL exports under `workdir/projects/sql_export/` and refreshes the single APEXlang source in place.
 

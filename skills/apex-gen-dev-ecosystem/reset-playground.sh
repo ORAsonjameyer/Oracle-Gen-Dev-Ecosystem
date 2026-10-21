@@ -10,7 +10,7 @@ DOWNLOAD_DIR="$WORKDIR/downloads"
 LOG_DIR="$WORKDIR/logs"
 
 if [ ! -f "$COMPOSE_FILE" ] || [ ! -f "$ENV_FILE" ]; then
-  echo "Compose file or designated environment file is missing; nothing was deleted." >&2
+  echo "A Compose file or the designated environment file is missing; nothing was deleted." >&2
   exit 1
 fi
 
@@ -38,7 +38,7 @@ fi
 
 cat <<EOF
 This reset will permanently remove:
-  - Compose project $PROJECT_NAME: its containers, network, and named volumes (including database data)
+  - Compose project $PROJECT_NAME: its containers, networks, and named volumes (including database and optional Ollama model data)
 
 Other containers and volumes (including db2601free), repository source,
 configuration, ./apex/, and project images are outside this reset.
