@@ -18,12 +18,14 @@ The `GENDEV` workspace is mapped to the `GENDEV` database schema. The workspace 
 | Page | Purpose |
 |---|---|
 | 1, Home | Describes the local APEX/ORDS/Oracle Database setup, seeded knowledge data, and the VS Code SQL Developer workflow. |
-| 2, Semantic Search | Searches the seeded knowledge chunks by vector similarity and displays each result's document title and chunk text. The page uses an APEX Search region backed by the `Knowledge-Search` vector search configuration. |
+| 2, Semantic Search | Searches the seeded knowledge chunks by vector similarity and displays each result's document title, chunk text, and vector distance. The page uses an APEX Search region backed by the `Knowledge-Search` vector search configuration. |
 | 9999, Login | Oracle APEX Accounts sign-in page for the `GENDEV` workspace. |
 
-The `Knowledge-Search` configuration searches `GENDEV.GD_KNOWLEDGE_SEARCH_V.EMBEDDING` with the `LOCAL_ONNX_EMBEDDINGS` provider (`GENDEV.ALL_MINILM_L12_V2`). It maps `CHUNK_ID` as the key, `DOCUMENT_TITLE` as the title, and `CHUNK_TEXT` as the description, with `maxRowsToReturn` set to 100 and `maxVectorDistance` set to `0.8`. The distance cutoff filters out candidates beyond that configured distance. Search runs when the user submits the term (Enter), not while typing. No external GenAI key is required for database embeddings.
+The `Knowledge-Search` configuration searches `GENDEV.GD_KNOWLEDGE_SEARCH_V.EMBEDDING` with the `LOCAL_ONNX_EMBEDDINGS` provider (`GENDEV.ALL_MINILM_L12_V2`). It maps `CHUNK_ID` as the key, `DOCUMENT_TITLE` as the title, and `CHUNK_TEXT` as the description, with `maxRowsToReturn` set to 100 and temporary `maxVectorDistance` set to integer `1`.
 
-The live APEXlang export records `maxVectorDistance: 0.8`. SQLcl 26.3.0 currently rejects that generated decimal during `apex validate` with `Invalid integer`, even though APEX exports and runs the setting. Preserve the exported value; do not change it to an integer just to satisfy this compiler check.
+SQLcl 26.3.0 rejects the intended decimal `maxVectorDistance: 0.8` during `apex validate` with `Invalid integer`. To keep the native Search Configuration importable, the source temporarily uses integer `1`. This broadens the distance cutoff and can include weaker matches. Restore `0.8` from the official APEX export after SQLcl accepts decimal values.
+
+The Search Results region uses a custom Result Row Template based on APEX's standard result layout. It keeps the regular title and chunk description presentation and adds a diagnostic `Distance` line so vector matches can be inspected while the cutoff is `1`. The template comment marks this distance display as temporary; remove the comment and distance block after the decimal compiler issue is fixed and the intended `0.8` cutoff is restored. The search field `P2_SEARCH` stores session state per request, so a prior search term is not retained as persistent session state.
 
 ## Install and verify
 

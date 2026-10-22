@@ -48,7 +48,7 @@ The local database ONNX embedding model and the Knowledge Search page do not req
 - Home page: explains the local database, ORDS/APEX, seeded knowledge data, and VS Code SQL Developer workflow.
 - Semantic Search page: uses the `Knowledge-Search` APEX vector Search Configuration over `GENDEV.GD_KNOWLEDGE_SEARCH_V.EMBEDDING` and the `LOCAL_ONNX_EMBEDDINGS` workspace provider, then displays document titles and chunk text.
 - Login page: uses Oracle APEX Accounts in the `GENDEV` workspace.
-- The database ONNX model and HNSW index are initialized separately. The current vector Search Configuration returns up to 100 nearest chunks with `maxVectorDistance: 0.8`; search submits on Enter (`searchAsYouType: false`). Keep this distance setting from the live APEX export. SQLcl 26.3.0 currently reports the generated decimal as `Invalid integer` during `apex validate`, although APEX exports and runs it; do not alter the live setting to satisfy that validator limitation.
+- The database ONNX model and HNSW index are initialized separately. The vector Search Configuration returns up to 100 nearest chunks; search submits on Enter (`searchAsYouType: false`). SQLcl 26.3.0 rejects `maxVectorDistance: 0.8` as `Invalid integer`, so the temporary import workaround is integer `maxVectorDistance: 1`. This makes the distance cutoff broader and can return weaker matches. Restore `0.8` from the official APEX export once SQLcl accepts decimal values.
 
 When changing a page or component, preserve the one-declaration-per-block APEXlang structure, use compiler-backed property truth where available, and keep database-dependent SQL aligned with the DB subskill's schema contract.
 
