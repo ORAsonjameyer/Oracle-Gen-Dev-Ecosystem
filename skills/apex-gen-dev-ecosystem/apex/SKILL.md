@@ -13,60 +13,55 @@ This subskill is for the canonical Playground application. Do not use it as a ge
 
 ## Scope and source of truth
 
-- Keep the maintainable APEX application source in `APEXlang_export/` using the standard APEXlang layout: `.apex/`, `application.apx`, `deployments/`, `pages/`, and `shared-components/`.
-- Treat the tracked `.apx` files as the application source of truth. `install_apex_gendev.sql` is an SQLcl installer entry point, not a hand-written replacement for an official APEX export.
-- Generate official SQL and APEXlang exports only after a successful live import with `export_apex_gendev_sql.sh`. Store each run under new timestamped directories in `sql_export/` and `APEXlang_export/`; never overwrite an earlier export.
+- Keep the sole active APEX application source in the Git-ignored `workdir/projects/apex-gendev-ecosystem/` using the standard APEXlang layout: `.apex/`, `application.apx`, `deployments/`, `pages/`, and `shared-components/`. Do not keep an app copy under `skills/` or elsewhere in the repository.
+- Treat the local `.apx` files there as the application source of truth. `install_apex_gendev.sql` is an SQLcl installer entry point, not a hand-written replacement for an official APEX export.
+- Generate official SQL and APEXlang exports only after a successful live import with `export_apex_gendev_sql.sh`. Keep timestamped SQL exports under `workdir/projects/sql_export/`. Generate APEXlang into a temporary directory, then refresh the one canonical source in `workdir/projects/apex-gendev-ecosystem/`; remove staging data on exit and retain no duplicate app export.
+- Keep `deployments/default.json` explicit about the target workspace with `workspace.name: "GENDEV"`; schema `GENDEV` is linked to multiple APEX workspaces, so SQLcl cannot infer the target workspace.
 - Keep all application files and instructions in English. Do not add an application README when the root README and this skill already provide the required guidance.
 
 ## Required order
 
-1. Confirm that the core Database/ORDS/APEX Compose runtime is healthy and that the `GENDEV` parsing schema is reachable.
-2. Inspect the target APEX application ID, workspace, schema, APEX distribution, SQLcl availability, and existing application source before changing anything.
-3. Validate the APEXlang source with `validate_apexlang.sh` when SQLcl is available.
-4. For a live run, import only after the validation passes and after an existing application-ID conflict has received an explicit update decision.
-5. Configure an external GenAI provider only after the application import succeeds.
-6. Verify the application pages, AI service static ID, credential reference, and database grounding page before reporting completion.
+1. Confirm Database/ORDS/APEX, VS Code, and the Compose `llama` service are running; require the Granite model API to respond.
+2. Ensure workspace `GENDEV` maps to schema `GENDEV`, then create or reuse `Local Granite Playground`. Verify its configuration in `APEX_WORKSPACE_AI_SERVICES` and verify the model endpoint directly. Never open a browser; report APEX Test Connection as unverified unless a documented non-UI API performs it.
+3. Inspect the target APEX application ID, workspace, schema, APEX distribution, SQLcl availability, and existing application source before changing anything.
+4. If the local source is missing, recreate it from `application-spec.md` using the target APEX 26.2 tooling and save the resulting APEXlang files in `workdir/projects/apex-gendev-ecosystem/`; do not create another copy in the skill directory or treat missing source as permission to skip the app.
+5. Validate the APEXlang source with `validate_apexlang.sh` when SQLcl is available.
+6. For the canonical app ID, import only after validation passes. Update an existing copy when its name and alias identify it as this canonical app; preserve every unrelated application and stop if another app occupies the ID.
+7. Never open a browser or use App Builder UI for setup. Verify the workspace service through the public `APEX_WORKSPACE_AI_SERVICES` view and inspect App 100 through public APEX views. Use only a documented SQLcl/APEXlang or public PL/SQL API for service assignment. Do not edit APEX internal metadata tables or use the retired configurator. APEX 26.2 currently exposes no documented SQL API for setting the application's default GenAI service; if the supported APEXlang/SQLcl import cannot resolve the workspace service, report the exact pending assignment instead of claiming completion or switching to browser automation. Then verify pages 1, 2, and 9999, workspace/schema mapping, the Knowledge Search report source, and the local application URL.
 
-Do not start or import the application before the core database and ORDS/APEX runtime. Do not start the optional VS Code service until this application phase has completed or the user explicitly chose to skip it.
+Do not begin APEX application creation or import until the database, ORDS/APEX, VS Code, and llama model endpoint are ready and the workspace service catalog matches the configured endpoint and model. This skill covers the final application phase; the parent skill builds and verifies the complete runtime and configures the AI service first.
 
 ## Initial decisions and secret handling
 
-Collect routine decisions in one initial plan whenever this subskill is invoked:
+For a request that includes environment setup and app import, inspect the app source and runtime configuration during the initial preflight. Do not ask the user to choose a GenAI provider during setup or after import. The local `llama.cpp` server and Granite model are required parts of the normal playground build. Use the `llama` service in `compose.yml`; never install the AI runtime on the host. Configure and test its APEX workspace service before creating or importing the app. Use these defaults and do not ask about values already defined in the repository or implied by the user's request:
 
-- offline APEXlang validation or live database import;
-- APEX workspace, parsing schema, and application ID;
-- preserve, update, or replace an existing application ID;
-- whether to configure remote generative AI or use only the local ONNX/vector-search demo;
-- provider, endpoint, and model when remote GenAI is requested.
+- live database import when the user requests importing the app; offline validation only when explicitly requested or when the runtime is unavailable;
+- import/update only the canonical app from tracked repository source under the configured application ID without an extra confirmation; preserve all other apps and credentials. If an unrelated app occupies the configured ID, stop and report that conflict rather than deleting it;
+- use the Compose-managed `llama.cpp` server with IBM Granite 4.1 3B GGUF as a required part of the normal playground setup; keep the model in the named Compose volume, with no host directory mounts or published port, on a dedicated network accessible to the database but not VS Code. After its model endpoint is ready, create or reuse the APEX workspace service `Local Granite Playground` (`LOCAL_GRANITE`) as Generic (OpenAI API Compatible), Responses API, endpoint `http://llama:8080/v1`, and the exact model ID returned by `GET /v1/models`; no credential is required. Keep `Default for New Apps` off. Never open a browser or automate App Builder UI. Verify workspace-service state via `APEX_WORKSPACE_AI_SERVICES`; for App 100, use only a documented SQLcl/APEXlang or public PL/SQL API to assign the default service. Do not edit APEX internal metadata tables or use the retired configurator. APEX 26.2 currently exposes no documented SQL API for setting the application's default GenAI service; if the supported APEXlang/SQLcl import cannot resolve the workspace service, report the exact pending assignment instead of claiming completion.
 
-Ask for the API key only through a hidden prompt immediately before the approved provider configuration. Never write it to `.apx`, `.sql`, `.env.example`, shell history examples, command output, or logs. Use a disposable local copy for provider metadata and remove it on exit. Store the secret only in the APEX credential store.
-
-The automated provider choices must match the current APEXlang grammar: `openai`, `cohere`, `googleGemini`, `genericOpenaiApiCompatible`, and `ociGenAI`. OCI Generative AI needs OCI-specific tenancy, user, fingerprint, private-key, and region details; do not treat it as an API-key provider or silently create an incomplete service.
+For a requested local-model setup, create or reuse the workspace service and assign it to the canonical application's AI Service attribute only through a documented SQLcl/APEXlang or public PL/SQL API. A workspace AI service is visible to all apps in that workspace, while the application attribute selects which service this app uses. If the compiler cannot resolve the existing workspace service and no documented public API is available, leave the app assignment pending and report it; never open a browser or edit APEX internal metadata. For later external provider setup, use the same supported non-UI route where available. APEX manages provider credentials; never request or accept API keys or private keys in chat, shell arguments, environment values, `.apx`, `.sql`, or logs. Never copy secrets into temporary app source. The database ONNX/vector features require no external API key. Do not run the retired `configure_genai_service.sh` workflow.
 
 The local database ONNX embedding model and the Knowledge Search page do not require an external API key.
 
-## Application features
+## Installed application features
 
-- Home page: explains the GenDev data and AI path.
-- AI Assistant page: calls the APEX 26.1 agent-aware `APEX_AI.GENERATE` overload with agent static ID `GENDEV_AI_AGENT`.
-- Knowledge Search page: reads `GENDEV.GD_KNOWLEDGE_SEARCH_V` and demonstrates local database grounding.
-- Interactive Report AI: enables APEX 26.1 natural-language search with the `GENDEV_AI_AGENT`.
-- Shared AI service: references credential static ID `GENDEV_AI_CREDENTIAL` and is patched only in the disposable provider-specific import copy.
+- Home page: explains the local database, ORDS/APEX, seeded knowledge data, and VS Code SQL Developer workflow.
+- Semantic Search page: uses the `Knowledge-Search` APEX vector Search Configuration over `GENDEV.GD_KNOWLEDGE_SEARCH_V.EMBEDDING` and the `LOCAL_ONNX_EMBEDDINGS` workspace provider, then displays document titles and chunk text.
+- Login page: uses Oracle APEX Accounts in the `GENDEV` workspace.
+- The database ONNX model and HNSW index are initialized separately. The vector Search Configuration returns up to 100 nearest chunks; search submits on Enter (`searchAsYouType: false`). SQLcl 26.3.0 rejects `maxVectorDistance: 0.8` as `Invalid integer`, so the temporary import workaround is integer `maxVectorDistance: 1`. This makes the distance cutoff broader and can return weaker matches. Restore `0.8` from the official APEX export once SQLcl accepts decimal values.
 
 When changing a page or component, preserve the one-declaration-per-block APEXlang structure, use compiler-backed property truth where available, and keep database-dependent SQL aligned with the DB subskill's schema contract.
 
 ## Conflict and validation rules
 
 - Check every target file and application component before writing. Never silently replace an existing APEX application, application ID, page, GenAI service, or credential.
-- If an application ID exists, display its application name and require an explicit update decision. Preserve existing credentials by default; changing a credential requires a separate explicit confirmation in the same plan.
+- If an application ID exists and identifies this canonical app, update it from the validated source. If a different app owns the ID, preserve it and stop. Preserve unrelated workspace apps and credentials.
 - Validate with SQLcl `apex validate` before importing. If SQLcl or the APEX runtime is unavailable, report that live validation remains pending; do not claim the app is import-verified.
 - Use `git diff --check`, shell syntax checks, and path checks for repository changes. Do not record API keys or connection strings in diagnostics.
 
 ## References
 
-- APEXlang structure and authoring: <https://docs.oracle.com/en/database/oracle/apex/26.1/apxdc/working-apexlang.html>
+- APEXlang structure and authoring: <https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/working-apexlang.html>
 - SQLcl 26.2 APEXlang validate/import/export: <https://docs.oracle.com/en/database/oracle/sql-developer-command-line/>
-- APEX GenAI service configuration: <https://docs.oracle.com/en/database/oracle/apex/26.1/apxdc/configuring-generative-ai-service.html>
-- APEX AI agents and tools: <https://docs.oracle.com/en/database/oracle/apex/26.1/htmdb/managing-ai-agents-and-ai-tools.html>
-- APEX AI natural-language Interactive Reports: <https://docs.oracle.com/en/database/oracle/apex/26.1/htmdb/adding-natural-language-support-to-interactive-reports.html>
-- Agent-aware `APEX_AI.GENERATE`: <https://docs.oracle.com/en/database/oracle/apex/26.1/aeapi/APEX_AI.GENERATE-Function-Signature-1.html>
+- APEX GenAI services, AI agents and tools, and natural-language Interactive Reports: [APEX 26.2 App Builder User's Guide](https://docs.oracle.com/en/database/oracle/apex/26.2/htmdb/).
+- Agent-aware `APEX_AI.GENERATE`: [APEX 26.2 API Reference](https://docs.oracle.com/en/database/oracle/apex/26.2/aeapi/).

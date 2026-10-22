@@ -3,8 +3,16 @@ set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 repo_root=$(CDPATH= cd -- "$script_dir/../../.." && pwd)
+workdir_root="$repo_root/workdir"
 download_page=https://www.oracle.com/database/sqldeveloper/vscode/download/
-target_dir=${SQLDEV_VSIX_DIR:-$repo_root/workdir/vscode}
+case "${SQLDEV_VSIX_DIR:-./workdir/downloads/vscode}" in
+  ./workdir/downloads/vscode|workdir/downloads/vscode|"$repo_root/workdir/downloads/vscode") ;;
+  *)
+    echo "Refusing VSIX download destination outside repository workdir/downloads/vscode: ${SQLDEV_VSIX_DIR}" >&2
+    exit 1
+    ;;
+esac
+target_dir="$workdir_root/downloads/vscode"
 requested_arch=${SQLDEV_CONTAINER_ARCH:-$(uname -m)}
 
 case "$requested_arch" in
@@ -21,7 +29,22 @@ case "$requested_arch" in
     ;;
 esac
 
+repo_root=$(CDPATH= cd -- "$repo_root" && pwd -P)
+workdir_root="$repo_root/workdir"
+mkdir -p "$workdir_root"
+workdir_root=$(CDPATH= cd -- "$workdir_root" && pwd -P)
+if [ "$workdir_root" != "$repo_root/workdir" ]; then
+  echo "Refusing repository workdir that resolves outside the repository: $workdir_root" >&2
+  exit 1
+fi
+target_dir="$workdir_root/downloads/vscode"
 mkdir -p "$target_dir"
+target_dir=$(CDPATH= cd -- "$target_dir" && pwd -P)
+if [ "$target_dir" != "$workdir_root/downloads/vscode" ]; then
+  echo "Refusing VSIX download outside repository workdir/downloads/vscode: $target_dir" >&2
+  exit 1
+fi
+
 page_file="$target_dir/.oracle-sql-developer-download-page.$$"
 temp_file=""
 trap 'rm -f "$page_file"' EXIT HUP INT TERM

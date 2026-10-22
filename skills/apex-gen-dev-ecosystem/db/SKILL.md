@@ -20,10 +20,10 @@ This subskill protects and evolves the canonical Playground database. For unrela
 
 ## Required order
 
-1. Inspect the host platform, Compose file, local `.env`, running containers, database volume, target schema, and all existing DB scripts.
+1. Inspect the host platform, Compose file, `../skills/apex-gen-dev-ecosystem/env/env.playground`, running containers, database volume, target schema, and all existing DB scripts.
 2. Resolve whether this is a fresh database volume or an existing stateful database. `db/init/` scripts run automatically only on first initialization.
-3. Check the ONNX destination and download the public `all-MiniLM-L12-v2` model into ignored `workdir/onnx/` only after the consolidated installation approval.
-4. Start and verify Oracle AI Database 26ai Free before applying ORDS 26.2 metadata.
+3. Check that the configured ONNX destination is this repository's ignored `workdir/downloads/onnx/`, then download the public `all-MiniLM-L12-v2` model there. The guided install already authorizes this ordinary package download; do not ask for separate download or destination approval.
+4. Start and verify Oracle AI Database 26ai Free before applying ORDS metadata.
 5. Apply `db/ords/01_ords_rag_api.sql` only after ORDS is healthy.
 6. Run validation queries and verify the schema, sample data, model, embeddings, vector index, and optional ORDS retrieval endpoint.
 7. Hand off to the APEX application subskill only after the database contract is verified.
@@ -35,8 +35,10 @@ The initialization sequence is:
 - `00_schema.sql`: GenDev tables, constraints, views, and supporting objects;
 - `01_onnx_model.sql`: loads the database-resident ONNX model from `/opt/oracle/onnx`;
 - `01_sample_data.sql`: loads deterministic sample customers, products, orders, knowledge sources, documents, and chunks;
-- `02_vector_search.sql`: creates embeddings and the vector search index;
+- `02_vector_search.sql`: creates the vector search index only when `VECTOR_MEMORY_SIZE` is active; it is also mounted as a startup script so the index can be created after the CDB SPFILE setting takes effect;
 - `99_validation.sql`: reports the expected object, model, row-count, embedding, and index state.
+
+The first-init script `000_vector_pool.sql` persists `VECTOR_MEMORY_SIZE=128M` in the CDB SPFILE before the sample index step. The install request authorizes restarting only this project's `oraclefree` service to activate that setting. After first initialization, restart it automatically without asking, preserve the volume, wait for the database healthcheck, and verify the active CDB/PDB value and the HNSW index. The idempotent startup script creates the index. Never delete the database volume to apply this parameter.
 
 Do not treat `db/init/` as a migration mechanism. For an existing volume, do not assume the scripts will replay. Offer a separate, reviewed SQLcl execution path or a deliberately confirmed reset; never use `podman-compose down -v` without explicit approval.
 
@@ -67,4 +69,4 @@ Report the selected database image and volume state, model download status, init
 
 - Oracle ONNX model import guidance: <https://docs.oracle.com/en/database/oracle/oracle-database/26/vecse/import-pretrained-models-onnx-format-vector-generation-database.html>
 - Oracle Database vector search: <https://docs.oracle.com/en/database/oracle/oracle-database/26/vecse/>
-- Oracle ORDS documentation: <https://docs.oracle.com/en/database/oracle/oracle-rest-data-services/26.2/>
+- Oracle ORDS documentation: <https://docs.oracle.com/en/database/oracle/oracle-rest-data-services/>

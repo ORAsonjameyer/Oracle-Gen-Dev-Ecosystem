@@ -1,14 +1,16 @@
 services:
   oraclefree:
-    image: ${ORACLE_FREE_IMAGE:-ghcr.io/gvenzl/oracle-free:23.26.2}
+    image: ${ORACLE_FREE_IMAGE:-ghcr.io/gvenzl/oracle-free:latest}
     ports:
       - "${DB_HOST_PORT:-1521}:1521"
     volumes:
       - ora_db_vol26ai:/opt/oracle/oradata
       - "./skills/apex-gen-dev-ecosystem/db/init:/container-entrypoint-initdb.d:ro"
-      - "${ONNX_HOST_DIR:-./workdir/onnx}:/opt/oracle/onnx:ro"
+      - "./skills/apex-gen-dev-ecosystem/db/init/02_vector_search.sql:/container-entrypoint-startdb.d/02_vector_search.sql:ro"
+      - "${ONNX_HOST_DIR:-./workdir/downloads/onnx}:/opt/oracle/onnx:ro"
     networks:
       - ora_app_network
+      - ora_ai_network
     healthcheck:
       test: ["CMD", "/opt/oracle/healthcheck.sh"]
       interval: 10s
@@ -21,13 +23,14 @@ services:
 
   ords:
     hostname: ords-node
-    image: container-registry.oracle.com/database/ords:${ORDS_VERSION:-26.2.3}
+    image: container-registry.oracle.com/database/ords:${ORDS_VERSION:-latest}
     environment:
       CONN_STRING: ${CONN_STRING}
       ORACLE_PWD: ${ORACLE_PWD}
+      ORACLE_USER_PWD: ${ORACLE_USER_PWD}
     volumes:
       - ords_config:/etc/ords/config
-      - "${APEX_HOST_DIR:-./apex}:/opt/oracle/apex:ro"
+      - "${APEX_HOST_DIR:-./workdir/downloads/apex/apex-26.2}:/opt/oracle/apex:ro"
     ports:
       - "${HOST_PORT:-8181}:8080"
     depends_on:
@@ -41,22 +44,53 @@ services:
     entrypoint: ["/bin/sh", "/usr/local/bin/install-sql-developer-extension.sh"]
     environment:
       PASSWORD: ${VSCODE_PASSWORD}
+      APP_USER: ${APP_USER:-GENDEV}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD}
     ports:
       - "127.0.0.1:${VSCODE_HOST_PORT:-8443}:8080"
     volumes:
       - vscode_config:/home/coder/.config
       - vscode_data:/home/coder/.local
-      - "${VSCODE_WORKSPACE_DIR:-.}:/home/coder/project"
-      - "${SQLDEV_VSIX_DIR:-./workdir/vscode}:/opt/oracle/vsix:ro"
+      - vscode_dbtools:/home/coder/.dbtools
+      - "${VSCODE_WORKSPACE_DIR:-./workdir/projects}:/home/coder/project"
+      - "${SQLDEV_VSIX_DIR:-./workdir/downloads/vscode}:/opt/oracle/vsix:ro"
+      - "./workdir/projects/apex-gendev-ecosystem:/opt/oracle/apex-source:ro"
       - "./skills/apex-gen-dev-ecosystem/vscode/install-sql-developer-extension.sh:/usr/local/bin/install-sql-developer-extension.sh:ro"
+      - "./skills/apex-gen-dev-ecosystem/vscode/ensure-default-connection.sh:/usr/local/bin/ensure-default-connection.sh:ro"
+      - "./skills/apex-gen-dev-ecosystem/apex/resolve_sqlcl.sh:/usr/local/bin/resolve_sqlcl.sh:ro"
+    depends_on:
+      oraclefree:
+        condition: service_healthy
     networks:
       - ora_app_network
+
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command:
+      - --hf-repo
+      - ibm-granite/granite-4.1-3b-GGUF:Q4_K_M
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --ctx-size
+      - "4096"
+    environment:
+      LLAMA_CACHE: /models
+    volumes:
+      - granite_model_cache:/models
+    networks:
+      - ora_ai_network
+    restart: unless-stopped
 
 volumes:
   ora_db_vol26ai:
   ords_config:
   vscode_config:
   vscode_data:
+  vscode_dbtools:
+  granite_model_cache:
 
 networks:
   ora_app_network:
+  ora_ai_network:

@@ -2,7 +2,7 @@
 set -eu
 
 # Resolve SQLcl from the normal PATH or from the SQL Developer for VS Code
-# extension. The extension bundles SQLcl and a JDK inside the VSIX.
+# extension. Recent VSIX versions install it below dbtools/sqlcl/bin/sql.
 
 if [ -n "${SQLCL_BIN:-}" ]; then
   case "$SQLCL_BIN" in
@@ -37,7 +37,7 @@ do
   [ -n "$root" ] || continue
   [ -d "$root" ] || continue
 
-  bundled_sqlcl=$(find "$root" -type f -path '*/extension/dbtools/sqlcl/bin/sql' -perm -111 -print -quit 2>/dev/null || true)
+  bundled_sqlcl=$(find "$root" -type f -path '*/dbtools/sqlcl/bin/sql' -perm -111 -print -quit 2>/dev/null || true)
   if [ -n "$bundled_sqlcl" ]; then
     printf '%s\n' "$bundled_sqlcl"
     exit 0

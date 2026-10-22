@@ -2,7 +2,7 @@
 --
 -- The model file is deliberately not stored in Git. The guided installer places
 -- the public Oracle all-MiniLM-L12-v2 ONNX file in the ignored host directory
--- workdir/onnx, which is mounted into the database container at /opt/oracle/onnx.
+-- workdir/downloads/onnx, mounted into the database container at /opt/oracle/onnx.
 --
 -- Oracle's augmented model includes tokenization and post-processing, so SQL can
 -- generate embeddings directly from text without an external API key.

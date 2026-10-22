@@ -2,20 +2,20 @@
 
 ![Podman](https://img.shields.io/badge/Podman-5.8%2B-892CA0?logo=podman&logoColor=white)
 ![Oracle AI Database 26ai Free](https://img.shields.io/badge/Oracle%20AI%20Database%2026ai%20Free-F80000?logo=oracle&logoColor=white)
-![APEX](https://img.shields.io/badge/APEX-26.1-0096D6?logo=oracle&logoColor=white)
-![ORDS](https://img.shields.io/badge/ORDS-26.2.3-F80000?logo=oracle&logoColor=white)
+![APEX](https://img.shields.io/badge/APEX-26.2-0096D6?logo=oracle&logoColor=white)
+![ORDS](https://img.shields.io/badge/ORDS-latest-F80000?logo=oracle&logoColor=white)
 
-A reproducible, containerized Oracle APEX playground for local development with Podman, Oracle AI Database 26ai Free, ORDS 26.2, and APEX 26.1.
+A reproducible, containerized Oracle APEX playground for local development with Podman, Oracle AI Database 26ai Free, ORDS, and APEX 26.2.
 
 ![Container Development](../images/01-cover.png)
 
 > 🧭 This article is classified as `apex-playground-runtime` in the ecosystem. It describes the local platform/runtime layer—not the future database domain documentation or the future APEX application.
 
-> 📖 This GitHub adaptation is based on the article [“Do it yourself: updated Developer Playground for Oracle 26ai, APEX 26.1 & ORDS” by Sonja Meyer](https://medium.com/@sonja.meyer/do-it-yourself-updated-developer-playground-for-oracle-23ai-apex-24-2-ords-68c872fe4362). The source URL retains a historical slug; the linked page is maintained for the current 26ai-based setup.
+> 📖 This GitHub adaptation is based on the article [“Do it yourself: updated Developer Playground for Oracle 26ai, APEX 26.1 & ORDS” by Sonja Meyer](https://medium.com/@sonja.meyer/do-it-yourself-updated-developer-playground-for-oracle-23ai-apex-24-2-ords-68c872fe4362). The source title and URL describe the original article. This repository uses the `latest` container image tags for Database Free and ORDS, with APEX `26.2`.
 
 ## ✨ What this repository provides
 
-- 🐳 Three preconfigured services through `compose.yml`: the database, ORDS, and optional browser-based VS Code
+- 🐳 Three preconfigured services through `compose.yml`: the database, ORDS, and browser-based VS Code
 - 🧩 Automatic APEX/ORDS bootstrapping through the ORDS container image
 - 📦 Persistent named volumes for database data, ORDS configuration, and VS Code configuration/extensions
 - 🖼️ Local article images in [`images/`](../images/)
@@ -28,7 +28,7 @@ flowchart LR
     H[🧑‍💻 Host / Browser]
     O[🌐 ORDS :8181]
     C[🧑‍💻 Browser-based VS Code :8443]
-    A[🧩 APEX Distribution ./apex]
+    A[🧩 Pinned APEX 26.2 Distribution workdir/downloads/apex/apex-26.2]
     D[(🗄️ Oracle AI Database 26ai Free :1521)]
     V[(💾 Named Volumes)]
 
@@ -46,16 +46,16 @@ The complete APEX directory obtained from Oracle is mounted into the ORDS contai
 
 | Component | Version / value |
 |---|---|
-| Oracle AI Database Free | 26ai through the latest supported explicit `gvenzl/oracle-free` image tag in `ORACLE_FREE_IMAGE` |
-| ORDS | `26.2.3` |
-| Oracle APEX | `26.1` — download separately from Oracle |
+| Oracle AI Database Free | 26ai through `ghcr.io/gvenzl/oracle-free:latest` |
+| ORDS | `container-registry.oracle.com/database/ords:latest` |
+| Oracle APEX | `26.2` — download separately from Oracle |
 | SQLcl / APEXlang tooling | `26.2+` |
 | Podman | tested with `5.8.2` |
-| Host port for ORDS | `8181` (configurable through `.env`) |
+| Host port for ORDS | `8181` (configurable through `env.playground`) |
 | code-server | `4.137.0-39` — browser-based VS Code-compatible editor |
-| Host port for VS Code | `8443` on localhost (configurable through `.env`) |
+| Host port for VS Code | `8443` on localhost (configurable through `env.playground`) |
 
-The installer resolves the latest supported explicit Database Free image tag before the first pull and stores it in the ignored local `.env`. The selected tag and digest are recorded in the local installation log. A mutable `latest` tag is not used.
+Database Free uses `ghcr.io/gvenzl/oracle-free:latest` and ORDS uses `container-registry.oracle.com/database/ords:latest`. These defaults are set in `skills/apex-gen-dev-ecosystem/env/env.playground` and the Compose fallbacks. Record the actual image digests in the local installation log to identify the releases used by each installation.
 
 ## ✅ Prerequisites
 
@@ -78,32 +78,18 @@ The original article was created on a MacBook. The Compose topology is shared ac
 
 | Host | Active path in `APEX_HOST_DIR` |
 |---|---|
-| macOS / MacBook | `./apex` or `/Users/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
-| Linux | `./apex` or `/home/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
-| Windows | `./apex` or `C:/Users/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
-| Windows + WSL2 | `./apex` or `/mnt/c/Users/<name>/GitHub/Oracle-Gen-Dev-Ecosystem/apex` |
+| macOS / MacBook | `./workdir/downloads/apex/apex-26.2` |
+| Linux | `./workdir/downloads/apex/apex-26.2` |
+| Windows | `./workdir/downloads/apex/apex-26.2` |
+| Windows + WSL2 | `./workdir/downloads/apex/apex-26.2` |
 
-The shared templates [`db.env`](../skills/apex-gen-dev-ecosystem/env/db.env) and [`apex_app.env`](../skills/apex-gen-dev-ecosystem/env/apex_app.env) separate database values from APEX/ORDS and host-path values. For the first run, `APEX_HOST_DIR=./apex` remains the recommended setting.
 
 ## ⚡ Quick start
 
 ### 1. Confirm the host platform and create the configuration
 
-Before running any command, confirm whether the host is macOS, Linux, Windows, or Windows + WSL2. Use the matching path format above. Keep `APEX_HOST_DIR=./apex` when the APEX directory is stored beside `compose.yml`.
+Before running any command, confirm whether the host is macOS, Linux, Windows, or Windows + WSL2. The setup always mounts its pinned APEX 26.2 distribution from `workdir/downloads/apex/apex-26.2`, independent of any pre-existing `./apex` directory. Keep `APEX_HOST_DIR=./workdir/downloads/apex/apex-26.2` in the designated environment file.
 
-macOS, Linux, or WSL2, when `.env` does not already exist:
-
-```bash
-cp .env.example .env
-```
-
-Windows PowerShell, when `.env` does not already exist:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-In `.env`, replace `ORACLE_PASSWORD`, `ORACLE_PWD`, `APP_USER_PASSWORD`, and `VSCODE_PASSWORD` with your own secure local passwords. Keep `APP_USER=GENDEV` unless you intentionally want a different application schema. The `.env` file is intentionally listed in `.gitignore`.
 
 ### 2. Prepare the Oracle Container Registry
 
@@ -113,7 +99,7 @@ ORDS may require a login to the Oracle Container Registry. Complete the login an
 podman login container-registry.oracle.com
 ```
 
-The installer resolves and pulls the current supported Database Free image through the local `.env` configuration:
+The installer resolves and pulls the current supported Database Free image through the local `../skills/apex-gen-dev-ecosystem/env/env.playground` configuration:
 
 ```bash
 podman-compose pull oraclefree ords
@@ -127,7 +113,7 @@ Download the public Oracle-augmented all-MiniLM-L12-v2 ONNX embedding model befo
 sh skills/apex-gen-dev-ecosystem/db/download-onnx-model.sh
 ```
 
-The model is stored only in the ignored `workdir/onnx/` directory. No API key is required. The database can then be started independently before APEX. This follows the bootstrap sequence from the article:
+The model is stored only in the ignored `workdir/downloads/onnx/` directory. No API key is required. The database can then be started independently before APEX. This follows the bootstrap sequence from the article:
 
 ```bash
 podman-compose up -d oraclefree
@@ -140,14 +126,14 @@ During this first initialization, the scripts in [`skills/apex-gen-dev-ecosystem
 
 ### 4. Provide the complete APEX distribution
 
-1. Download APEX 26.1 from Oracle.
-2. Extract the archive.
-3. Place the **complete** extracted directory as `./apex` next to `compose.yml`.
+1. Download the complete APEX 26.2 archive from [Oracle APEX Downloads](https://www.oracle.com/tools/downloads/apex-downloads/) into this repository's ignored `workdir/downloads/apex/` directory. Keep the archive there; never download it to a system Downloads folder or another external location.
+2. The installer calculates the archive's SHA-256, extracts it into a temporary staging directory under `workdir/downloads/apex/`, and verifies `apex/images/apex_version.txt`. It uses `workdir/downloads/apex/apex-26.2` when free or when it already contains the matching verified distribution. If that path is occupied by different content, the resolver selects a unique unused sibling path based on the archive hash. The occupied path is never renamed, replaced, or deleted.
+3. ORDS always mounts `workdir/downloads/apex/apex-26.2`. Any pre-existing `./apex` directory is ignored and is not used for this environment. `APEX_VERSION=26.2` and `APEX_HOST_DIR=./workdir/downloads/apex/apex-26.2` are pinned in the designated environment file.
 
 For example, these files and directories should exist:
 
 ```text
-apex/
+workdir/downloads/apex/apex-26.2/
 ├── apexins.sql
 ├── apxremov.sql
 ├── builder/
@@ -164,7 +150,7 @@ podman-compose up -d ords
 podman-compose ps
 ```
 
-This command starts only the core ORDS service after the database has been initialized. Do not start the optional VS Code service yet.
+This command starts ORDS after the database has been initialized. Once the core health and endpoint checks pass, start VS Code to complete the development environment; create and import the application afterwards.
 
 ### 6. Verify the core runtime
 
@@ -173,9 +159,9 @@ After the database is healthy and ORDS has started successfully:
 - 🌐 ORDS landing page: <http://localhost:8181/ords>
 - 🛠️ APEX Administration Services: <http://localhost:8181/ords/apex_admin>
 
-First sign in to the `INTERNAL` workspace with the `ADMIN` account created during APEX initialization. Then create your own workspace, for example `DEV`, `APEX_TEST`, or `HR`.
+First sign in to the `INTERNAL` workspace with the `ADMIN` account created during APEX initialization. In this local non-production playground, setup synchronizes its password to `ChangeMe_VSCode_12345`. Then create your own workspace, for example `DEV`, `APEX_TEST`, or `HR`.
 
-Do not continue to VS Code until the database, ORDS, and APEX checks pass.
+Start VS Code after the database, ORDS, and APEX checks pass. Application creation and import are a later phase.
 
 ### 7. Optional: publish the ORDS retrieval endpoint
 
@@ -194,16 +180,16 @@ The authenticated endpoint is exposed at `/ords/gendev/v1/knowledge/search/`. It
 
 This endpoint performs retrieval only. A future APEX application or AI module can use the returned context without placing an API key in the database seed scripts.
 
-### 8. Phase 2: Start browser-based VS Code
+### 8. Complete the environment: Start browser-based VS Code
 
-Only after the core runtime is healthy, set `VSCODE_PASSWORD` in the local `.env`, download the latest public Oracle SQL Developer for VS Code `.vsix`, and start the optional editor:
+After the core runtime is healthy, use the non-production shared password `ChangeMe_VSCode_12345` (configured in `../skills/apex-gen-dev-ecosystem/env/env.playground` for every login), download the latest public Oracle SQL Developer for VS Code `.vsix`, and start the editor:
 
 ```bash
 sh skills/apex-gen-dev-ecosystem/vscode/update-sql-developer-vsix.sh
-podman-compose up -d vscode
+podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d vscode
 ```
 
-Open <http://127.0.0.1:8443>. The repository is available inside the editor at `/home/coder/project`, and the Oracle SQL Developer extension is installed from the local ignored `workdir/vscode/` directory. The module-specific operational files are kept in the [`vscode/` resource directory](../skills/apex-gen-dev-ecosystem/vscode/); the user-facing quick start remains in the root [`README.md`](../README.md).
+Open <http://127.0.0.1:8443>. VS Code opens the dedicated scratch workspace in `workdir/projects/` at `/home/coder/project`; the repository root and `.git` directory are not mounted. The workspace is shared by users of this VS Code instance. The Playground how-to is copied into this directory for in-editor access. The Oracle SQL Developer extension is installed from the local `workdir/downloads/vscode/` directory. The module-specific operational files are kept in the [`vscode/` resource directory](../skills/apex-gen-dev-ecosystem/vscode/); the user-facing quick start remains in the root [`README.md`](../README.md).
 
 ## 🛠️ CLI commands from the article
 
@@ -308,15 +294,15 @@ podman-compose logs -f oraclefree
 ### APEX files are missing
 
 ```bash
-test -f apex/apexins.sql
-test -d apex/images
+test -f workdir/downloads/apex/apex-26.2/apexins.sql
+test -d workdir/downloads/apex/apex-26.2/images
 ```
 
-If `apex/apexins.sql` is missing, the archive is either not available under `./apex` or only the `images` directory was copied.
+If `workdir/downloads/apex/apex-26.2/apexins.sql` is missing, the pinned archive may not have been extracted there. Run the setup resolver; if the configured path is occupied, it selects an unused sibling path and leaves the existing content untouched. The setup never falls back to or changes an existing `./apex` tree.
 
 ### Port 8181 or 1521 is already in use
 
-Change `HOST_PORT` in `.env` for ORDS. If the host already has a listener on `1521`, adjust the database port mapping in `compose.yml`.
+Change `HOST_PORT` in `../skills/apex-gen-dev-ecosystem/env/env.playground` for ORDS. If the host already has a listener on `1521`, adjust the database port mapping in `compose.yml`.
 
 ### The ORDS image cannot be pulled
 
@@ -324,12 +310,12 @@ Check the Oracle Container Registry login and repository permissions:
 
 ```bash
 podman login container-registry.oracle.com
-podman pull container-registry.oracle.com/database/ords:26.2.3
+podman pull container-registry.oracle.com/database/ords:latest
 ```
 
 ### Old database data prevents clean reinitialization
 
-The database password variables only affect the first initialization of the database volume. To create a new local playground, remove the volume deliberately:
+The database password variables alone only affect the first initialization of the database volume. The playground provisioning step synchronizes the SYS and GENDEV database passwords; changing an env value by itself does not update an existing database. To create a new local playground, remove the volume deliberately:
 
 ```bash
 podman-compose down -v
@@ -337,36 +323,20 @@ podman-compose down -v
 
 ## 📁 Repository structure
 
+This overview shows only directories that are not ignored by `.gitignore`, at three levels.
+
 ```text
 .
-├── .env.example
-├── .gitignore
-├── README.md
 ├── docs/
-│   └── apex-developer-playground.md
-├── compose.yml
-├── apex/                         # local, not versioned
-├── images/                       # article images and source notes
-└── skills/
-    └── apex-gen-dev-ecosystem/
-        ├── db/
-        │   ├── download-onnx-model.sh
-        │   ├── init/
-        │   │   ├── 00_schema.sql
-        │   │   ├── 01_onnx_model.sql
-        │   │   ├── 01_sample_data.sql
-        │   │   ├── 02_vector_search.sql
-        │   │   └── 99_validation.sql
-        │   └── ords/
-        │       └── 01_ords_rag_api.sql
-        ├── env/
-        │   ├── apex-playground-runtime.md
-        │   ├── db.env
-        │   └── apex_app.env
-        └── vscode/
-            ├── install-sql-developer-extension.sh
-            ├── update-sql-developer-vsix.sh
-            └── vscode.env
+├── images/
+├── skills/
+│   └── apex-gen-dev-ecosystem/
+│       ├── agents/
+│       ├── apex/
+│       ├── db/
+│       ├── env/
+│       └── vscode/
+└── videos/
 ```
 
 ## 🔗 Further sources

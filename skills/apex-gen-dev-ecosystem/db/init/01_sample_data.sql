@@ -170,7 +170,7 @@ MERGE INTO GD_KNOWLEDGE_DOCUMENTS target
 USING (
   SELECT s.SOURCE_ID source_id, 'APEX-PLAYGROUND' document_key,
          'APEX Gen Dev Playground' title, 'APEX' domain, '1.0' version,
-         TO_CLOB('The playground combines Oracle AI Database 26ai Free, ORDS 26.2, APEX 26.1, and browser-based development tools in a local Compose workflow.') content
+         TO_CLOB('The playground combines Oracle AI Database 26ai Free, ORDS, APEX 26.2, and browser-based development tools in a local Compose workflow.') content
     FROM GD_KNOWLEDGE_SOURCES s WHERE s.SOURCE_KEY = 'APEX_DOCS'
   UNION ALL
   SELECT s.SOURCE_ID, 'GROUNDED-APP-DEVELOPMENT',
@@ -207,10 +207,10 @@ MERGE INTO GD_KNOWLEDGE_CHUNKS target
 USING (
   SELECT d.DOCUMENT_ID document_id, 1 chunk_no,
          'Runtime foundation' section_title,
-         q'~The developer playground starts with Oracle AI Database 26ai Free, ORDS 26.2, APEX 26.1, and Podman Compose. The core database and ORDS services are verified before the optional browser-based VS Code service starts.~' chunk_text,
+         q'~The developer playground starts with Oracle AI Database 26ai Free, ORDS, APEX 26.2, and Podman Compose. The core database and ORDS services are verified before the browser-based VS Code service starts; application creation follows after the environment is ready.~' chunk_text,
          'local://gendev/apex-playground' source_uri,
          DBMS_VECTOR_CHAIN.UTL_TO_EMBEDDING(
-           q'~The developer playground starts with Oracle AI Database 26ai Free, ORDS 26.2, APEX 26.1, and Podman Compose. The core database and ORDS services are verified before the optional browser-based VS Code service starts.~',
+           q'~The developer playground starts with Oracle AI Database 26ai Free, ORDS, APEX 26.2, and Podman Compose. The core database and ORDS services are verified before the browser-based VS Code service starts; application creation follows after the environment is ready.~',
            JSON('{"provider":"database","model":"GENDEV.ALL_MINILM_L12_V2"}')
          ) embedding
     FROM GD_KNOWLEDGE_DOCUMENTS d WHERE d.DOCUMENT_KEY = 'APEX-PLAYGROUND'

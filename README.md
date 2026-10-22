@@ -2,67 +2,55 @@
 
 Modular GitHub documentation and executable building blocks for a local Oracle APEX Gen Dev ecosystem.
 
+<a href="videos/gendevrealms.mp4">
+  <img src="images/gendevrealms-modern.png" alt="The modern APEX GenDev Ecosystem" width="80%">
+</a>
+
+[▶️ Open `gendevrealms.mp4`](videos/gendevrealms.mp4)
+
+
+## 🧭 Guided installation for new users
+
+You do not need to know Podman, Compose, Oracle Database, or command-line tools to get started. 
+Ask your favorite agent like Codex to do the whole setup for you:
+
+> <span style="color: #0067B9; font-size: 130%;"><strong>Please install APEX Gen Dev</strong></span>
+
+The guided setup detects the platform and existing runtime automatically, prepares repository configuration, downloads required packages, and starts Oracle Database, ORDS/APEX, VS Code, and the local `llama.cpp`/IBM Granite model. It verifies the model endpoint and configures the local APEX Generative AI workspace service before creating or importing the APEX GenDev application. Setup never opens a browser; it reports success only after App 100's AI service assignment is verified through a supported command or public API. The run is recorded in a redacted file under `workdir/logs/`; setup does not ask which AI provider to use.
+
 ## 🎯 Supported version matrix
 
 This repository targets the current 26ai playground stack only:
 
 | Component | Supported target |
 | --- | --- |
-| Oracle AI Database Free | 26ai through `ghcr.io/gvenzl/oracle-free:23.26.2` |
-| Oracle APEX | 26.1 |
-| Oracle REST Data Services | 26.2.3 |
-| SQLcl / APEXlang tooling | 26.2+ |
+| Oracle AI Database Free | 23.26.3 or `ghcr.io/gvenzl/oracle-free:latest` |
+| Oracle APEX | 26.2 |
+| Oracle REST Data Services | 26.3.0 or `container-registry.oracle.com/database/ords:latest` |
+| SQLcl | 26.3.0 |
 
-The APEX application uses APEX 26.1 AI Agents, agent-aware `APEX_AI.GENERATE`, and Natural-Language Interactive Report search. Do not substitute legacy runtime versions or a mutable `latest` database image tag.
+The APEX application uses APEX 26.2 AI Agents, agent-aware `APEX_AI.GENERATE`, and Natural-Language Interactive Report search. Use the `latest` container image tags configured for Database Free and ORDS.
 
-## 🧭 Guided installation for new users
+## 🧑‍💻 Browser-based VS Code
 
-You do not need to know Podman, Compose, Oracle Database, or command-line tools to get started. Say:
+The Compose stack includes a browser-based VS Code environment powered by [code-server](https://github.com/coder/code-server). Start it after the [core Oracle AI Database 26ai/ORDS/APEX 26.2 runtime](docs/apex-developer-playground.md) is healthy. `llama.cpp` runs on a separate private network shared only with the database; VS Code is not attached to that network. The environment and local APEX AI service are verified before the application is created or imported.
 
-> Please install APEX Gen Dev
-
-The guided setup will:
-
-1. Ask whether you are using macOS, Linux, Windows, or Windows + WSL2, then adapt the commands and host paths.
-2. Check whether Podman, Compose, containers, volumes, and required files already exist.
-3. Present one concise plan covering destinations, configuration, prerequisites, downloads, and both startup phases.
-4. Ask once for confirmation of the listed non-destructive actions.
-5. Install missing prerequisites, prepare the configuration and APEX directory, and perform the approved downloads without repeating the same confirmation.
-6. Start the core `oraclefree` + ORDS + complete APEX environment first.
-7. Verify the database health, ORDS, and APEX endpoints before continuing.
-8. Import the version-controlled APEX GenDev application and, if requested, configure one external GenAI provider.
-9. Only after the core runtime and APEX application are healthy, download the SQL Developer extension and start the optional VS Code Compose service.
-10. Stop only for conflicts, destructive actions, Oracle login/terms, missing credentials, or another unexpected prerequisite.
-
-The setup is designed to be transparent and fast: all routine questions are collected during the initial preflight, the complete planned action set is shown before the system changes, and the approved stages then run without repetitive prompts. Each run is recorded in a new redacted file under `logs/`.
-
-## 🎥 Project video
-
-[![The modern APEX GenDev Ecosystem](images/gendevrealms-modern.png)](videos/gendevrealms.mp4)
-
-[▶️ Open `gendevrealms.mp4`](videos/gendevrealms.mp4)
-
-## 🧑‍💻 Optional browser-based VS Code
-
-The Compose stack includes an optional browser-based VS Code environment powered by [code-server](https://github.com/coder/code-server). It must be started only after the [core Oracle AI Database 26ai/ORDS 26.2/APEX 26.1 runtime](docs/apex-developer-playground.md) and the APEX GenDev application are healthy and reachable. It joins the same Compose network as Oracle AI Database 26ai Free and ORDS 26.2, so it can be used as the development workspace for the playground.
-
-1. Use the existing `.env` created during the core setup. If it does not exist, copy [`.env.example`](.env.example) to `.env` without overwriting another file.
-2. Change `VSCODE_PASSWORD` in `.env` to a private local password.
-3. Download the latest public Oracle SQL Developer for VS Code `.vsix` into the ignored `workdir/` directory:
+1. Use the existing `skills/apex-gen-dev-ecosystem/env/env.playground` from the core setup. 
+2. Download the latest public Oracle SQL Developer for VS Code `.vsix` into `workdir/downloads/vscode/`:
 
    ```bash
    sh skills/apex-gen-dev-ecosystem/vscode/update-sql-developer-vsix.sh
    ```
 
-4. Start the editor:
+3. Start the editor:
 
    ```bash
-   podman-compose up -d vscode
+   podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d vscode
    ```
 
-5. Open <http://127.0.0.1:8443> in your browser and sign in with the configured password.
+4. Open <http://127.0.0.1:28443> in your browser. This non-production playground uses `ChangeMe_VSCode_12345` for all logins.
 
-The editor is bound to localhost by default and mounts the repository at `/home/coder/project`. Its configuration and extensions are kept in the named volumes `vscode_config` and `vscode_data`. The container installs the newest matching Oracle SQL Developer `.vsix` found in `workdir/vscode/` at startup. That extension bundles the matching SQLcl runtime and JDK; the startup script exposes the bundled `sql` command in VS Code terminal sessions, so no separate SQLcl download is required. The operational scripts and environment template are kept in the [`vscode/` resource directory](skills/apex-gen-dev-ecosystem/vscode/).
+The editor is bound to localhost by default and opens the dedicated scratch workspace at `workdir/projects/`, mounted at `/home/coder/project`. A copy of the [Playground how-to](docs/howto_work_with_playground.md) is placed there for users. The repository root and its `.git` directory are not mounted, so the editor cannot inspect or push repository branches. The workspace is shared by users of this local VS Code instance and is not a per-user private directory. Its contents are ignored by Git. VS Code configuration, extensions, and the protected database credential store are kept in the named volumes `vscode_config`, `vscode_data`, and `vscode_dbtools`. The container installs the newest matching Oracle SQL Developer `.vsix` found in `workdir/downloads/vscode/` at startup. Code-server starts with workspace trust disabled so the extension is enabled without a manual Trust/Enable click. Startup also creates or refreshes a `GENDEV Playground` connection for the `GENDEV` schema in `FREEPDB1`, saving the configured database password to SQLcl's protected DBTools credential store in the `vscode_dbtools` volume. The extension bundles the matching SQLcl runtime and JDK; the startup script exposes the bundled `sql` command in VS Code terminal sessions, so no separate SQLcl download is required. The operational scripts and environment template are kept in the [`vscode/` resource directory](skills/apex-gen-dev-ecosystem/vscode/).
 
 The image is pinned to `ghcr.io/coder/code-server:4.137.0-39`, checked against the official Coder container registry on 2026-09-18. This is a browser-based VS Code-compatible editor, not the Microsoft desktop application; its extension gallery is documented by the upstream project.
 
@@ -74,15 +62,13 @@ The core database phase also includes a small sample schema for the Gen Dev data
 
 The schema and sample data are mounted from [`db/init/`](skills/apex-gen-dev-ecosystem/db/init/) and run automatically only when the named database volume is initialized for the first time. They include departments, customers, products, orders, knowledge sources, documents, chunks, a 384-dimensional vector column, an HNSW vector index, and validation views. The sample chunks are embedded inside Oracle using the public Oracle-augmented `all-MiniLM-L12-v2` ONNX model, so no API key is required.
 
-The model is downloaded to the ignored [`workdir/onnx/`](workdir/onnx/) directory with [`download-onnx-model.sh`](skills/apex-gen-dev-ecosystem/db/download-onnx-model.sh) before the first database start. The model artifact is never committed.
+The model is downloaded to the ignored [`workdir/downloads/onnx/`](workdir/downloads/onnx/) directory with [`download-onnx-model.sh`](skills/apex-gen-dev-ecosystem/db/download-onnx-model.sh) before the first database start. The model artifact is never committed.
 
 The optional authenticated ORDS retrieval endpoint is kept separately in [`db/ords/01_ords_rag_api.sql`](skills/apex-gen-dev-ecosystem/db/ords/01_ords_rag_api.sql) and must be applied after ORDS is healthy. It accepts a text query, creates the query embedding inside Oracle, and returns retrieved context. It does not call an external AI provider or require an API key.
 
-The database application user is `GENDEV` by default. Set both `APP_USER` and `APP_USER_PASSWORD` in the ignored local `.env` before the first database start. Database password and initialization variables affect only a new database volume.
-
 ## 🤖 Phase 2: APEX GenDev application
 
-After the core Oracle AI Database 26ai/ORDS 26.2/APEX 26.1 runtime is healthy, import the version-controlled APEXlang application from [`skills/apex-gen-dev-ecosystem/apex/APEXlang_export/`](skills/apex-gen-dev-ecosystem/apex/APEXlang_export/). It includes an AI Agent-backed Assistant page, a natural-language Interactive Report, and a Knowledge Search page for the local database grounding sample.
+After the complete database, ORDS/APEX, VS Code, and llama.cpp runtime is healthy and the local APEX AI service is configured, the installer ensures that the APEX workspace `GENDEV` exists and is mapped to the application parsing schema `GENDEV`, then creates the APEX workspace user `GENDEV` if needed. It creates or imports the local APEXlang application from `workdir/projects/apex-gendev-ecosystem/` through the `GENDEV` database account into workspace `GENDEV`. Setup never opens a browser and reports completion only after a supported command or public API assigns `Local Granite Playground` in the application's AI attributes and verifies the setting. The APEX workspace login and database username are both `GENDEV`. The Git-ignored directory is the only app source location. Setup does not ask which provider to configure.
 
 Validate the source from the VS Code terminal, where the bundled SQLcl is available:
 
@@ -96,15 +82,16 @@ The SQLcl installer imports the APEXlang source into the currently connected par
 sql GENDEV@<service> @skills/apex-gen-dev-ecosystem/apex/install_apex_gendev.sql
 ```
 
-To configure the external generative AI service, set `APEX_WORKSPACE`, `APEX_SCHEMA`, `APEX_APPLICATION_ID`, and a private `SQLCL_CONNECT_STRING`, then run:
+The local IBM Granite 4.1 3B model is part of the standard environment setup. It is in the generally approvable IBM Granite 4.1 family in Oracle's internal AI model policy. The official `llama.cpp` server image runs from GHCR and downloads IBM's official GGUF model from Hugging Face directly into a Compose-managed volume. To start or recover that service independently:
 
 ```bash
-bash skills/apex-gen-dev-ecosystem/apex/configure_genai_service.sh
+podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d llama
+podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml logs --follow llama
 ```
 
-The script checks the application ID first, asks once for the provider and hidden API key, and stores the key in the APEX credential store. It supports OpenAI, Cohere, Google Gemini, and OpenAI-compatible APIs; OCI Generative AI requires its OCI-specific credential fields in APEX. The database ONNX/vector-search features continue to work without an external API key.
+The runtime and model remain inside Compose: model files are stored in the named `granite_model_cache` volume, no host directory is mounted into the AI container, and no AI port is published on the host. The private AI network is shared only with the database; VS Code cannot reach it. The workspace-level **Generic (OpenAI API Compatible)** service in APEX uses Endpoint URL `http://llama:8080/v1`, Provider API `Responses`, and the model ID returned by `GET /v1/models`. The playground service is named `Local Granite Playground` with Static ID `LOCAL_GRANITE` and no API credential. APEX 26.2 supports the OpenAI-compatible Responses API, which `llama.cpp` serves. Setup verifies the service in APEX's public workspace-service catalog; it does not claim an APEX Test Connection unless one was actually performed. Never open a browser during setup or edit APEX internal metadata. App 100's service assignment must be verified through a supported SQLcl/APEXlang or public API path before reporting completion. The Granite 4.1 family is listed as generally approvable in the internal AI model policy; follow the full policy and applicable approval requirements. For more substantial AI work, configure an approved workspace-level provider and select it for the app. Enter provider secrets only in APEX's credential fields. The database ONNX/vector-search features do not depend on an external provider. See [Oracle's APEX 26.2 configuration guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html), the [official llama.cpp container documentation](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md), and [IBM's Granite 4.1 GGUF model](https://huggingface.co/ibm-granite/granite-4.1-3b-GGUF).
 
-The tracked `.apx` files are the maintainable source format in [`APEXlang_export/`](skills/apex-gen-dev-ecosystem/apex/APEXlang_export/). After a successful live import, [`export_apex_gendev_sql.sh`](skills/apex-gen-dev-ecosystem/apex/export_apex_gendev_sql.sh) creates both official formats in new timestamped directories under [`sql_export/`](skills/apex-gen-dev-ecosystem/apex/sql_export/) and `APEXlang_export/` without overwriting an earlier export.
+The local `.apx` files in `workdir/projects/apex-gendev-ecosystem/` are the only maintained app source. After a successful live import, [`export_apex_gendev_sql.sh`](skills/apex-gen-dev-ecosystem/apex/export_apex_gendev_sql.sh) stores timestamped SQL exports under `workdir/projects/sql_export/` and refreshes the single APEXlang source in place.
 
 ## 🛠️ Advanced: create additional applications
 
@@ -121,36 +108,45 @@ Keep the following boundary:
 ## 📚 Documentation
 
 - [🧩 APEX Developer Playground](docs/apex-developer-playground.md) – GitHub adaptation of the linked Medium article
+- [🧑‍💻 How to Work with the Playground](docs/howto_work_with_playground.md) – service sign-ins, database connections, SQL, and APEXlang starter commands
 - [🗄️ Demo database scripts](skills/apex-gen-dev-ecosystem/db/) – schema, sample data, vector search, and optional ORDS retrieval
-- [📱 APEX GenDev app source](skills/apex-gen-dev-ecosystem/apex/) – version-controlled APEXlang pages, AI Assistant, knowledge search, and SQLcl setup scripts
+- [📱 APEX GenDev app setup](skills/apex-gen-dev-ecosystem/apex/) – APEXlang validation/import scripts and application guidance; the local app source is kept only in `workdir/projects/apex-gendev-ecosystem/`
 
 The articles are intentionally kept separate so that each module can be extended, tested, and later supplemented with executable scripts or Compose modules independently.
 
 ## 🗂️ Local-only directories
 
-- `workdir/` – local uploads, extracted packages, and temporary working files
-- `logs/` – local validation, diagnostic, and runtime logs
+- `workdir/` – local uploads, extracted packages, temporary files, and persistent attempt logs under `workdir/logs/`
 
 Both directories are intentionally ignored by Git and must never contain committed credentials or secrets. Empty directories are not tracked by Git, so they may need to be recreated after a fresh clone.
 
-## 📦 Supporting files
+## 🧹 Remove the local environment
 
-- [`compose.yml`](compose.yml) – current container definition for Oracle AI Database 26ai Free, ORDS 26.2, and optional VS Code
-- [`.env.example`](.env.example) – example configuration without real credentials
-- [`images/`](images/) – locally stored article images and source notes
-- [`videos/`](videos/) – project videos, including the GenDevRealms walkthrough
-- [`skills/apex-gen-dev-ecosystem/`](skills/apex-gen-dev-ecosystem/) – dedicated Codex skill
-  - [`db/`](skills/apex-gen-dev-ecosystem/db/) – repeatable demo schema, sample data, vector search, and optional ORDS retrieval API
-    - `SKILL.md` – project-specific database workflow and safety contract
-  - [`env/`](skills/apex-gen-dev-ecosystem/env/) – shared article/runtime module for macOS, Linux, and Windows
-    - `apex-playground-runtime.md` – runtime-layer naming and boundaries
-    - `db.env` – database configuration template
-    - `apex_app.env` – APEX/ORDS/host-path template
-  - [`vscode/`](skills/apex-gen-dev-ecosystem/vscode/) – browser-based VS Code resources and scripts
-  - [`apex/`](skills/apex-gen-dev-ecosystem/apex/) – APEXlang application source, SQL/APEXlang export targets, and provider configuration scripts
-    - `SKILL.md` – project-specific APEX application workflow and provider rules
-    - `sql_export/` – official SQL exports generated from a live APEX application
-    - `APEXlang_export/` – tracked `.apx` application source plus official APEXlang exports generated from a live APEX application
+To remove the APEX Gen Dev runtime and its local downloads, run:
+
+```bash
+sh skills/apex-gen-dev-ecosystem/reset-playground.sh
+```
+
+The script first requires `DELETE` followed by the configured Compose project name to remove that project's containers, network, and named volumes. It then asks what to do with local files: keep downloads and logs, delete only old logs, or delete downloads and old logs. The current reset log is kept. This file cleanup is limited to `workdir/downloads/` and `workdir/logs/`; it never removes `apex/`, source, configuration, or project images. Other containers and volumes, including `db2601free`, are not targeted.
+
+## 📁 Repository structure
+
+This overview shows only directories that are not ignored by `.gitignore`, at three levels.
+
+```text
+.
+├── docs/
+├── images/
+├── skills/
+│   └── apex-gen-dev-ecosystem/
+│       ├── agents/
+│       ├── apex/
+│       ├── db/
+│       ├── env/
+│       └── vscode/
+└── videos/
+```
 
 ## 🔗 Source
 
