@@ -88,7 +88,7 @@ The original article was created on a MacBook. The Compose topology is shared ac
 
 ### 1. Confirm the host platform and create the configuration
 
-Before running any command, confirm whether the host is macOS, Linux, Windows, or Windows + WSL2. The setup always mounts its pinned APEX 26.2 distribution from `workdir/downloads/apex/apex-26.2`, independent of any pre-existing `./apex` directory. Keep `APEX_HOST_DIR=./workdir/downloads/apex/apex-26.2` in the designated environment file.
+All project files, downloads, logs, generated exports, and bind-mount sources stay under this repository. The setup does not reuse APEX, SQLcl, model files, extensions, or customer directories installed elsewhere on the host. Podman/Docker provide the container runtime and keep their managed image and volume storage. The setup always mounts its pinned APEX 26.2 distribution from `workdir/downloads/apex/apex-26.2`, independent of any pre-existing `./apex` directory. Keep `APEX_HOST_DIR=./workdir/downloads/apex/apex-26.2` in the designated environment file.
 
 
 ### 2. Prepare the Oracle Container Registry
@@ -102,7 +102,7 @@ podman login container-registry.oracle.com
 The installer resolves and pulls the current supported Database Free image through the local `../skills/apex-gen-dev-ecosystem/env/env.playground` configuration:
 
 ```bash
-podman-compose pull oraclefree ords
+sh skills/apex-gen-dev-ecosystem/run-compose.sh pull oraclefree ords
 ```
 
 ### 3. Initialize the database
@@ -116,8 +116,8 @@ sh skills/apex-gen-dev-ecosystem/db/download-onnx-model.sh
 The model is stored only in the ignored `workdir/downloads/onnx/` directory. No API key is required. The database can then be started independently before APEX. This follows the bootstrap sequence from the article:
 
 ```bash
-podman-compose up -d oraclefree
-podman-compose logs -f oraclefree  # optional: follow initialization
+sh skills/apex-gen-dev-ecosystem/run-compose.sh up -d oraclefree
+sh skills/apex-gen-dev-ecosystem/run-compose.sh logs -f oraclefree  # optional: follow initialization
 ```
 
 The first database start may take several minutes because the database files are initialized in the named volume.
@@ -146,8 +146,8 @@ workdir/downloads/apex/apex-26.2/
 ### 5. Start ORDS and complete the core runtime
 
 ```bash
-podman-compose up -d ords
-podman-compose ps
+sh skills/apex-gen-dev-ecosystem/run-compose.sh up -d ords
+sh skills/apex-gen-dev-ecosystem/run-compose.sh ps
 ```
 
 This command starts ORDS after the database has been initialized. Once the core health and endpoint checks pass, start VS Code to complete the development environment; create and import the application afterwards.
@@ -168,7 +168,7 @@ Start VS Code after the database, ORDS, and APEX checks pass. Application creati
 After ORDS is healthy, apply the separately maintained ORDS metadata script. This is intentionally not part of the database initialization mount because the ORDS package and metadata are available only after ORDS setup:
 
 ```bash
-podman-compose exec -T oraclefree sqlplus / as sysdba \
+sh skills/apex-gen-dev-ecosystem/run-compose.sh exec -T oraclefree sqlplus / as sysdba \
   < skills/apex-gen-dev-ecosystem/db/ords/01_ords_rag_api.sql
 ```
 
@@ -186,7 +186,7 @@ After the core runtime is healthy, use the non-production shared password `Chang
 
 ```bash
 sh skills/apex-gen-dev-ecosystem/vscode/update-sql-developer-vsix.sh
-podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d vscode
+sh skills/apex-gen-dev-ecosystem/run-compose.sh up -d vscode
 ```
 
 Open <http://127.0.0.1:8443>. VS Code opens the dedicated scratch workspace in `workdir/projects/` at `/home/coder/project`; the repository root and `.git` directory are not mounted. The workspace is shared by users of this VS Code instance. The Playground how-to is copied into this directory for in-editor access. The Oracle SQL Developer extension is installed from the local `workdir/downloads/vscode/` directory. The module-specific operational files are kept in the [`vscode/` resource directory](../skills/apex-gen-dev-ecosystem/vscode/); the user-facing quick start remains in the root [`README.md`](../README.md).
@@ -195,26 +195,26 @@ Open <http://127.0.0.1:8443>. VS Code opens the dedicated scratch workspace in `
 
 | Command | Purpose |
 |---|---|
-| `podman-compose config` | Validate the Compose file |
-| `podman-compose up -d oraclefree` | Start only `oraclefree` |
-| `podman-compose up -d ords` | Start only `ords` |
-| `podman-compose up -d` | Start all services only after the core runtime is verified and VS Code prerequisites are ready |
-| `podman-compose ps` | Show container status |
-| `podman-compose logs -f oraclefree` | Follow database logs |
-| `podman-compose logs -f ords` | Follow ORDS logs |
-| `podman-compose stop` | Stop containers and keep data |
-| `podman-compose start` | Start stopped containers |
-| `podman-compose restart` | Restart containers |
-| `podman-compose down` | Remove containers and network while keeping named volumes |
-| `podman-compose exec oraclefree bash` | Open a shell in the database container |
+| `sh skills/apex-gen-dev-ecosystem/run-compose.sh config` | Validate the Compose file |
+| `sh skills/apex-gen-dev-ecosystem/run-compose.sh up -d oraclefree` | Start only `oraclefree` |
+| `sh skills/apex-gen-dev-ecosystem/run-compose.sh up -d ords` | Start only `ords` |
+| `sh skills/apex-gen-dev-ecosystem/run-compose.sh up -d` | Start all services only after the core runtime is verified and VS Code prerequisites are ready |
+| `sh skills/apex-gen-dev-ecosystem/run-compose.sh ps` | Show container status |
+| `sh skills/apex-gen-dev-ecosystem/run-compose.sh logs -f oraclefree` | Follow database logs |
+| `sh skills/apex-gen-dev-ecosystem/run-compose.sh logs -f ords` | Follow ORDS logs |
+| `sh skills/apex-gen-dev-ecosystem/run-compose.sh stop` | Stop containers and keep data |
+| `sh skills/apex-gen-dev-ecosystem/run-compose.sh start` | Start stopped containers |
+| `sh skills/apex-gen-dev-ecosystem/run-compose.sh restart` | Restart containers |
+| `sh skills/apex-gen-dev-ecosystem/run-compose.sh down` | Remove containers and network while keeping named volumes |
+| `sh skills/apex-gen-dev-ecosystem/run-compose.sh exec oraclefree bash` | Open a shell in the database container |
 
 The direct equivalents include:
 
 ```bash
-podman-compose ps
-podman-compose stop
-podman-compose start
-podman-compose down
+sh skills/apex-gen-dev-ecosystem/run-compose.sh ps
+sh skills/apex-gen-dev-ecosystem/run-compose.sh stop
+sh skills/apex-gen-dev-ecosystem/run-compose.sh start
+sh skills/apex-gen-dev-ecosystem/run-compose.sh down
 ```
 
 ## 🔐 Database connection
@@ -230,21 +230,20 @@ Service: FREEPDB1
 From the host, you can open a SQL*Plus session in the container:
 
 ```bash
-podman-compose exec oraclefree bash
+sh skills/apex-gen-dev-ecosystem/run-compose.sh exec oraclefree bash
 ```
 
 Or connect directly:
 
 ```bash
-podman exec -it apex_oraclefree_1 \
-  sqlplus sys/"${ORACLE_PASSWORD}"@localhost:1521/FREEPDB1 as sysdba
+sh skills/apex-gen-dev-ecosystem/run-compose.sh exec -T oraclefree sqlplus / as sysdba
 ```
 
-The exact container name may vary by Compose provider; `podman-compose ps` or `podman ps -a` shows the actual name.
+The exact container name may vary by Compose provider; `sh skills/apex-gen-dev-ecosystem/run-compose.sh ps` shows this project's containers.
 
 ## 💾 Data persistence and reset
 
-The data is stored in named volumes and survives `podman-compose stop`, `podman-compose start`, `podman-compose restart`, and `podman-compose down`:
+The data is stored in named volumes and survives `run-compose.sh stop`, `run-compose.sh start`, `run-compose.sh restart`, and `run-compose.sh down`:
 
 ```text
 ora_db_vol26ai  → database files
@@ -254,7 +253,7 @@ ords_config     → ORDS configuration
 A complete reset deletes data. Run it only when you intentionally want to start over:
 
 ```bash
-podman-compose down -v
+sh skills/apex-gen-dev-ecosystem/run-compose.sh down -v
 ```
 
 > ⚠️ `down -v` is destructive: the database volume is removed and its local data is no longer available afterward.
@@ -287,8 +286,8 @@ Image sources and file mappings are documented in [`images/README.md`](../images
 The Compose file waits for the `oraclefree` healthcheck. Check the database first:
 
 ```bash
-podman-compose ps
-podman-compose logs -f oraclefree
+sh skills/apex-gen-dev-ecosystem/run-compose.sh ps
+sh skills/apex-gen-dev-ecosystem/run-compose.sh logs -f oraclefree
 ```
 
 ### APEX files are missing
@@ -310,7 +309,7 @@ Check the Oracle Container Registry login and repository permissions:
 
 ```bash
 podman login container-registry.oracle.com
-podman pull container-registry.oracle.com/database/ords:latest
+sh skills/apex-gen-dev-ecosystem/run-compose.sh pull ords
 ```
 
 ### Old database data prevents clean reinitialization
@@ -318,7 +317,7 @@ podman pull container-registry.oracle.com/database/ords:latest
 The database password variables alone only affect the first initialization of the database volume. The playground provisioning step synchronizes the SYS and GENDEV database passwords; changing an env value by itself does not update an existing database. To create a new local playground, remove the volume deliberately:
 
 ```bash
-podman-compose down -v
+sh skills/apex-gen-dev-ecosystem/run-compose.sh down -v
 ```
 
 ## 📁 Repository structure

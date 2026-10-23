@@ -5,15 +5,8 @@ script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 repo_root=$(CDPATH= cd -- "$script_dir/../../.." && pwd)
 workdir_root="$repo_root/workdir"
 download_page=https://www.oracle.com/database/sqldeveloper/vscode/download/
-case "${SQLDEV_VSIX_DIR:-./workdir/downloads/vscode}" in
-  ./workdir/downloads/vscode|workdir/downloads/vscode|"$repo_root/workdir/downloads/vscode") ;;
-  *)
-    echo "Refusing VSIX download destination outside repository workdir/downloads/vscode: ${SQLDEV_VSIX_DIR}" >&2
-    exit 1
-    ;;
-esac
 target_dir="$workdir_root/downloads/vscode"
-requested_arch=${SQLDEV_CONTAINER_ARCH:-$(uname -m)}
+requested_arch=$(uname -m)
 
 case "$requested_arch" in
   arm64|aarch64)
@@ -23,8 +16,7 @@ case "$requested_arch" in
     package_arch=x64
     ;;
   *)
-    echo "Unsupported SQL Developer container architecture: $requested_arch" >&2
-    echo "Use SQLDEV_CONTAINER_ARCH=arm64 or SQLDEV_CONTAINER_ARCH=x64." >&2
+    echo "Unsupported local architecture for the SQL Developer VS Code extension download: $requested_arch" >&2
     exit 1
     ;;
 esac
@@ -118,7 +110,7 @@ if [ -f "$target_file" ]; then
     exit 0
   fi
   echo "Refusing to overwrite an existing VSIX with a different checksum: $target_file" >&2
-  echo "Move it aside or choose another SQLDEV_VSIX_DIR before retrying." >&2
+  echo "Preserve the existing package and resolve the filename conflict inside workdir/downloads/vscode before retrying." >&2
   exit 2
 fi
 

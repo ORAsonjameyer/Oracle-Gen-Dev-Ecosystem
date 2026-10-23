@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-vsix_dir=${SQLDEV_VSIX_CONTAINER_DIR:-/opt/oracle/vsix}
+vsix_dir=/opt/oracle/vsix
 
 case "$(uname -m)" in
   arm64|aarch64)
@@ -41,8 +41,8 @@ else
   echo "Oracle SQL Developer for VS Code ${vsix_version} is already installed."
 fi
 
-project_root=${VSCODE_PROJECT_DIR:-/home/coder/project}
-sqlcl_resolver=${SQLCL_RESOLVER:-/usr/local/bin/resolve_sqlcl.sh}
+project_root=/home/coder/project
+sqlcl_resolver=/usr/local/bin/resolve_sqlcl.sh
 if [ -f "$sqlcl_resolver" ]; then
   bundled_sqlcl=$(SQLCL_BIN= sh "$sqlcl_resolver" 2>/dev/null || true)
   if [ -n "$bundled_sqlcl" ] && [ -x "$bundled_sqlcl" ]; then
@@ -54,7 +54,7 @@ if [ -f "$sqlcl_resolver" ]; then
   fi
 fi
 
-default_connection_setup=${DEFAULT_CONNECTION_SETUP:-/usr/local/bin/ensure-default-connection.sh}
+default_connection_setup=/usr/local/bin/ensure-default-connection.sh
 if [ -f "$default_connection_setup" ]; then
   sh "$default_connection_setup"
 fi

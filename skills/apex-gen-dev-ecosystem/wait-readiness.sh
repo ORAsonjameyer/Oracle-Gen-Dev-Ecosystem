@@ -17,20 +17,19 @@ case "$TIMEOUT" in ''|*[!0-9]*) usage ;; esac
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd -P)
-COMPOSE_FILE="$REPO_ROOT/compose.yml"
-ENV_FILE="$SCRIPT_DIR/env/env.playground"
 APEX_HOST_DIR=$(sh "$SCRIPT_DIR/resolve-apex-host-dir.sh")
 export APEX_HOST_DIR
 case "$LOG_FILE" in /*) ;; *) LOG_FILE="$REPO_ROOT/$LOG_FILE" ;; esac
-
-if command -v podman-compose >/dev/null 2>&1; then
-  compose() { podman-compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"; }
-elif command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
-  compose() { docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"; }
-else
-  echo "No installed Podman Compose or Docker Compose provider is available." >&2
+LOG_PARENT=$(CDPATH= cd -- "$(dirname -- "$LOG_FILE")" 2>/dev/null && pwd -P) || {
+  echo "The designated install log must be inside the repository log directory." >&2
+  exit 1
+}
+if [ "$LOG_PARENT" != "$REPO_ROOT/workdir/logs" ] || [ -L "$LOG_FILE" ]; then
+  echo "The designated install log must be a regular file inside workdir/logs/." >&2
   exit 1
 fi
+
+compose() { sh "$REPO_ROOT/skills/apex-gen-dev-ecosystem/run-compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
 
 if [ ! -f "$LOG_FILE" ]; then
   echo "The designated install log does not exist: $LOG_FILE" >&2
@@ -67,6 +66,18 @@ while :; do
     SECONDARY_CODE=$(http_code "$SECONDARY_URL")
   fi
 
+  # Current endpoints and the installed extension are authoritative. Startup
+  # log lines are useful diagnostics but may have aged out of container logs.
+  if [ "$SERVICE" = ords ]; then
+    if is_http_ready "$PRIMARY_CODE"; then ORDS_READY=yes; fi
+    if is_http_ready "$SECONDARY_CODE"; then APEX_READY=yes; fi
+  elif [ "$SERVICE" = vscode ]; then
+    EXTENSION_LIST=$(compose exec -T vscode code-server --list-extensions --show-versions 2>/dev/null || true)
+    if printf '%s\n' "$EXTENSION_LIST" | grep -Eqi '^oracle\.sql-developer@'; then
+      VSCODE_EXTENSION_READY=yes
+    fi
+  fi
+
   if [ $((ELAPSED - LAST_LOG_CHECK)) -ge 30 ]; then
     LOG_OUTPUT=$(compose --no-ansi logs --tail=300 "$SERVICE" 2>&1 || true)
     LAST_LOG_CHECK=$ELAPSED
@@ -96,12 +107,12 @@ while :; do
   fi
 
   if [ "$READY" = yes ]; then
-    log_event "ready | HTTP routes and required startup signals verified"
+    log_event "ready | required HTTP routes and current application/extension state verified"
     exit 0
   fi
 
   if [ "$ELAPSED" -ge "$TIMEOUT" ]; then
-    log_event "timeout | required endpoint or startup signal missing"
+    log_event "timeout | required HTTP route or current application/extension state missing"
     echo "Timed out waiting for $SERVICE readiness; see $LOG_FILE." >&2
     exit 1
   fi

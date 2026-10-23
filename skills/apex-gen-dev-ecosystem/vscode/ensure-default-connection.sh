@@ -1,19 +1,19 @@
 #!/bin/sh
 set -eu
 
-CONNECTION_NAME=${GENDEV_CONNECTION_NAME:-GENDEV Playground}
-CONNECTION_USER=${APP_USER:-GENDEV}
-DB_HOST=${GENDEV_DB_HOST:-oraclefree}
-DB_PORT=${GENDEV_DB_PORT:-1521}
-DB_SERVICE=${GENDEV_DB_SERVICE:-FREEPDB1}
-CONNECTIONS_DIR=${DBTOOLS_CONNECTIONS_DIR:-${HOME:-/home/coder}/.dbtools/connections}
+CONNECTION_NAME='GENDEV Playground'
+CONNECTION_USER=GENDEV
+DB_HOST=oraclefree
+DB_PORT=1521
+DB_SERVICE=FREEPDB1
+CONNECTIONS_DIR=/home/coder/.dbtools/connections
 
 umask 077
 mkdir -p "$CONNECTIONS_DIR"
 
 if [ -n "${APP_USER_PASSWORD:-}" ] && [ -x "${SQLCL_BIN:-}" ]; then
-  temporary_sql=$(mktemp "${TMPDIR:-/tmp}/gendev-connection.XXXXXX.sql")
-  temporary_output=$(mktemp "${TMPDIR:-/tmp}/gendev-connection.XXXXXX.out")
+  temporary_sql=$(mktemp "/tmp/gendev-connection.XXXXXX.sql")
+  temporary_output=$(mktemp "/tmp/gendev-connection.XXXXXX.out")
   trap 'rm -f "$temporary_sql" "$temporary_output"' EXIT HUP INT TERM
 
   # Keep the password out of process arguments and logs. SQLcl stores it in its
