@@ -6,9 +6,7 @@ REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd -P)
 RESET_SCRIPT="$SCRIPT_DIR/reset-playground.sh"
 LOG_HELPER="$SCRIPT_DIR/log-event.sh"
 READINESS_HELPER="$SCRIPT_DIR/wait-readiness.sh"
-COMPOSE_FILE="$REPO_ROOT/compose.yml"
 ENV_FILE="$SCRIPT_DIR/env/env.playground"
-ENV_REL=skills/apex-gen-dev-ecosystem/env/env.playground
 LOG_FILE=
 STAGE=preflight
 
@@ -19,14 +17,7 @@ case "$PROJECT_NAME" in
   ""|*[!A-Za-z0-9_-]*) echo "Invalid Compose project name in designated env file." >&2; exit 1 ;;
 esac
 
-if command -v podman-compose >/dev/null 2>&1; then
-  compose() { podman-compose --env-file "$ENV_REL" -f compose.yml "$@"; }
-elif command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
-  compose() { docker compose --env-file "$ENV_REL" -f compose.yml "$@"; }
-else
-  echo "Podman/Docker Compose is not installed." >&2
-  exit 1
-fi
+compose() { sh "$SCRIPT_DIR/run-compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
 
 log_event() {
   [ -n "$LOG_FILE" ] && sh "$LOG_HELPER" append "$LOG_FILE" "$1" >/dev/null
@@ -198,17 +189,18 @@ echo "Installation progress [█████░░░░░] 5/11 · 45% · Star
 log_event "ords-start | service=ords"
 compose up -d ords
 
-set -a
-. "$ENV_FILE"
-set +a
-ORDS_URL="http://127.0.0.1:${HOST_PORT:-8181}/ords/"
-BUILDER_URL="http://127.0.0.1:${HOST_PORT:-8181}/ords/f?p=4550:1"
-VSCODE_URL="http://127.0.0.1:${VSCODE_HOST_PORT:-8443}/"
+HOST_PORT=$(sed -n 's/^HOST_PORT=//p' "$ENV_FILE" | tail -n 1)
+VSCODE_HOST_PORT=$(sed -n 's/^VSCODE_HOST_PORT=//p' "$ENV_FILE" | tail -n 1)
+case "$HOST_PORT" in ''|*[!0-9]*) echo "Invalid ORDS port in designated env file." >&2; exit 1 ;; esac
+case "$VSCODE_HOST_PORT" in ''|*[!0-9]*) echo "Invalid VS Code port in designated env file." >&2; exit 1 ;; esac
+ORDS_URL="http://127.0.0.1:${HOST_PORT}/ords/"
+BUILDER_URL="http://127.0.0.1:${HOST_PORT}/ords/f?p=4550:1"
+VSCODE_URL="http://127.0.0.1:${VSCODE_HOST_PORT}/"
 
 STAGE=ords-readiness
 echo "Installation progress [██████░░░░] 6/11 · 55% · Waiting for ORDS and APEX"
 sh "$READINESS_HELPER" ords "$ORDS_URL" "$BUILDER_URL" "$LOG_FILE" 3600
-log_event "ords-ready | ORDS and APEX routes returned successfully; startup signals verified"
+log_event "ords-ready | ORDS and APEX routes returned successfully"
 
 STAGE=apex-workspace
 echo "Installation progress [███████░░░] 7/11 · 64% · Preparing the GENDEV APEX workspace and user guide"
@@ -223,7 +215,7 @@ compose up -d vscode
 STAGE=vscode-readiness
 echo "Installation progress [█████████░] 9/11 · 82% · Waiting for VS Code and SQL Developer extension"
 sh "$READINESS_HELPER" vscode "$VSCODE_URL" - "$LOG_FILE" 1800
-log_event "vscode-ready | endpoint and SQL Developer extension startup signal verified"
+log_event "vscode-ready | endpoint responded and SQL Developer extension is installed"
 
 STAGE=apex-app-import
 echo "Installation progress [██████████] 10/11 · 91% · Importing and verifying APEX app"

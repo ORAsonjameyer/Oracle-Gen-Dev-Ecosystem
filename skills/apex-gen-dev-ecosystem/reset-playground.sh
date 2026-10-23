@@ -29,14 +29,7 @@ case "$PROJECT_NAME" in
     ;;
 esac
 
-if command -v podman-compose >/dev/null 2>&1; then
-  compose() { podman-compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"; }
-elif command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
-  compose() { docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"; }
-else
-  echo "No installed Podman Compose or Docker Compose provider is available; nothing was deleted." >&2
-  exit 1
-fi
+compose() { sh "$REPO_ROOT/skills/apex-gen-dev-ecosystem/run-compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
 
 cat <<EOF
 This reset will permanently remove:

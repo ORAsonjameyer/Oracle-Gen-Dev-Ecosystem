@@ -105,8 +105,8 @@ The `sql` command connects to the database directly. Enter `apex generate`, `ape
 The `llama` service is part of the main Compose setup. From the repository root, start it or check its output with:
 
 ```bash
-podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml up -d llama
-podman-compose --env-file skills/apex-gen-dev-ecosystem/env/env.playground -f compose.yml logs --follow llama
+sh skills/apex-gen-dev-ecosystem/run-compose.sh up -d llama
+sh skills/apex-gen-dev-ecosystem/run-compose.sh logs --follow llama
 ```
 
 The service is for lightweight local experiments. The database's ONNX embeddings and Knowledge Search work without an external AI API key. To configure another provider, use APEX **Workspace Utilities → Generative AI Services** and enter credentials only in APEX.

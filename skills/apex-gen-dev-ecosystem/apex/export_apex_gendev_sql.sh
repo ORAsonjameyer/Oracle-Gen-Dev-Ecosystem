@@ -3,18 +3,17 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd)"
-SQLCL_BIN="${SQLCL_BIN:-}"
-APP_ID="${APEX_APPLICATION_ID:-100}"
-CONNECTION="${SQLCL_CONNECT_STRING:-}"
-EXPORT_BASE="${APEX_EXPORT_DIR:-$REPO_DIR/workdir/projects}"
-SQL_EXPORT_ROOT="${APEX_SQL_EXPORT_DIR:-$EXPORT_BASE/sql_export}"
+APP_ID=100
+PROJECTS_DIR="$REPO_DIR/workdir/projects"
+SQL_EXPORT_ROOT="$PROJECTS_DIR/sql_export"
 APP_SOURCE_DIR="$REPO_DIR/workdir/projects/apex-gendev-ecosystem"
+COMPOSE_RUNNER="$SCRIPT_DIR/../run-compose.sh"
+APEX_HOST_DIR=$(sh "$SCRIPT_DIR/../resolve-apex-host-dir.sh")
 
-SQLCL_BIN="$(SQLCL_BIN="$SQLCL_BIN" sh "$SCRIPT_DIR/resolve_sqlcl.sh")" || {
-  printf '%s\n' "SQLcl was not found. Run this from the VS Code terminal after the SQL Developer extension has been installed, or set SQLCL_BIN explicitly." >&2
-  exit 1
-}
-[[ -n "$CONNECTION" ]] || { printf '%s\n' "Set SQLCL_CONNECT_STRING before exporting." >&2; exit 1; }
+compose() { sh "$COMPOSE_RUNNER" --apex-dir "$APEX_HOST_DIR" "$@"; }
+SQLCL_BIN="$(compose exec -T vscode /usr/local/bin/resolve_sqlcl.sh)"
+compose exec -T vscode test -x "$SQLCL_BIN"
+[[ -d "$PROJECTS_DIR" ]] || { printf '%s\n' "The repository workspace directory is missing: $PROJECTS_DIR" >&2; exit 1; }
 
 RUN_ID="$(date '+%Y%m%d-%H%M%S')"
 SQL_OUTPUT_DIR="$SQL_EXPORT_ROOT/$RUN_ID"
@@ -25,15 +24,17 @@ fi
 
 mkdir -p "$SQL_EXPORT_ROOT" "$(dirname "$APP_SOURCE_DIR")"
 mkdir "$SQL_OUTPUT_DIR"
-APEXLANG_STAGE_ROOT="$(mktemp -d "$(dirname "$APP_SOURCE_DIR")/.apexlang-export.XXXXXX")"
+APEXLANG_STAGE_ROOT="$(mktemp -d "$PROJECTS_DIR/.apexlang-export.XXXXXX")"
 APEXLANG_OUTPUT_DIR="$APEXLANG_STAGE_ROOT/export"
 mkdir "$APEXLANG_OUTPUT_DIR"
 cleanup() { rm -rf -- "$APEXLANG_STAGE_ROOT"; }
 trap cleanup EXIT HUP INT TERM
+CONTAINER_SQL_OUTPUT_DIR="/home/coder/project/sql_export/$RUN_ID"
+CONTAINER_APEXLANG_OUTPUT_DIR="/home/coder/project/$(basename "$APEXLANG_STAGE_ROOT")/export"
 
-"$SQLCL_BIN" -S "$CONNECTION" <<SQLCL
-apex export -applicationid "$APP_ID" -exptype SQL -dir "$SQL_OUTPUT_DIR" -skipExportDate -expOriginalIds
-apex export -applicationid "$APP_ID" -exptype APEXLANG -dir "$APEXLANG_OUTPUT_DIR" -skipExportDate -expOriginalIds
+compose exec -T vscode "$SQLCL_BIN" -L -S -name 'GENDEV Playground' <<SQLCL
+apex export -applicationid "$APP_ID" -exptype SQL -dir "$CONTAINER_SQL_OUTPUT_DIR" -skipExportDate -expOriginalIds
+apex export -applicationid "$APP_ID" -exptype APEXLANG -dir "$CONTAINER_APEXLANG_OUTPUT_DIR" -skipExportDate -expOriginalIds
 exit
 SQLCL
 

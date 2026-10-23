@@ -3,7 +3,6 @@ set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd -P)
-ENV_REL=skills/apex-gen-dev-ecosystem/env/env.playground
 ENV_FILE="$SCRIPT_DIR/env/env.playground"
 PROJECTS_DIR="$REPO_ROOT/workdir/projects"
 SQL_FILE="$PROJECTS_DIR/.provision-apex-workspace.sql"
@@ -24,14 +23,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if command -v podman-compose >/dev/null 2>&1; then
-  compose() { podman-compose --env-file "$ENV_REL" -f compose.yml "$@"; }
-elif command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
-  compose() { docker compose --env-file "$ENV_REL" -f compose.yml "$@"; }
-else
-  echo "Podman/Docker Compose is not installed." >&2
-  exit 1
-fi
+compose() { sh "$SCRIPT_DIR/run-compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
 
 WORKSPACE_STATE=$(printf '%s\n' \
   "ALTER SESSION SET CONTAINER=FREEPDB1;" \

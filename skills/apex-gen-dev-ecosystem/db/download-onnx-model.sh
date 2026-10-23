@@ -9,16 +9,9 @@ set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd -P)
 WORKDIR_ROOT="$REPO_ROOT/workdir"
-case "${ONNX_HOST_DIR:-./workdir/downloads/onnx}" in
-  ./workdir/downloads/onnx|workdir/downloads/onnx|"$WORKDIR_ROOT/downloads/onnx") ;;
-  *)
-    printf '%s\n' "Refusing ONNX download destination outside repository workdir/downloads/onnx: ${ONNX_HOST_DIR}" >&2
-    exit 1
-    ;;
-esac
 TARGET_DIR="$WORKDIR_ROOT/downloads/onnx"
 MODEL_FILE=all_MiniLM_L12_v2.onnx
-MODEL_URL=${ONNX_MODEL_URL:-"https://adwc4pm.objectstorage.us-ashburn-1.oci.customer-oci.com/p/TtH6hL2y25EypZ0-rrczRZ1aXp7v1ONbRBfCiT-BDBN8WLKQ3lgyW6RxCfIFLdA6/n/adwc4pm/b/OML-ai-models/o/all_MiniLM_L12_v2_augmented.zip"}
+MODEL_URL="https://adwc4pm.objectstorage.us-ashburn-1.oci.customer-oci.com/p/TtH6hL2y25EypZ0-rrczRZ1aXp7v1ONbRBfCiT-BDBN8WLKQ3lgyW6RxCfIFLdA6/n/adwc4pm/b/OML-ai-models/o/all_MiniLM_L12_v2_augmented.zip"
 
 MODEL_PATH="$TARGET_DIR/$MODEL_FILE"
 
