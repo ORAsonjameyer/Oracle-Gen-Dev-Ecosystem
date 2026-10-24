@@ -5,12 +5,61 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd -P)
 cd "$REPO_ROOT"
 LOG_FILE=
-if [ "${1:-}" = --log ] && [ "$#" -eq 2 ]; then
-  LOG_FILE=$2
-elif [ "$#" -ne 0 ]; then
-  echo "Usage: $0 [--log <install-log>]" >&2
-  exit 2
-fi
+SELECTED_FILES=
+FILE_MODE=0
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --log)
+      [ "$#" -ge 2 ] && [ -z "$LOG_FILE" ] || {
+        echo "Usage: $0 [--files <relative .apx paths...>] [--log <install-log>]" >&2
+        exit 2
+      }
+      LOG_FILE=$2
+      shift 2
+      ;;
+    --files)
+      [ "$FILE_MODE" -eq 0 ] || {
+        echo "Usage: $0 [--files <relative .apx paths...>] [--log <install-log>]" >&2
+        exit 2
+      }
+      FILE_MODE=1
+      shift
+      FILE_COUNT=0
+      while [ "$#" -gt 0 ]; do
+        case "$1" in
+          --*) break ;;
+        esac
+        case "$1" in
+          /*|..|../*|*/../*|*/..|-*|*[^A-Za-z0-9_./-]*)
+            echo "Invalid APEXlang file path: $1" >&2
+            exit 2
+            ;;
+          *.apx) ;;
+          *) echo "Selected import paths must end in .apx: $1" >&2; exit 2 ;;
+        esac
+        [ -f "$REPO_ROOT/workdir/projects/apex-gendev-ecosystem/$1" ] && [ ! -L "$REPO_ROOT/workdir/projects/apex-gendev-ecosystem/$1" ] || {
+          echo "Selected APEXlang file does not exist as a regular file in the canonical app: $1" >&2
+          exit 2
+        }
+        if [ -n "$SELECTED_FILES" ]; then
+          SELECTED_FILES="$SELECTED_FILES $1"
+        else
+          SELECTED_FILES=$1
+        fi
+        FILE_COUNT=$((FILE_COUNT + 1))
+        shift
+      done
+      [ "$FILE_COUNT" -gt 0 ] || {
+        echo "--files requires one or more paths relative to the canonical app directory." >&2
+        exit 2
+      }
+      ;;
+    *)
+      echo "Usage: $0 [--files <relative .apx paths...>] [--log <install-log>]" >&2
+      exit 2
+      ;;
+  esac
+done
 apex_verify_application() {
   if [ -n "$LOG_FILE" ]; then
     python3 "$SCRIPT_DIR/apex/apex_verify_application.py" "$@" --log "$LOG_FILE"
@@ -31,7 +80,11 @@ compose() { sh "$REPO_ROOT/skills/apex-gen-dev-ecosystem/env/env_run_compose.sh"
 SQLCL_BIN=$(compose exec -T vscode "$SQLCL_RESOLVER")
 compose exec -T vscode test -x "$SQLCL_BIN"
 
-echo "Validating and importing the canonical APEX application"
+if [ "$FILE_MODE" -eq 1 ]; then
+  echo "Validating the canonical APEX application and importing selected files: $SELECTED_FILES"
+else
+  echo "Validating and importing the canonical APEX application"
+fi
 TARGET_CHECK=$(compose exec -T vscode "$SQLCL_BIN" -L -S -name 'GENDEV Playground' \
   -e "select case when user='GENDEV' and exists (select 1 from apex_workspace_schemas where workspace_name='GENDEV' and schema='GENDEV') then 'GENDEV_TARGET_READY' else 'WRONG_APEX_TARGET' end from dual")
 case "$TARGET_CHECK" in
@@ -76,8 +129,13 @@ case "$EXISTING_APP" in
     ;;
 esac
 
-IMPORT_OUTPUT=$(compose exec -T vscode "$SQLCL_BIN" -L -S -name 'GENDEV Playground' \
-  -e "apex import -input $SOURCE_DIR")
+if [ "$FILE_MODE" -eq 1 ]; then
+  IMPORT_OUTPUT=$(compose exec -T -w "$SOURCE_DIR" vscode "$SQLCL_BIN" -L -S -name 'GENDEV Playground' \
+    -e "apex import -files $SELECTED_FILES")
+else
+  IMPORT_OUTPUT=$(compose exec -T vscode "$SQLCL_BIN" -L -S -name 'GENDEV Playground' \
+    -e "apex import -input $SOURCE_DIR")
+fi
 printf '%s\n' "$IMPORT_OUTPUT"
 printf '%s\n' "$IMPORT_OUTPUT" | grep -Eq '^Import successful\.$' || {
   echo "APEXlang import did not report success." >&2
@@ -99,4 +157,8 @@ printf '%s\n' "$SOURCE_CHECK" | grep -Eq '^SEARCH_SOURCE_CONTRACT_VERIFIED$' || 
 }
 
 apex_verify_application
-echo "APEX application 100 imported through database user GENDEV and verified in workspace GENDEV."
+if [ "$FILE_MODE" -eq 1 ]; then
+  echo "Selected APEXlang files imported into application 100 through database user GENDEV and verified in workspace GENDEV."
+else
+  echo "APEX application 100 imported through database user GENDEV and verified in workspace GENDEV."
+fi
