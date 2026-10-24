@@ -5,8 +5,8 @@ SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd)"
 SOURCE_DIR="$REPO_DIR/workdir/projects/apex-gendev-ecosystem"
 PROJECTS_DIR="$REPO_DIR/workdir/projects"
-COMPOSE_RUNNER="$SCRIPT_DIR/../run-compose.sh"
-APEX_HOST_DIR=$(sh "$SCRIPT_DIR/../resolve-apex-host-dir.sh")
+COMPOSE_RUNNER="$SCRIPT_DIR/../env/env_run_compose.sh"
+APEX_HOST_DIR=$(sh "$SCRIPT_DIR/../env/env_resolve_apex_runtime_dir.sh")
 [[ -d "$SOURCE_DIR" ]] || { printf '%s\n' "APEXlang source directory is missing: $SOURCE_DIR" >&2; exit 1; }
 [[ -d "$PROJECTS_DIR" ]] || { printf '%s\n' "The repository workspace directory is missing: $PROJECTS_DIR" >&2; exit 1; }
 [[ -d "$SOURCE_DIR/workspace-components" ]] || { printf '%s\n' "The APEXlang workspace-components directory is missing: $SOURCE_DIR/workspace-components" >&2; exit 1; }

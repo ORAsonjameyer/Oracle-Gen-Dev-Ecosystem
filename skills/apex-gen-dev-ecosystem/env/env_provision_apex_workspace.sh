@@ -2,11 +2,11 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
-REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd -P)
-ENV_FILE="$SCRIPT_DIR/env/env.playground"
+REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd -P)
+ENV_FILE="$SCRIPT_DIR/env.playground"
 PROJECTS_DIR="$REPO_ROOT/workdir/projects"
 SQL_FILE="$PROJECTS_DIR/.provision-apex-workspace.sql"
-APEX_HOST_DIR=$(sh "$SCRIPT_DIR/resolve-apex-host-dir.sh")
+APEX_HOST_DIR=$(sh "$SCRIPT_DIR/env_resolve_apex_runtime_dir.sh")
 export APEX_HOST_DIR
 PLAYGROUND_PASSWORD=$(sed -n 's/^PLAYGROUND_PASSWORD=//p' "$ENV_FILE" | tail -n 1)
 [ "$PLAYGROUND_PASSWORD" = "ChangeMe_VSCode_12345" ] || {
@@ -23,7 +23,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-compose() { sh "$SCRIPT_DIR/run-compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
+compose() { sh "$SCRIPT_DIR/env_run_compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
 
 WORKSPACE_STATE=$(printf '%s\n' \
   "ALTER SESSION SET CONTAINER=FREEPDB1;" \
@@ -122,7 +122,7 @@ SQL
 chmod 600 "$SQL_FILE"
 cat "$SQL_FILE" | compose exec -T oraclefree sqlplus -s / as sysdba
 
-python3 "$SCRIPT_DIR/render-playground-howto.py" \
+python3 "$SCRIPT_DIR/env_render_playground_guide.py" \
   "$REPO_ROOT/docs/howto_work_with_playground.md" \
   "$PROJECTS_DIR/howto_work_with_playground.md" \
   "$ENV_FILE"

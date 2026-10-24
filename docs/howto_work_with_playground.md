@@ -1,8 +1,10 @@
 # APEX Gen Dev Playground — Quick Start
 
-Use this page as a quick reference for the running playground. Installation and reset steps are in the [playground setup guide](apex-developer-playground.md).
+Use this page as a quick reference for the running playground. Installation and reset steps are in the [repository README](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem#readme).
 
 ## Open the playground
+
+<!-- PLAYGROUND_LOGIN_DETAILS_START -->
 
 | Service | Link | Login user | Password |
 |---|---|---|---|
@@ -11,6 +13,8 @@ Use this page as a quick reference for the running playground. Installation and 
 | APEX Builder | <http://localhost:28181/ords/f?p=4550:1> | `GENDEV` in workspace `GENDEV` | `ChangeMe_VSCode_12345` |
 
 Use `GENDEV` for all APEX and database logins, including SQL Developer and SQLcl. VS Code asks only for the shared password and has no username field. The same non-production password is used for all playground logins. Do not use it in production. The VS Code workspace is `/home/coder/project`; its files are shared with users of this playground, so do not store private data there.
+
+<!-- PLAYGROUND_LOGIN_DETAILS_END -->
 
 ## Work in VS Code
 
@@ -105,8 +109,8 @@ The `sql` command connects to the database directly. Enter `apex generate`, `ape
 The `llama` service is part of the main Compose setup. From the repository root, start it or check its output with:
 
 ```bash
-sh skills/apex-gen-dev-ecosystem/run-compose.sh up -d llama
-sh skills/apex-gen-dev-ecosystem/run-compose.sh logs --follow llama
+sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh up -d llama
+sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh logs --follow llama
 ```
 
 The service is for lightweight local experiments. The database's ONNX embeddings and Knowledge Search work without an external AI API key. To configure another provider, use APEX **Workspace Utilities → Generative AI Services** and enter credentials only in APEX.

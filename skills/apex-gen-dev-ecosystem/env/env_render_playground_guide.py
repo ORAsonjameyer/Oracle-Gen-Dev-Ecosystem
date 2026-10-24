@@ -22,7 +22,7 @@ def md(value: str) -> str:
 
 def main() -> int:
     if len(sys.argv) != 4:
-        print("Usage: render-playground-howto.py <guide> <workspace-guide> <env-file>", file=sys.stderr)
+        print("Usage: env/env_render_playground_guide.py <guide> <workspace-guide> <env-file>", file=sys.stderr)
         return 2
 
     guide_path, local_path, env_path = map(Path, sys.argv[1:])
@@ -67,18 +67,17 @@ The Playground app belongs in the `GENDEV` APEX workspace, mapped to the `GENDEV
     if local_start >= 0 and local_end >= 0:
         local = local[:local_start + len(start)] + rendered + local[local_end:]
     else:
-        section = guide[guide.rfind("## Sign-in and connection details", 0, block_start):block_end + len(end)]
+        section_start = guide.rfind("\n## ", 0, block_start) + 1
+        section = guide[section_start:block_end + len(end)]
         section = section.replace(template_block, rendered, 1)
-        anchor = "## Useful SQL"
-        if anchor not in local:
-            print(f"Cannot place login details: {anchor} heading is missing from {local_path}", file=sys.stderr)
-            return 1
-        if "## Sign-in and connection details" in local:
-            before, remainder = local.split("## Sign-in and connection details", 1)
-            _, after = remainder.split(anchor, 1)
-            local = before + section + "\n\n" + anchor + after
+        heading = section.splitlines()[0]
+        if heading in local:
+            position = local.index(heading)
+            next_section = local.find("\n## ", position + len(heading))
+            next_section = len(local) if next_section < 0 else next_section
+            local = local[:position] + section + "\n" + local[next_section:]
         else:
-            local = local.replace(anchor, section + "\n\n" + anchor, 1)
+            local = local.rstrip() + "\n\n" + section + "\n"
 
     local_path.write_text(local, encoding="utf-8")
     local_path.chmod(0o644)
