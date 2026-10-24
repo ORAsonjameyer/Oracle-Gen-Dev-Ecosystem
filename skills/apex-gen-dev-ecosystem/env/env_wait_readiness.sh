@@ -16,8 +16,8 @@ case "$SERVICE" in ords|vscode) ;; *) usage ;; esac
 case "$TIMEOUT" in ''|*[!0-9]*) usage ;; esac
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
-REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd -P)
-APEX_HOST_DIR=$(sh "$SCRIPT_DIR/resolve-apex-host-dir.sh")
+REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd -P)
+APEX_HOST_DIR=$(sh "$SCRIPT_DIR/env_resolve_apex_runtime_dir.sh")
 export APEX_HOST_DIR
 case "$LOG_FILE" in /*) ;; *) LOG_FILE="$REPO_ROOT/$LOG_FILE" ;; esac
 LOG_PARENT=$(CDPATH= cd -- "$(dirname -- "$LOG_FILE")" 2>/dev/null && pwd -P) || {
@@ -29,7 +29,7 @@ if [ "$LOG_PARENT" != "$REPO_ROOT/workdir/logs" ] || [ -L "$LOG_FILE" ]; then
   exit 1
 fi
 
-compose() { sh "$REPO_ROOT/skills/apex-gen-dev-ecosystem/run-compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
+compose() { sh "$REPO_ROOT/skills/apex-gen-dev-ecosystem/env/env_run_compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
 
 if [ ! -f "$LOG_FILE" ]; then
   echo "The designated install log does not exist: $LOG_FILE" >&2

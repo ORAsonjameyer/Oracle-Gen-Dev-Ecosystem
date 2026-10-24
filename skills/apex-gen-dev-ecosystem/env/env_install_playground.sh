@@ -2,11 +2,10 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
-REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd -P)
-RESET_SCRIPT="$SCRIPT_DIR/reset-playground.sh"
-LOG_HELPER="$SCRIPT_DIR/log-event.sh"
-READINESS_HELPER="$SCRIPT_DIR/wait-readiness.sh"
-ENV_FILE="$SCRIPT_DIR/env/env.playground"
+REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd -P)
+LOG_HELPER="$SCRIPT_DIR/env_log_event.sh"
+READINESS_HELPER="$SCRIPT_DIR/env_wait_readiness.sh"
+ENV_FILE="$SCRIPT_DIR/env.playground"
 LOG_FILE=
 STAGE=preflight
 
@@ -17,7 +16,7 @@ case "$PROJECT_NAME" in
   ""|*[!A-Za-z0-9_-]*) echo "Invalid Compose project name in designated env file." >&2; exit 1 ;;
 esac
 
-compose() { sh "$SCRIPT_DIR/run-compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
+compose() { sh "$SCRIPT_DIR/env_run_compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
 
 log_event() {
   [ -n "$LOG_FILE" ] && sh "$LOG_HELPER" append "$LOG_FILE" "$1" >/dev/null
@@ -32,18 +31,20 @@ fail_log() {
 }
 trap fail_log EXIT
 
-echo "Resetting only project $PROJECT_NAME and deleting only old logs; downloads and the pinned APEX 26.2 package will be kept."
-printf 'DELETE %s\n2\n' "$PROJECT_NAME" | sh "$RESET_SCRIPT"
-
 STAGE=preflight
-LOG_FILE=$(sh "$LOG_HELPER" init "install-start | requested log-only reset complete; reuse the pinned APEX 26.2 archive and extracted package")
-mkdir -p "$REPO_ROOT/workdir/projects"
-python3 "$SCRIPT_DIR/render-playground-howto.py" \
+LOG_FILE=$(sh "$LOG_HELPER" init "install-start | project=$PROJECT_NAME | preserve existing runtime data and local files; reset is a separate interactive action")
+for target in "$REPO_ROOT/workdir" "$REPO_ROOT/workdir/projects" "$REPO_ROOT/workdir/downloads" \
+  "$REPO_ROOT/workdir/downloads/apex" "$REPO_ROOT/workdir/downloads/onnx" \
+  "$REPO_ROOT/workdir/downloads/vscode" "$REPO_ROOT/workdir/projects/apex-gendev-ecosystem"; do
+  [ ! -L "$target" ] || { echo "Refusing symlinked installation directory: $target" >&2; exit 1; }
+done
+mkdir -p "$REPO_ROOT/workdir/projects/apex-gendev-ecosystem"
+python3 "$SCRIPT_DIR/env_render_playground_guide.py" \
   "$REPO_ROOT/docs/howto_work_with_playground.md" \
   "$REPO_ROOT/workdir/projects/howto_work_with_playground.md" \
   "$ENV_FILE"
 
-test -s "$REPO_ROOT/workdir/downloads/onnx/all_MiniLM_L12_v2.onnx"
+sh "$SCRIPT_DIR/../db/db_download_onnx_model.sh"
 APEX_VERSION=$(sed -n 's/^APEX_VERSION=//p' "$ENV_FILE" | tail -n 1)
 APEX_HOST_DIR=$(sed -n 's/^APEX_HOST_DIR=//p' "$ENV_FILE" | tail -n 1)
 if [ "$APEX_VERSION" != "26.2" ] || [ "$APEX_HOST_DIR" != "./workdir/downloads/apex/apex-26.2" ]; then
@@ -51,9 +52,29 @@ if [ "$APEX_VERSION" != "26.2" ] || [ "$APEX_HOST_DIR" != "./workdir/downloads/a
   exit 1
 fi
 APEX_ARCHIVE="$REPO_ROOT/workdir/downloads/apex/apex_${APEX_VERSION}_en.zip"
-test -s "$APEX_ARCHIVE"
-test -s "$REPO_ROOT/workdir/downloads/vscode/sql-developer-linux-arm64-26.3.0.vsix" \
-  || test -s "$REPO_ROOT/workdir/downloads/vscode/sql-developer-linux-x64-26.3.0.vsix"
+[ ! -L "$APEX_ARCHIVE" ] || { echo "Refusing a symlinked APEX archive." >&2; exit 1; }
+if [ ! -s "$APEX_ARCHIVE" ]; then
+  mkdir -p "$REPO_ROOT/workdir/downloads/apex"
+  APEX_DOWNLOAD=$(mktemp "$REPO_ROOT/workdir/downloads/apex/.apex-download.XXXXXX")
+  curl -fL --retry 3 --connect-timeout 30 \
+    "https://download.oracle.com/otn_software/apex/apex_${APEX_VERSION}_en.zip" -o "$APEX_DOWNLOAD"
+  unzip -tq "$APEX_DOWNLOAD"
+  [ ! -e "$APEX_ARCHIVE" ] || { echo "APEX archive appeared during download; preserved both files." >&2; exit 1; }
+  mv "$APEX_DOWNLOAD" "$APEX_ARCHIVE"
+  log_event "apex-download-complete | official pinned APEX archive downloaded and ZIP integrity verified"
+fi
+case "$(uname -m)" in
+  arm64|aarch64) VSIX_ARCH=arm64 ;;
+  amd64|x86_64) VSIX_ARCH=x64 ;;
+  *) echo "Unsupported host architecture for the playground SQL Developer extension." >&2; exit 1 ;;
+esac
+if [ ! -s "$REPO_ROOT/workdir/downloads/vscode/sql-developer-linux-${VSIX_ARCH}-26.3.0.vsix" ]; then
+  sh "$SCRIPT_DIR/../vscode/vscode_download_sql_developer_vsix.sh"
+fi
+test -s "$REPO_ROOT/workdir/downloads/vscode/sql-developer-linux-${VSIX_ARCH}-26.3.0.vsix" || {
+  echo "The required SQL Developer 26.3.0 package is unavailable; do not use an older cached compiler." >&2
+  exit 1
+}
 
 if command -v shasum >/dev/null 2>&1; then
   APEX_ARCHIVE_SHA256=$(shasum -a 256 "$APEX_ARCHIVE" | awk '{print $1}')
@@ -64,12 +85,12 @@ else
   exit 1
 fi
 
-APEX_HOST_DIR=$(sh "$SCRIPT_DIR/resolve-apex-host-dir.sh")
+APEX_HOST_DIR=$(sh "$SCRIPT_DIR/env_resolve_apex_runtime_dir.sh")
 export APEX_HOST_DIR
 APEX_TARGET="$REPO_ROOT/${APEX_HOST_DIR#./}"
 APEX_MARKER="$APEX_TARGET/.playground-source-archive-sha256"
 if [ -s "$APEX_TARGET/apexins.sql" ] && [ -s "$APEX_TARGET/images/apex_version.txt" ] \
-  && [ "$(sed -n 's/^[[:space:]]*Oracle APEX Version:[[:space:]]*//p' "$APEX_TARGET/images/apex_version.txt" | head -n 1)" = "$APEX_VERSION" \
+  && [ "$(sed -n 's/^[[:space:]]*Oracle APEX Version:[[:space:]]*//p' "$APEX_TARGET/images/apex_version.txt" | head -n 1)" = "$APEX_VERSION" ] \
   && [ "$(cat "$APEX_MARKER" 2>/dev/null || true)" = "$APEX_ARCHIVE_SHA256" ]; then
   log_event "apex-package-reused | verified pinned APEX $APEX_VERSION package at $APEX_HOST_DIR; any conflicting path left untouched"
 else
@@ -111,8 +132,8 @@ log_event "preflight-complete | existing ONNX, pinned APEX 26.2, and SQL Develop
 
 STAGE=image-pull
 echo "Installation progress [██░░░░░░░░] 2/11 · 18% · Pulling configured project images"
-log_event "image-pull-start | services=oraclefree,ords,vscode"
-compose pull oraclefree ords vscode
+log_event "image-pull-start | services=oraclefree,ords,vscode,llama"
+compose pull oraclefree ords vscode llama
 log_event "image-pull-complete | configured project images available"
 
 wait_db_healthy() {
@@ -123,13 +144,21 @@ wait_db_healthy() {
   while :; do
     now=$(date +%s)
     elapsed=$((now - started))
-    status=$(compose ps 2>&1 || true)
+    container_id=$(compose ps -q "$service" 2>/dev/null || true)
+    status=starting
+    if [ -n "$container_id" ]; then
+      if command -v podman-compose >/dev/null 2>&1; then
+        status=$(podman inspect --format '{{.State.Health.Status}}' "$container_id" 2>/dev/null || true)
+      else
+        status=$(docker inspect --format '{{.State.Health.Status}}' "$container_id" 2>/dev/null || true)
+      fi
+    fi
     case "$status" in
-      *healthy*)
+      healthy)
         log_event "database-health | service=$service | healthy | elapsed=${elapsed}s"
         return 0
         ;;
-      *unhealthy*)
+      unhealthy)
         echo "$status" >&2
         log_event "database-health-failed | service=$service | unhealthy | elapsed=${elapsed}s"
         return 1
@@ -157,9 +186,23 @@ wait_db_healthy oraclefree
 
 STAGE=vector-pool-activation
 echo "Installation progress [████░░░░░░] 4/11 · 36% · Activating vector pool and building HNSW index"
-log_event "vector-pool-restart | restarting only oraclefree to activate persisted VECTOR_MEMORY_SIZE"
-compose restart oraclefree
-wait_db_healthy oraclefree
+VECTOR_ACTIVE=$(compose exec -T oraclefree sqlplus -s / as sysdba <<'SQL'
+WHENEVER SQLERROR EXIT SQL.SQLCODE
+SET PAGESIZE 0 FEEDBACK OFF HEADING OFF
+SELECT 'ACTIVE_VECTOR_POOL='||VALUE FROM V$PARAMETER WHERE NAME='vector_memory_size';
+EXIT
+SQL
+)
+if ! printf '%s\n' "$VECTOR_ACTIVE" | grep -q 'ACTIVE_VECTOR_POOL=134217728'; then
+  log_event "vector-pool-restart | persisting 128M and restarting only oraclefree; existing volume preserved"
+  compose exec -T oraclefree sqlplus -s / as sysdba <<'SQL'
+WHENEVER SQLERROR EXIT SQL.SQLCODE
+ALTER SYSTEM SET VECTOR_MEMORY_SIZE=128M SCOPE=SPFILE;
+EXIT
+SQL
+  compose restart oraclefree
+  wait_db_healthy oraclefree
+fi
 
 VECTOR_CHECK=$(compose exec -T oraclefree sqlplus -s / as sysdba <<'SQL'
 WHENEVER SQLERROR EXIT SQL.SQLCODE
@@ -183,11 +226,13 @@ printf '%s\n' "$VECTOR_CHECK" | grep -q 'PDB_VECTOR_MEMORY_SIZE=134217728'
 printf '%s\n' "$VECTOR_CHECK" | grep -q 'GENDEV_HNSW=GD_KNOWLEDGE_CHUNKS_HNSW:VALID'
 printf '%s\n' "$VECTOR_CHECK" | grep -q 'GENDEV_SCHEMA=GENDEV:OPEN'
 log_event "vector-pool-verified | active CDB/PDB size=128M | HNSW=VALID | GENDEV=OPEN"
+compose exec -T oraclefree sqlplus -s / as sysdba < "$SCRIPT_DIR/../db/init/099_db_validation.sql"
+log_event "database-validation-complete | prescribed schema, ONNX and nearest-chunk validation passed"
 
 STAGE=ords-start
 echo "Installation progress [█████░░░░░] 5/11 · 45% · Starting ORDS/APEX"
 log_event "ords-start | service=ords"
-compose up -d ords
+compose up -d ords llama
 
 HOST_PORT=$(sed -n 's/^HOST_PORT=//p' "$ENV_FILE" | tail -n 1)
 VSCODE_HOST_PORT=$(sed -n 's/^VSCODE_HOST_PORT=//p' "$ENV_FILE" | tail -n 1)
@@ -204,12 +249,14 @@ log_event "ords-ready | ORDS and APEX routes returned successfully"
 
 STAGE=apex-workspace
 echo "Installation progress [███████░░░] 7/11 · 64% · Preparing the GENDEV APEX workspace and user guide"
-sh "$SCRIPT_DIR/provision-apex-workspace.sh"
+sh "$SCRIPT_DIR/env_provision_apex_workspace.sh"
 log_event "apex-workspace-ready | workspace=GENDEV | parsing-schema=GENDEV | local how-to refreshed"
 
 STAGE=vscode-start
 echo "Installation progress [████████░░] 8/11 · 73% · Starting VS Code"
 log_event "vscode-start | service=vscode"
+compose run --rm --no-deps --user root --entrypoint /bin/sh vscode -c \
+  'mkdir -p /home/coder/.config /home/coder/.local /home/coder/.dbtools; chown -R coder:coder /home/coder/.config /home/coder/.local /home/coder/.dbtools'
 compose up -d vscode
 
 STAGE=vscode-readiness
@@ -217,10 +264,18 @@ echo "Installation progress [█████████░] 9/11 · 82% · Wait
 sh "$READINESS_HELPER" vscode "$VSCODE_URL" - "$LOG_FILE" 1800
 log_event "vscode-ready | endpoint responded and SQL Developer extension is installed"
 
+STAGE=granite-and-app-source
+python3 "$SCRIPT_DIR/../apex/apex_prepare_local_ai_service.py" --log "$LOG_FILE"
+python3 "$SCRIPT_DIR/../apex/apex_generate_application.py" --log "$LOG_FILE"
+
 STAGE=apex-app-import
 echo "Installation progress [██████████] 10/11 · 91% · Importing and verifying APEX app"
-sh "$SCRIPT_DIR/apex/install-apex-application.sh"
+sh "$SCRIPT_DIR/../apex/apex_import_application.sh" --log "$LOG_FILE"
 log_event "apex-app-imported | app-id=100 | workspace=GENDEV | parsing-schema=GENDEV"
+
+STAGE=official-export
+bash "$SCRIPT_DIR/../apex/apex_export_application.sh"
+log_event "official-export-complete | verified SQL and APEXlang exported; canonical source refreshed"
 
 STAGE=final-verification
 echo "Installation progress [██████████] 11/11 · 99% · Verifying application and services"
@@ -229,10 +284,12 @@ printf '%s\n' "$FINAL_STATUS"
 printf '%s\n' "$FINAL_STATUS" | grep -q oraclefree
 printf '%s\n' "$FINAL_STATUS" | grep -q ords
 printf '%s\n' "$FINAL_STATUS" | grep -q vscode
+printf '%s\n' "$FINAL_STATUS" | grep -q llama
+wait_db_healthy oraclefree
 APP_URL="http://127.0.0.1:${HOST_PORT:-8181}/ords/r/gendev/apex-gendev-ecosystem/home"
 APP_HTTP_CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$APP_URL")
 case "$APP_HTTP_CODE" in 200|302) ;; *) echo "APEX application endpoint returned HTTP $APP_HTTP_CODE." >&2; exit 1 ;; esac
-log_event "install-complete | oraclefree, ORDS/APEX, VS Code, SQL Developer, vector pool, HNSW, GENDEV schema/workspace, app 100, and app endpoint verified | app_http=$APP_HTTP_CODE"
+log_event "install-complete | oraclefree, ORDS/APEX, VS Code, SQL Developer, Granite endpoint/service/app assignment, vector pool, HNSW, GENDEV schema/workspace, app 100, native search and official export verified | app_http=$APP_HTTP_CODE | visual browser check omitted"
 STAGE=complete
 trap - EXIT
 echo "Installation progress [██████████] 11/11 · 100% · Complete"

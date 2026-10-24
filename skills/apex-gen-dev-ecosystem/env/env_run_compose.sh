@@ -2,14 +2,14 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
-REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd -P)
-ENV_FILE="$SCRIPT_DIR/env/env.playground"
+REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd -P)
+ENV_FILE="$SCRIPT_DIR/env.playground"
 compose_path="$REPO_ROOT/compose.yml"
 if [ "${1:-}" = --apex-dir ]; then
   selected_apex_dir=${2:-}
   shift 2
 else
-  selected_apex_dir=$(sh "$SCRIPT_DIR/resolve-apex-host-dir.sh")
+  selected_apex_dir=$(sh "$SCRIPT_DIR/env_resolve_apex_runtime_dir.sh")
 fi
 case "$selected_apex_dir" in
   ./workdir/downloads/apex/apex-26.2) ;;

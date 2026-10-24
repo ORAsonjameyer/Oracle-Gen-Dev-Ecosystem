@@ -6,7 +6,7 @@ services:
     volumes:
       - ora_db_vol26ai:/opt/oracle/oradata
       - "./skills/apex-gen-dev-ecosystem/db/init:/container-entrypoint-initdb.d:ro"
-      - "./skills/apex-gen-dev-ecosystem/db/init/02_vector_search.sql:/container-entrypoint-startdb.d/02_vector_search.sql:ro"
+      - "./skills/apex-gen-dev-ecosystem/db/init/040_db_vector_search.sql:/container-entrypoint-startdb.d/040_db_vector_search.sql:ro"
       - "${ONNX_HOST_DIR:-./workdir/downloads/onnx}:/opt/oracle/onnx:ro"
     networks:
       - ora_app_network
@@ -55,9 +55,9 @@ services:
       - "${VSCODE_WORKSPACE_DIR:-./workdir/projects}:/home/coder/project"
       - "${SQLDEV_VSIX_DIR:-./workdir/downloads/vscode}:/opt/oracle/vsix:ro"
       - "./workdir/projects/apex-gendev-ecosystem:/opt/oracle/apex-source:ro"
-      - "./skills/apex-gen-dev-ecosystem/vscode/install-sql-developer-extension.sh:/usr/local/bin/install-sql-developer-extension.sh:ro"
-      - "./skills/apex-gen-dev-ecosystem/vscode/ensure-default-connection.sh:/usr/local/bin/ensure-default-connection.sh:ro"
-      - "./skills/apex-gen-dev-ecosystem/apex/resolve_sqlcl.sh:/usr/local/bin/resolve_sqlcl.sh:ro"
+      - "./skills/apex-gen-dev-ecosystem/vscode/vscode_start_with_sql_developer.sh:/usr/local/bin/install-sql-developer-extension.sh:ro"
+      - "./skills/apex-gen-dev-ecosystem/vscode/vscode_ensure_database_connection.sh:/usr/local/bin/ensure-default-connection.sh:ro"
+      - "./skills/apex-gen-dev-ecosystem/vscode/vscode_resolve_bundled_sqlcl.sh:/usr/local/bin/resolve_sqlcl.sh:ro"
     depends_on:
       oraclefree:
         condition: service_healthy

@@ -18,7 +18,7 @@ esac
 
 if [ ! -d "$vsix_dir" ]; then
   echo "Oracle SQL Developer VSIX directory is missing: $vsix_dir" >&2
-  echo "Run update-sql-developer-vsix.sh before starting the vscode service." >&2
+  echo "Run vscode_download_sql_developer_vsix.sh before starting the vscode service." >&2
   exit 1
 fi
 
@@ -26,7 +26,7 @@ vsix_path=$(find "$vsix_dir" -maxdepth 1 -type f -name "sql-developer-linux-${pa
 
 if [ -z "$vsix_path" ]; then
   echo "No Oracle SQL Developer Linux ${package_arch} VSIX was found in $vsix_dir" >&2
-  echo "Run update-sql-developer-vsix.sh before starting the vscode service." >&2
+  echo "Run vscode_download_sql_developer_vsix.sh before starting the vscode service." >&2
   exit 1
 fi
 
