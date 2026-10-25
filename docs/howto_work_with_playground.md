@@ -95,6 +95,31 @@ sql GENDEV/ChangeMe_VSCode_12345@//oraclefree:1521/FREEPDB1
 SQL> apex import -input /home/coder/project/hello-playground -workspace GENDEV
 ```
 
+For an existing app on APEX 26.2, you can import selected APEXlang files during
+development. Change into the application source directory first; file paths
+are relative to that directory. Include shared component files when the page
+depends on changes to navigation, breadcrumbs, or other shared components.
+File-level import is a development workflow; use a full application import
+for production deployment.
+
+```text
+sql GENDEV/ChangeMe_VSCode_12345@//oraclefree:1521/FREEPDB1
+SQL> cd /home/coder/project/apex-gendev-ecosystem
+SQL> apex validate -input . -workspace GENDEV
+SQL> apex import -files pages/p00003-database-rag.apx shared-components/lists/navigation-menu.apx shared-components/breadcrumbs/breadcrumb.apx
+```
+
+In this example, the Page 3 file is imported together with the navigation and
+breadcrumb components it uses. In the APEX GenDev Playground repository, use
+the gated project wrapper for the same file-level import:
+
+```bash
+sh skills/apex-gen-dev-ecosystem/apex/apex_import_application.sh --files \
+  pages/p00003-database-rag.apx \
+  shared-components/lists/navigation-menu.apx \
+  shared-components/breadcrumbs/breadcrumb.apx
+```
+
 Export an existing app to a new output folder:
 
 ```text

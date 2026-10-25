@@ -54,7 +54,6 @@ services:
       - vscode_dbtools:/home/coder/.dbtools
       - "${VSCODE_WORKSPACE_DIR:-./workdir/projects}:/home/coder/project"
       - "${SQLDEV_VSIX_DIR:-./workdir/downloads/vscode}:/opt/oracle/vsix:ro"
-      - "./workdir/projects/apex-gendev-ecosystem:/opt/oracle/apex-source:ro"
       - "./skills/apex-gen-dev-ecosystem/vscode/vscode_start_with_sql_developer.sh:/usr/local/bin/install-sql-developer-extension.sh:ro"
       - "./skills/apex-gen-dev-ecosystem/vscode/vscode_ensure_database_connection.sh:/usr/local/bin/ensure-default-connection.sh:ro"
       - "./skills/apex-gen-dev-ecosystem/vscode/vscode_resolve_bundled_sqlcl.sh:/usr/local/bin/resolve_sqlcl.sh:ro"
