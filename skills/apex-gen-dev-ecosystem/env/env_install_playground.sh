@@ -122,7 +122,9 @@ else
     exit 1
   fi
   mv "$APEX_EXTRACTED" "$APEX_TARGET"
-  rmdir "$APEX_STAGE"
+  # The signed Oracle ZIP also has a top-level META-INF directory; discard the
+  # installer-owned staging tree after moving its verified apex/ payload.
+  rm -rf "$APEX_STAGE"
   log_event "apex-package-prepared | extracted verified APEX $APEX_VERSION archive into $APEX_HOST_DIR; any conflicting path left untouched"
 fi
 test "$(sed -n 's/^[[:space:]]*Oracle APEX Version:[[:space:]]*//p' "$APEX_TARGET/images/apex_version.txt" | head -n 1)" = "$APEX_VERSION"
@@ -144,7 +146,23 @@ wait_db_healthy() {
   while :; do
     now=$(date +%s)
     elapsed=$((now - started))
-    container_id=$(compose ps -q "$service" 2>/dev/null || true)
+    # Read the health state produced by compose.yml's oraclefree healthcheck.
+    # podman-compose ps has no service filter, so select this project's named service.
+    container_id=
+    for candidate_id in $(compose ps -q 2>/dev/null || true); do
+      if command -v podman-compose >/dev/null 2>&1; then
+        candidate_name=$(podman inspect --format '{{.Name}}' "$candidate_id" 2>/dev/null || true)
+      else
+        candidate_name=$(docker inspect --format '{{.Name}}' "$candidate_id" 2>/dev/null || true)
+      fi
+      candidate_name=${candidate_name#/}
+      case "$candidate_name" in
+        "${PROJECT_NAME}_${service}_"*|"${PROJECT_NAME}-${service}-"*)
+          container_id=$candidate_id
+          break
+          ;;
+      esac
+    done
     status=starting
     if [ -n "$container_id" ]; then
       if command -v podman-compose >/dev/null 2>&1; then

@@ -4,7 +4,7 @@ from http.cookiejar import CookieJar
 from pathlib import Path
 from textwrap import dedent
 from urllib.parse import urlencode, urljoin, urlsplit
-from urllib.request import HTTPCookieProcessor, Request, build_opener
+from urllib.request import HTTPCookieProcessor, ProxyHandler, Request, build_opener
 import argparse
 import json
 import re
@@ -240,8 +240,11 @@ def native_search(runtime, opener=None):
     if not port.isdigit():
         raise ValueError('Invalid project ORDS port')
     base = f'http://127.0.0.1:{port}/ords/'
-    opener = opener or build_opener(HTTPCookieProcessor(CookieJar()))
+    # These checks target the local Compose-published ORDS port. Do not route
+    # loopback traffic through a host-configured HTTP proxy.
+    opener = opener or build_opener(ProxyHandler({}), HTTPCookieProcessor(CookieJar()))
     session = None
+    phase = 'initial page load'
 
     def get(path):
         url = urljoin(base,path)
@@ -259,6 +262,7 @@ def native_search(runtime, opener=None):
 
     try:
         friendly = 'r/gendev/apex-gendev-ecosystem/semantic-search'
+        phase = 'login page load'
         form = Form(get(friendly))
         if 'P9999_USERNAME' not in form.ids:
             raise ValueError('Expected the native APEX login page')
@@ -270,11 +274,14 @@ def native_search(runtime, opener=None):
             'rowVersion':form.ids.get('pPageItemsRowVersion',''),'formRegionChecksums':[]}}
         data = {key:value for key,value in form.inputs.items() if not key.startswith('P9999_')}
         data.update(p_request='LOGIN',p_json=json.dumps(payload))
+        phase = 'native login submission'
         result = post('wwv_flow.accept?'+urlencode({'p_context':form.ids.get('pContext','')}),data)
         if result.get('error') or not result.get('redirectURL'):
             raise ValueError('Native APEX test login failed')
+        phase = 'post-login redirect'
         form = Form(get(result['redirectURL']))
         session = form.inputs.get('p_instance')
+        phase = 'authenticated Page 2 render'
         text = get(friendly+'?'+urlencode({'session':session,'debug':'NO'}))
         form = Form(text)
         if 'P2_SEARCH' not in form.ids:
@@ -286,6 +293,7 @@ def native_search(runtime, opener=None):
         if not ajax:
             raise ValueError('Native Search AJAX identifier was not rendered')
         identifier = json.loads('"'+ajax.group(1)+'"')
+        phase = 'native Page 2 search request'
         response = post('wwv_flow.ajax?'+urlencode({'p_context':form.ids.get('pContext','')}),{
             'p_flow_id':'100','p_flow_step_id':'2','p_instance':form.inputs.get('p_instance',''),
             'p_request':'PLUGIN='+identifier,'p_debug':'',
@@ -294,6 +302,7 @@ def native_search(runtime, opener=None):
         verify_search_response(response)
         runtime.event('NATIVE_PAGE2_SEARCH_VERIFIED | dev: configurations=1, rendered titles/descriptions/distances=8')
         rag_friendly = 'r/gendev/apex-gendev-ecosystem/database-rag'
+        phase = 'authenticated Page 3 render'
         rag_text = get(rag_friendly+'?'+urlencode({'session':session,'debug':'NO'}))
         rag_form = Form(rag_text)
         if not all(item in rag_form.ids for item in ('P3_QUESTION','P3_ANSWER','P3_SOURCES')):
@@ -302,6 +311,12 @@ def native_search(runtime, opener=None):
                 or 'This example retrieves trusted knowledge' not in rag_text):
             raise ValueError('Authenticated Page 3 is missing its RAG instructions or submit button')
         runtime.event('NATIVE_PAGE3_RENDER_VERIFIED | title, RAG instructions, question, answer, sources and submit action rendered')
+    except (ValueError, RuntimeError):
+        raise
+    except Exception as exc:
+        # Do not include URLs, cookies, credentials, session IDs, or request data.
+        details = f'HTTP {exc.code}' if hasattr(exc, 'code') and isinstance(exc.code, int) else type(exc).__name__
+        raise RuntimeError(f'Native APEX HTTP check failed during {phase} ({details})') from None
     finally:
         if session and session.isdigit():
             try:
