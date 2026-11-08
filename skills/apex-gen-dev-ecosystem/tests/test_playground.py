@@ -21,43 +21,33 @@ sys.path.insert(0, str(SKILL / 'apex'))
 class ApplicationTests(unittest.TestCase):
     def test_missing_source_can_be_authored_from_starter_and_spec(self):
         from apex_generate_application import build_source
+        from apex_verify_application import verify_source
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             for name, text in {
-                'pages/p09999-login.apx': 'native login must be preserved',
+                'pages/p09999-login.apx': 'page 9999 (\n    name: Login Page\n    pageItem P9999_USERNAME (\n        type: textField\n    )\n    pageItem P9999_PASSWORD (\n        type: password\n    )\n    pageItem P9999_REMEMBER (\n        type: checkbox\n    )\n)\n',
                 'shared-components/themes/universal-theme/theme.apx':
-                    'theme universal-theme (\n    themeNumber: 42\n    baseTheme: ut-26.1\n    style {\n        currentThemeStyle: @/vita\n    }\n)\n',
+                    'theme universal-theme (\n    themeNumber: 42\n    baseTheme: ut-26.2\n    style {\n        currentThemeStyle: @/vita\n    }\n)\n',
             }.items():
                 p = root / name
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_text(text)
-            build_source(root, SKILL / 'apex/apex_application_spec.md')
-            page = (root / 'pages/p00002-semantic-search.apx').read_text()
-            config = (root / 'shared-components/search-configs/knowledge-search.apx').read_text()
-            self.assertIn('type: breadcrumb', page)
-            self.assertIn('noResultsFoundMessage: No results for your search term.', page)
-            self.assertNotIn('useAsInitialResult: true', page)
-            self.assertNotIn('htmlDomId:', page)
-            self.assertIn('tableName: GD_KNOWLEDGE_SEARCH_V', config)
-            self.assertNotIn('sqlQuery', config)
-            self.assertEqual((root / 'pages/p09999-login.apx').read_text(),
-                             'native login must be preserved')
-            self.assertIn('currentThemeStyle: @/iris',
-                          (root / 'shared-components/themes/universal-theme/theme.apx').read_text())
-            from apex_verify_application import verify_source
+            build_source(root)
             verify_source(root)
+            page=(root/'pages/p00006-vector-search.apx').read_text()
+            config=(root/'shared-components/search-configs/vector-search.apx').read_text()
+            self.assertIn('searchPageItem: P6_SEARCH',page)
+            self.assertIn('tableName: KNOWLEDGE_SEARCH',config)
+            self.assertNotIn('sqlQuery',config)
             for filename,old,new in [
                 ('shared-components/themes/universal-theme/theme.apx','@/iris','@/vita'),
-                ('shared-components/search-configs/knowledge-search.apx','maxVectorDistance: 1','maxVectorDistance: 10'),
+                ('shared-components/search-configs/vector-search.apx','tableName: KNOWLEDGE_SEARCH','tableName: WRONG_VIEW'),
                 ('workspace-components/vector-providers/LOCAL-ONNX-EMBEDDINGS.apx','GENDEV.ALL_MINILM_L12_V2','GENDEV.WRONG_MODEL'),
-                ('pages/p00002-semantic-search.apx','slot: searchFieldAndSmartFilters','slot: regionBody'),
-                ('pages/p00002-semantic-search.apx','searchConfig: @knowledge-search','useAsInitialResult: true\n            searchConfig: @knowledge-search'),
-                ('application.apx','compatibilityMode: 24.2','compatibilityMode: 26.1'),
+                ('pages/p00006-vector-search.apx','searchConfig: @vector-search','searchConfig: @wrong'),
             ]:
-                path=root/filename;original=path.read_text()
-                with self.subTest(drift=filename+':'+new), self.assertRaises(ValueError):
-                    path.write_text(original.replace(old,new))
-                    verify_source(root)
+                path=root/filename; original=path.read_text()
+                with self.subTest(drift=filename), self.assertRaises(ValueError):
+                    path.write_text(original.replace(old,new)); verify_source(root)
                 path.write_text(original)
 
     def test_missing_service_is_deferred_to_joint_import(self):
@@ -79,21 +69,21 @@ class ApplicationTests(unittest.TestCase):
     def test_native_search_rejects_empty_or_unrendered_results(self):
         from apex_verify_application import verify_search_response
         for response in ({'configs': []}, {'error': 'checksum failed'},
-                         {'configs': [{'results': [{'row': ''}] * 8}]}):
+                         {'configs': [{'results': [{'row': ''}]}]}):
             with self.subTest(response=response), self.assertRaises(ValueError):
                 verify_search_response(response)
         row = '<div class="a-ResultsItem-title">Title</div><div class="a-ResultsItem-description">Text</div>Distance: 0.4'
-        verify_search_response({'configs': [{'results': [{'row': row}] * 8}]})
+        verify_search_response({'configs': [{'results': [{'row': row}]}]})
 
     def test_http_protocol_decodes_identifier_and_keeps_credentials_out_of_events(self):
         from apex_verify_application import native_search
         from urllib.parse import parse_qs
-        login = '<input name="p_flow_id" value="100"><input name="p_flow_step_id" value="9999"><input name="p_instance" value="41"><input id="P9999_USERNAME"><input id="pContext" value="login-context">'
+        login = '<input name="p_flow_id" value="101"><input name="p_flow_step_id" value="9999"><input name="p_instance" value="41"><input id="P9999_USERNAME"><input id="pContext" value="login-context">'
         home = '<input name="p_instance" value="42">'
-        page = '<input id="P2_SEARCH"><input name="p_instance" value="42"><input id="pContext" value="search-context"><script>var options={"externalPageItem":"P2_SEARCH","ajaxIdentifier":"abc\\u002Fdef"};</script>'
+        page = '<input id="P6_SEARCH"><input name="p_instance" value="42"><input id="pContext" value="search-context"><script>var options={"externalPageItem":"P6_SEARCH","ajaxIdentifier":"abc\\u002Fdef"};</script>'
         row = '<div class="a-ResultsItem-title">Title</div><div class="a-ResultsItem-description">Text</div>Distance: 0.4'
         replies = [login, json.dumps({'redirectURL':'r/gendev/app/home'}), home,
-                   page, json.dumps({'configs':[{'results':[{'row':row}]*8}]})]
+                   page, json.dumps({'configs':[{'results':[{'row':row}]}]}), '<button>Start chatting</button><div class=\"rag-chat-container\"></div>']
         calls = []
         class Opener:
             def open(self, request, timeout):
@@ -109,7 +99,7 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(values[-1]['v'],'N')
         ajax_data = parse_qs(calls[4].data.decode())
         self.assertEqual(ajax_data['p_request'],['PLUGIN=abc/def'])
-        self.assertEqual(json.loads(ajax_data['x02'][0])['query'],'dev')
+        self.assertEqual(json.loads(ajax_data['x02'][0])['query'],'oracle')
         self.assertNotIn('SECRET_TEST_VALUE',''.join(events))
         self.assertIn('p_session_id=>42',sql[0])
 
@@ -168,7 +158,7 @@ case "$1" in
    query=$(cat)
    case "$query" in
     *ACTIVE_VECTOR_POOL*) echo ACTIVE_VECTOR_POOL=134217728 ;;
-    *CDB_VECTOR_MEMORY_SIZE*) printf '%s\\n' CDB_VECTOR_MEMORY_SIZE=134217728 PDB_VECTOR_MEMORY_SIZE=134217728 GENDEV_HNSW=GD_KNOWLEDGE_CHUNKS_HNSW:VALID GENDEV_SCHEMA=GENDEV:OPEN ;;
+    *CDB_VECTOR_MEMORY_SIZE*) printf '%s\\n' CDB_VECTOR_MEMORY_SIZE=134217728 PDB_VECTOR_MEMORY_SIZE=134217728 GENDEV_SCHEMA=GENDEV:OPEN ;;
    esac
  fi ;;
 esac

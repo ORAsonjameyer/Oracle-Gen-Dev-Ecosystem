@@ -1,148 +1,227 @@
-# APEX GenDev Ecosystem application
+# APEX GenDev Ecosystem: rebuild specification
 
-The sole local application source is `workdir/projects/apex-gendev-ecosystem/`, generated from an official SQLcl starter and this specification, then refreshed from the working APEX 26.2 instance after import. It is intentionally Git-ignored and must not be copied into the skill directory. The installer validates and imports this source after Database, ORDS/APEX, and VS Code are ready.
+This tracked specification and the linked database SQL and image assets are the
+inputs for rebuilding the application from scratch. No exported application or
+pre-existing `workdir/projects/apex-gendev-ecosystem/` is required. Generate
+an APEX 26.2 starter with SQLcl and author the components below in the single
+Git-ignored canonical directory. Preserve a nonempty existing source tree and
+existing database data; compare it against this specification before reuse.
+The application uses APEXlang MMD `26.2.0+3479`. Validate with the playground's
+bundled SQLcl, then use the prescribed importer and verification scripts. Do not
+substitute different component or source types when authoring the application.
 
-This specification captures the user-provided working export for the application
-shell and Page 2; the original ZIP is not needed for a new installation. Preserve its component types, options, source behavior, and row template
-when rebuilding. Local deployment additionally sets workspace `GENDEV`, permits
-debugging, and assigns the required `LOCAL_GRANITE` service.
+## Application shell and shared components
 
-## Target
+- Application ID **101**, name **APEX GenDev Ecosystem**, alias
+  `APEX-GENDEV-ECOSYSTEM`, workspace and parsing schema `GENDEV`. The deployment
+  JSON sets `workspace.name` to `GENDEV`, `app.id` to `101`, and
+  `app.runtime.debugging` to `true`. Generate fresh session-protection secrets;
+  do not copy a prior checksum salt or credentials.
+- Use Oracle APEX Accounts, Universal Theme 42 based on `ut-26.2`, Iris style,
+  Font APEX, global page 0, home page 1 and login page `LOGIN`. Use text logo
+  `APEX GenDev Ecosystem`; hide Built with APEX footer. Date, timestamp and
+  timestamp-with-time-zone format masks are `DS`; feedback is allowed.
+- Side navigation uses `@/side-navigation-menu` with `#DEFAULT#`,
+  `js-defaultCollapsed`, `js-navCollapsed--hidden`, `t-TreeNav--styleA`.
+  Use the standard navigation bar template and list. Menu entries in order:
+  Home (page 1, `fa-home`, sequence 10); Knowledge Sources (page 2, `fa-table`,
+  20, current on pages 2 and 3); Vector Search (page 6, `fa-search`, 30);
+  RAG Search (page 7, `fa-comments`, 40). The breadcrumb contains Home,
+  Knowledge Sources, Vector Search and RAG Search pointing to those pages.
+  Navigation bar shows `&APP_USER.` with `fa-user`, an authenticated-only
+  separator, and authenticated-only Sign Out with `fa-sign-out` and
+  `&LOGOUT_URL.`. Include static BOOLEAN LOV: Yes/TRUE (1), No/FALSE (2).
+- Register application static image `images/gendevrealms-modern.png` from
+  [`images/gendevrealms-modern.png`](../../../images/gendevrealms-modern.png),
+  and `images/apex-gendev-ecosystem-logo.png` from
+  [`images/apex-app/apex-gendev-ecosystem-logo.png`](../../../images/apex-app/apex-gendev-ecosystem-logo.png).
+  Register the five `icons/app-icon-*.png` files from
+  [`images/apex-app/icons/`](../../../images/apex-app/icons/). The 512-pixel
+  icon appears on Home and Login. These are image assets, not an app export.
+- Use workspace vector provider `LOCAL_ONNX_EMBEDDINGS`, database ONNX model
+  `GENDEV.ALL_MINILM_L12_V2`. The existing workspace service `LOCAL_GRANITE`
+  is Generic OpenAI API Compatible, endpoint `http://llama:8080/v1`, Responses
+  API, model `ibm-granite/granite-4.1-3b-GGUF:Q4_K_M`, timeout 120 seconds,
+  available to App Builder, not default for new apps. Preserve an existing
+  compatible service; do not replace credentials. If absent, use the supported
+  joint workspace-service/app import and verify catalog and agent assignment.
 
-- Application: **APEX GenDev Ecosystem**
-- Application ID: **100**; alias: `APEX-GENDEV-ECOSYSTEM`
-- APEX workspace: `GENDEV` (create it if missing)
-- Parsing schema: `GENDEV`
-- Authentication: Oracle APEX Accounts
-- Theme: Universal Theme
-- Debugging: **Allowed**. Set `app.runtime.debugging: true` in the deployment
-  configuration and verify `APEX_APPLICATIONS.DEBUGGING = 'Allowed'` after import.
+## Database and supporting objects
 
-The `GENDEV` workspace is mapped to the `GENDEV` database schema. The workspace login is also `GENDEV`, with the fixed non-production playground password documented in the how-to. The APEX workspace account and database user are separate accounts with the same username. Import the app through database user `GENDEV` into this workspace.
+The exact fresh-schema DDL and PL/SQL contract is
+[`../db/apex_supporting_objects.sql`](../db/apex_supporting_objects.sql).
+Install its contents as `GENDEV` into the application's Supporting Objects as
+an install script at sequence 10, and use the same DDL for a fresh schema. It
+creates only `DOCUMENTATION_TAB`, `DOC_CHUNKS`, their listed primary, unique and
+foreign-key constraints, index `I_FK_CHUNK_DOC`, package and body
+`DOCUMENTATION_CHUNKER`, and view `KNOWLEDGE_SEARCH`. Do not create legacy GD
+sample tables, views, rows or ORDS endpoint. The installer separately creates or verifies `GENDEV.DOC_CHUNKS_HNSW` on
+`DOC_CHUNKS.CHUNK_EMBEDDING` after the app supporting objects exist, using
+HNSW, cosine distance and target accuracy 95. The model produces 384-dimensional
+FLOAT32 embeddings; reject incompatible stored vectors and preserve any
+conflicting index. The current APEX Search Configuration uses exact search, so
+an HNSW index does not by itself make that page use approximate search.
+The ONNX model is a
+separate prerequisite. The package uses a savepoint before validation and its
+full chunk refresh, and rolls back to it on error. `GENDEV` needs the documented
+vector/text privileges and `EXECUTE` on `DBMS_CRYPTO`. Do not rerun CREATE TABLE
+or run a full chunk rebuild as installation on a populated schema. Compare
+existing definitions and stop on incompatible objects; never drop or overwrite
+uploaded documents or chunks to install the app.
 
-## Pages
+## Page 0 and Page 1
 
-| Page | Purpose |
-|---|---|
-| 0, Global Page | Empty global page referenced by the application. |
-| 1, Home | Describes the local APEX/ORDS/Oracle Database setup, seeded knowledge data, and the VS Code SQL Developer workflow. |
-| 2, Semantic Search | Searches the seeded knowledge chunks by vector similarity and displays each result's document title, chunk text, and vector distance. The page uses an APEX Search region backed by the `Knowledge-Search` vector search configuration. |
-| 3, Database RAG | Embeds a question in Oracle Database, retrieves the three nearest active knowledge chunks from `GD_KNOWLEDGE_SEARCH_V`, and grounds an answer generated by the application's configured APEX AI service. Displays the retrieved sources and cosine distances. This page queries the database directly and does not call ORDS. |
-| 9999, Login | Oracle APEX Accounts sign-in page for the `GENDEV` workspace. |
+Page 0 is an empty Global Page. Page 1 is Home, alias `HOME`, title `APEX GenDev
+Ecosystem`, Standard page template. In breadcrumb bar sequence 10 place static
+hero `APEX GenDev Ecosystem` with image `#APP_FILES#icons/app-icon-512.png`.
+In body sequence 20 place hero `About this app`, icon `fa-info-circle-o`, with
+three paragraphs explaining: upload PDFs, split into chunks, generate embeddings
+and search by meaning; use Knowledge Sources, Vector Search, then RAG Search;
+and that this is an APEX Generative AI Development playground. Body sequence 30
+is static image region `GenDev illustrated`, image template and options
+`#DEFAULT#`, `t-ImageRegion--auto`, `t-ImageRegion--cover`,
+`t-ImageRegion--square`, `t-ImageRegion--noFilter`; image URL
+`#APP_FILES#images/gendevrealms-modern.png`.
 
-Page 3 uses a native Breadcrumb region with the shared `@breadcrumb` component,
-a required question textarea, a submit button, and display-only answer/source
-items. Its after-submit PL/SQL process creates the question embedding with
-`GENDEV.ALL_MINILM_L12_V2`, ranks active view rows by cosine distance, and
-passes at most three chunks to `APEX_AI.GENERATE`. The prompt treats retrieved
-text as reference data and asks the model to say when the context is
-insufficient. The process returns source title, document, section, chunk
-number, and cosine distance alongside the answer.
+## Page 2: Knowledge Sources
 
-The `Knowledge-Search` configuration searches `GENDEV.GD_KNOWLEDGE_SEARCH_V.EMBEDDING` with the `LOCAL_ONNX_EMBEDDINGS` provider (`GENDEV.ALL_MINILM_L12_V2`). It uses exact vector search with the cosine distance metric; maps `CHUNK_ID` as the key, `DOCUMENT_TITLE` as the title, and `CHUNK_TEXT` as the description; returns up to 100 rows; and temporarily sets `maxVectorDistance` to integer `1`.
+Page 2 alias `KNOWLEDGE-SOURCES`, Standard template. Add a native Breadcrumb
+region in `breadcrumbBar`, sequence 10, referencing the shared breadcrumb,
+Title Bar template with `#DEFAULT#` and `t-BreadcrumbRegion--useBreadcrumbTitle`
+and Breadcrumb component template. Body sequence 10 is an informational Hero
+`About this page`, `fa-info-circle-o`, explaining PDF upload and that
+Chunk and vectorise processes all documents and can take time. Body sequence 20
+is Classic Report `Knowledge Sources`, local Table/View source
+`DOCUMENTATION_TAB`, Standard region and report templates, no-padding region;
+report options stretch, static row colors, row highlight, inline and hide no
+pagination. Empty message `No data found.` Display `DOCUMENT_TITLE`,
+`DOCUMENT_HASH`, and `FILENAME`. `ID` is an edit-icon link to page 3 passing
+`P3_ID=#ID#` and reset pagination; ID is not sortable.
 
-### Required direct view source
+Create button `CREATE` in report edit slot links to page 3 and clears page 3
+cache. A hot text button `chunk-and-vectorise` in the breadcrumb change slot
+executes server-side code with processing indicator:
 
-In APEX Builder, Source Type must be **Table**, with schema `GENDEV` and the view `GD_KNOWLEDGE_SEARCH_V` selected directly. APEX uses the Table source type for both tables and views. Do not implement this as **SQL Query**, even if the query selects the same columns from the same view. Source type is part of the required application configuration.
-
-```apexlang
-source {
-    type: tableView
-    tableOwner: GENDEV
-    tableName: GD_KNOWLEDGE_SEARCH_V
-}
+```plsql
+BEGIN
+    documentation_chunker.rebuild_all(p_embedding_model => 'ALL_MINILM_L12_V2');
+END;
 ```
 
-An official APEXlang export may omit `source.type` because `TABLE` is the
-default. An omitted default is acceptable only with the installed `TABLE`/view
-metadata verification below; an explicit `sqlQuery` is never acceptable.
+On `apexafterclosedialog` for the report, refresh the report; do not fire on
+initialization.
 
-The bundled SQLcl 26.3 compiler spells the direct Table/View source `tableView`
-(mapped to APEX `TABLE`). For a vector search configuration, omit `source.location`:
-local database access is implicit. `type: table` and `location: localDatabase`
-are rejected by this compiler; this syntax correction does not permit SQL Query.
+## Page 3: Insert Knowledge Document
 
-Verify the installed `APEX_APPL_SEARCH_CONFIGS` row: effective local location (`LOCATION_CODE` is `NULL` for a vector source without a location selector, or `LOCAL`), `QUERY_TYPE_CODE = 'TABLE'`, effective owner `GENDEV`, and `TABLE_NAME = 'GD_KNOWLEDGE_SEARCH_V'`. The object must exist as a view in `ALL_VIEWS`. A working SQL query against the view does not pass this requirement. Run [apex_verify_search_source.sql](apex_verify_search_source.sql) after import and require `SEARCH_SOURCE_CONTRACT_VERIFIED` before reporting completion or promoting an export.
+Page 3 alias `INSERT-KNOWLEDGE-DOCUMENT` is an unchained drawer modal dialog.
+Its form region uses local Table/View `DOCUMENTATION_TAB`, supports insert,
+update and delete, and has Blank with Attributes template. `P3_ID` is a hidden
+numeric session-checksum-protected primary key. `P3_DOCUMENT_TITLE` is a text
+field mapped to `DOCUMENT_TITLE`, maximum length 255. `P3_DATA` is a BLOB file
+upload with MIME column `MIME_TYPE`, filename column `FILENAME`, and last-updated
+column `UPDATED_AT`; `P3_DOCUMENT_HASH`, `P3_FILENAME`, `P3_MIME_TYPE`, and
+`P3_UPDATED_AT` are hidden mapped fields. Use the floating optional label
+style for visible fields. Place buttons in a Buttons Container footer: Cancel
+cancels the dialog; Create submits an insert when ID is null; Apply Changes
+submits an update when ID is present; Delete is shown when ID is present,
+requires danger-style confirmation using `&APP_TEXT$DELETE_MSG!RAW.`, and skips
+validation. Create and Apply Changes are hot.
 
-Preserve the working export's navigation menu options (`#DEFAULT#`,
-`js-defaultCollapsed`, `js-navCollapsed--hidden`, `t-TreeNav--styleA`), Iris
-theme style, global page 0, format masks `DS`, `allowFeedback: true`,
-`compatibilityMode: 24.2`, `allowBotAccess: true`, and `modernizeApp: true`.
-The Search Configuration uses `iconSource: initials`. Preserve Universal Theme
-base `ut-26.1`, `addBuiltWithApexToFooter: false`, home target page 1, login target
-`LOGIN`, and the `@navigation-menu` / `@navigation-bar` list references and
-Side Navigation Menu / Navigation Bar templates.
+Initialize the form before header (sequence 10), process form DML (20), then
+run `Append hash` (30) and close the dialog (40) on CREATE, SAVE or DELETE.
+The hash process runs the following after form processing:
 
-The export uses APEXlang MMD `26.2.0+3479`. Use a SQLcl build that supports this MMD; the host's bundled SQLcl 26.2.1 was checked on 2026-10-23 and rejects it as unsupported. The playground SQLcl 26.3.0 understands the MMD but rejects the intended decimal `maxVectorDistance: 0.8` during `apex validate` with `Invalid integer`. To keep the native Search Configuration importable, the source temporarily uses integer `1`. This broadens the distance cutoff and can include weaker matches. Restore `0.8` from the official APEX export after SQLcl accepts decimal values.
+```sql
+UPDATE documentation_tab
+   SET document_hash = lower(rawtohex(dbms_crypto.hash(data, dbms_crypto.hash_sh256)))
+ WHERE id = :P3_ID;
+```
 
-### Page 2 settings
+## Page 6: Vector Search
 
-Recreate these settings from this specification; they are part of the application behavior:
+Page 6 alias `VECTOR-SEARCH`, Standard template, uses the native Breadcrumb
+layout defined for Page 2. Add native Search region `search-results` in the
+body, sequence 20, Search Results Container template. Search page item is
+`P6_SEARCH`, and search-as-you-type is false. Messages are `Please enter your
+search term.` and `No results for your search term.` Its sequence-10 search
+source `vector-search` points to shared Search Configuration `vector-search`;
+do not enable initial results or a custom result-row template.
 
-- Page 2 has title `Knowledge-Search`, the Standard page template, and a native Breadcrumb region referencing `@breadcrumb` in `breadcrumbBar`. Use Title Bar with `#DEFAULT#` and `t-BreadcrumbRegion--useBreadcrumbTitle`, plus the Breadcrumb component template. Do not substitute a Static Content region.
-- The native Search Results region has Static ID `search-results`, uses Search Results Container in the body slot, and references the `Knowledge-Search` search configuration. Leave `htmlDomId` unset, as in the working export.
-- The search source is named and identified `Knowledge-Search` / `knowledge-search`, sequence 10. Leave `useAsInitialResult` at its default `false`; do not enable it.
-- Set `noQueryEnteredMessage` to `Please enter your search term.` and `noResultsFoundMessage` to `No results for your search term.`
-- Bind the Search region with `settings.searchPageItem: P2_SEARCH`. Set the text field subtype to `search`.
-- Search item: `P2_SEARCH`, in the breadcrumb's Search Field and Smart Filters slot, with placeholder `Search...`, left label/layout alignment, and Hidden label template. Preserve template options `#DEFAULT#`, `t-Form-fieldContainer--stretchInputs`, and `t-Form-fieldContainer--xlarge`; CSS classes `mxw800` and `t-Form-fieldContainer--noPadding`; search icon `fa-search`; and `warnOnUnsavedChanges: ignore`.
-- Search runs when submitted, not while typing (`searchAsYouType: false`). `P2_SEARCH` stores state per request so an old term is not retained as persistent session state.
-- Results use lazy loading and pagination, show 15 rows per page, and do not show a result count.
-- The region has **Custom Layout** enabled. Use the complete Result Row Template below. It preserves APEX's standard title and chunk description layout and adds the diagnostic vector distance. There is no conditional color logic or spinner in the current page export.
+Place `P6_SEARCH`, a search-subtype text field, in the breadcrumb's Search
+Field and Smart Filters slot, with Hidden label template, left alignment,
+placeholder `Search...`, icon `fa-search`, options `#DEFAULT#`,
+`t-Form-fieldContainer--stretchInputs`, `t-Form-fieldContainer--xlarge`, CSS
+classes `mxw800` and `t-Form-fieldContainer--noPadding`, and unsaved-changes
+warning ignored.
 
-````html
-<!-- Temporary diagnostic: show vector distance while maxVectorDistance is 1 because APEXlang rejects decimal 0.8. Remove this line and the distance block after the compiler bug is fixed. -->
-<div class="a-ResultsItem &RESULT_CSS_CLASSES!ATTR.">
-  {if ?ICON_VALUE/}
-    {case ICON_TYPE/}
-      {when INITIALS/}
-        <div class="a-ResultItem-initials u-color-var">&ICON_VALUE.</div>
-      {when URL/}
-        <div class="a-ResultItem-image"><img src="&ICON_VALUE!ATTR." alt="&TITLE!ATTR." /></div>
-      {when CLASS/}
-        <div class="a-ResultItem-icon u-color-var"><span class="fa &ICON_VALUE!ATTR." aria-hidden="true"></span></div>
-    {endcase/}
-  {endif/}
-  <div class="a-ResultsItem-content">
-    <div class="a-ResultsItem-header">
-      {if ?LINK/}
-        <span class="a-ResultsItem-title"><a href="&LINK!ATTR.">&TITLE.</a></span>
-      {else/}
-        <span class="a-ResultsItem-title">&TITLE.</span>
-      {endif/}
-      {if ?BADGE/}<span class="a-ResultsItem-badge">&BADGE.</span>{endif/}
-    </div>
-    {if ?SUBTITLE/}<div class="a-ResultsItem-subTitle">&SUBTITLE.</div>{endif/}
-    {if ?DESCRIPTION/}<div class="a-ResultsItem-description">&DESCRIPTION.</div>{endif/}
-   {if ?DISTANCE/}
-  <div class="a-ResultsItem-misc js-search-distance">
-    Distance: <strong>&DISTANCE.</strong>
-  </div>
-{endif/}
-    {if ?HAS_CUSTOM_ATTRS/}
-      <div class="a-ResultsItem-attributes">
-        {if ?CUSTOM_01/}<span class="a-ResultsItem-attribute">&CUSTOM_01.</span>{endif/}
-        {if ?CUSTOM_02/}<span class="a-ResultsItem-attribute">&CUSTOM_02.</span>{endif/}
-        {if ?CUSTOM_03/}<span class="a-ResultsItem-attribute">&CUSTOM_03.</span>{endif/}
-      </div>
-    {endif/}
-    {if ?LAST_MODIFIED/}<div class="a-ResultsItem-misc">&LAST_MODIFIED.</div>{endif/}
-  </div>
-</div>
-````
+Create vector Search Configuration static ID `vector-search`, label
+`Vector-Search`, using direct local Table/View source `KNOWLEDGE_SEARCH` (not
+SQL Query). Embedding column `CHUNK_EMBEDDING`, provider
+`LOCAL_ONNX_EMBEDDINGS`; key `CHUNK_ID`, title `DOCUMENT_TITLE`, description
+`CHUNK_DATA`; icon source initials; return at most 10 results. Defaults not
+explicitly configured in the app source must remain APEX 26.2 defaults.
 
-### Vector search data required
+## Page 7: RAG Search and agent
 
-The current APEX export already configures `LOCAL_ONNX_EMBEDDINGS` to use `GENDEV.ALL_MINILM_L12_V2` and sets `maxVectorDistance` to `1`. These are not the first things to blame if searches return no results. Importing the APEX application does not create the database's sample knowledge rows or embeddings. The database setup must seed eight active knowledge chunks with non-null embeddings and create `GD_KNOWLEDGE_SEARCH_V`; the view filters to active sources. Run `skills/apex-gen-dev-ecosystem/db/init/099_db_validation.sql` before importing the app to confirm the rows, model availability, and that a known nearest-chunk query returns results. The application installer repeats that vector query with the configured cutoff of `1` and refuses to import if it returns no match.
+Page 7 alias `RAG-SEARCH`, Standard template and the same Breadcrumb. Body
+sequence 10 is Hero `Search Your Documents` explaining local vector retrieval
+and the AI service. Body sequence 20 is hot text-with-icon button
+`START_RAG_CHAT`, label `Start chatting`, icon `fa-comments`, options
+`#DEFAULT#`, `t-Button--iconRight`, CSS `rag-start-chat`. Body sequence 30 is
+Blank with Attributes static region `Knowledge Base Chat`, CSS
+`rag-chat-container`. Button trigger action Show AI Assistant uses agent
+`rag-example`, display Inline, selector `.rag-chat-container`.
 
-## Install and verify
+Create AI agent `rag-example`, name `RAG example`, service `LOCAL_GRANITE`,
+system prompt `Answer using the retrieved passages; if they do not support an
+answer, say so`, and a welcome message inviting questions about uploaded
+Oracle documentation. Add on-demand Retrieve Data tool `retrieval`, parameter
+`SEARCH_TEXT`, describing document-title, 500-character excerpt and vector
+distance retrieval. Its SQL is:
 
-1. Wait for the database, ORDS/APEX, VS Code, and the `GENDEV` schema to be ready.
-2. Create the `GENDEV` APEX workspace and schema mapping when they do not exist. Verify the model endpoint and any existing Granite workspace service. A missing service is included as an APEXlang workspace component in the joint app import, followed by mandatory catalog, assignment and functional AI checks.
-3. Run `skills/apex-gen-dev-ecosystem/db/init/099_db_validation.sql`. Confirm eight seeded knowledge chunks, the ONNX model, non-null embeddings, and rows from the nearest-chunk query.
-4. Validate `workdir/projects/apex-gendev-ecosystem/` with the installed SQLcl APEXlang compiler.
-5. Connect as database user `GENDEV` and import application 100 into workspace `GENDEV` as parsing schema `GENDEV`. A full import may create or update the app. For a development-only change on APEX 26.2, SQLcl's file-level import can update selected `.apx` files in the existing app; include any changed shared components required by the page. If ID 100 belongs to another app, preserve it and stop.
-6. Verify the application name, workspace, expected pages 0/1/2/3/9999, Page 2 settings and row template, Page 3 database-RAG regions/items/process, vector search configuration and provider, seeded data, and local application URL. Test a known phrase from the seeded knowledge chunks.
-7. Test the authenticated native Page 2 Search region AJAX endpoint with `dev`, using the request emitted by the installed APEX search widget. Require one configuration, eight seeded results, and eight nonempty rendered HTML rows. `APEX_SEARCH.SEARCH` returning rows is a separate database/API check and cannot replace this page test. Keep credentials, cookies, session IDs, and AJAX identifiers in memory and out of logs. This HTTP check does not require browser automation and does not establish visual browser correctness.
-8. Load Page 3 through the authenticated local APEX route and verify that the question, answer, and source items and the submit action render with the database-RAG instructions. This HTTP render check does not exercise a browser's visual presentation or replace testing a submitted question in the development UI.
+```sql
+select primary_key_1 as source_id, title,
+       substr(description, 1, 500) as description, distance
+from table(apex_search.search(
+       p_search_static_ids => apex_t_varchar2('vector-search'),
+       p_search_expression => :search_text))
+order by distance
+fetch first 5 rows only
+```
 
-Use the [APEXlang export guidance](apex_export_guide.md) before generating a new official export. Keep timestamped SQL output under `workdir/projects/sql_export/`; refresh the APEXlang source in place so only one application copy remains.
+## Page 9999: Login
+
+Use a public Login page, alias `LOGIN`, title `APEX GenDev Ecosystem - Log In`,
+Login page/region templates and app 512-pixel icon. Cursor focus is first item;
+unsaved-change warning is off. Add `P9999_USERNAME` and `P9999_PASSWORD` with
+hidden labels, user/key icons, placeholders, width 40, max length 100,
+autocomplete `username`/`current-password` and request-only session state.
+`P9999_REMEMBER` is a checkbox shown only when persistent cookies are enabled.
+Hot Sign In button submits. Before header load the stored username cookie; after
+submit send the username cookie with `lower(:P9999_USERNAME)` and remember
+consent, invoke `APEX_AUTHENTICATION.LOGIN` with username and password, and
+clear page cache, in that order.
+
+## Installation and acceptance
+
+1. Confirm runtime, workspace/schema mapping, `GENDEV` privileges, ONNX model,
+   AI endpoint and workspace service. Inspect existing app 101 and objects.
+2. If canonical source is absent, author it from this specification and tracked
+   resources; if present, check it without overwriting user changes. Configure
+   local deployment and generate workspace-provider components. Run source
+   conformance and bundled SQLcl validation. Use the prescribed project scripts;
+   repair a script defect and rerun it instead of bypassing a failed gate.
+3. Import only after identity and supporting-object checks. On fresh install,
+   install the supporting objects once; on an existing schema preserve data.
+   Verify installed application identity, workspace, pages, navigation, native
+   component types, source/mappings, agent/tool/service, model, package, view,
+   constraints and index using public APEX and database metadata.
+4. Functionally test a representative PDF upload, hash, chunk generation,
+   submitted Vector Search, and RAG agent retrieval and response. Record what was
+   actually tested and avoid logging documents, credentials, cookies or session
+   IDs. Test the rendered pages visually separately when visual verification is
+   requested. Compilation or import alone does not establish conformance.
+
+The installer and acceptance scripts currently contain old-app checks and are
+blocked pending migration. This specification does not assert that an automatic
+fresh install, import, functional check or visual check has already succeeded.

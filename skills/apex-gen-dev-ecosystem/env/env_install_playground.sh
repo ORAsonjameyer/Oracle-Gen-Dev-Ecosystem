@@ -1,6 +1,10 @@
 #!/usr/bin/env sh
 set -eu
 
+# Keep installation closed until all app 101 acceptance gates are implemented.
+echo "Installation blocked: app 101 functional acceptance gates remain incomplete." >&2
+exit 1
+
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd -P)
 LOG_HELPER="$SCRIPT_DIR/env_log_event.sh"
@@ -203,7 +207,7 @@ compose up -d oraclefree
 wait_db_healthy oraclefree
 
 STAGE=vector-pool-activation
-echo "Installation progress [████░░░░░░] 4/11 · 36% · Activating vector pool and building HNSW index"
+echo "Installation progress [████░░░░░░] 4/11 · 36% · Activating vector pool"
 VECTOR_ACTIVE=$(compose exec -T oraclefree sqlplus -s / as sysdba <<'SQL'
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 SET PAGESIZE 0 FEEDBACK OFF HEADING OFF
@@ -228,10 +232,6 @@ SET PAGESIZE 0 LINESIZE 200 FEEDBACK OFF HEADING OFF VERIFY OFF TRIMSPOOL ON
 SELECT 'CDB_VECTOR_MEMORY_SIZE=' || VALUE FROM V$PARAMETER WHERE NAME = 'vector_memory_size';
 ALTER SESSION SET CONTAINER = FREEPDB1;
 SELECT 'PDB_VECTOR_MEMORY_SIZE=' || VALUE FROM V$PARAMETER WHERE NAME = 'vector_memory_size';
-SELECT 'GENDEV_HNSW=' || INDEX_NAME || ':' || STATUS
-  FROM DBA_INDEXES
- WHERE OWNER = 'GENDEV'
-   AND INDEX_NAME = 'GD_KNOWLEDGE_CHUNKS_HNSW';
 SELECT 'GENDEV_SCHEMA=' || USERNAME || ':' || ACCOUNT_STATUS
   FROM DBA_USERS
  WHERE USERNAME = 'GENDEV';
@@ -241,11 +241,10 @@ SQL
 printf '%s\n' "$VECTOR_CHECK"
 printf '%s\n' "$VECTOR_CHECK" | grep -q 'CDB_VECTOR_MEMORY_SIZE=134217728'
 printf '%s\n' "$VECTOR_CHECK" | grep -q 'PDB_VECTOR_MEMORY_SIZE=134217728'
-printf '%s\n' "$VECTOR_CHECK" | grep -q 'GENDEV_HNSW=GD_KNOWLEDGE_CHUNKS_HNSW:VALID'
 printf '%s\n' "$VECTOR_CHECK" | grep -q 'GENDEV_SCHEMA=GENDEV:OPEN'
-log_event "vector-pool-verified | active CDB/PDB size=128M | HNSW=VALID | GENDEV=OPEN"
+log_event "vector-pool-verified | active CDB/PDB size=128M | GENDEV=OPEN"
 compose exec -T oraclefree sqlplus -s / as sysdba < "$SCRIPT_DIR/../db/init/099_db_validation.sql"
-log_event "database-validation-complete | prescribed schema, ONNX and nearest-chunk validation passed"
+log_event "database-validation-complete | ONNX model validation passed"
 
 STAGE=ords-start
 echo "Installation progress [█████░░░░░] 5/11 · 45% · Starting ORDS/APEX"
@@ -289,7 +288,17 @@ python3 "$SCRIPT_DIR/../apex/apex_generate_application.py" --log "$LOG_FILE"
 STAGE=apex-app-import
 echo "Installation progress [██████████] 10/11 · 91% · Importing and verifying APEX app"
 sh "$SCRIPT_DIR/../apex/apex_import_application.sh" --log "$LOG_FILE"
-log_event "apex-app-imported | app-id=100 | workspace=GENDEV | parsing-schema=GENDEV"
+log_event "apex-app-imported | app-id=101 | workspace=GENDEV | parsing-schema=GENDEV"
+
+STAGE=vector-index
+# DOC_CHUNKS is created by the app's supporting-object phase, so index it only afterward.
+INDEX_CHECK=$(compose exec -T oraclefree sqlplus -s / as sysdba < "$SCRIPT_DIR/../db/apex_vector_index.sql")
+printf '%s\n' "$INDEX_CHECK"
+printf '%s\n' "$INDEX_CHECK" | grep -Eq '^[[:space:]]*DOC_CHUNKS_HNSW_VERIFIED[[:space:]]*$' || {
+  echo "App 101 HNSW index did not pass verification." >&2
+  exit 1
+}
+log_event "vector-index-verified | GENDEV.DOC_CHUNKS.CHUNK_EMBEDDING | HNSW | COSINE | accuracy=95"
 
 STAGE=official-export
 bash "$SCRIPT_DIR/../apex/apex_export_application.sh"
@@ -307,7 +316,7 @@ wait_db_healthy oraclefree
 APP_URL="http://127.0.0.1:${HOST_PORT:-8181}/ords/r/gendev/apex-gendev-ecosystem/home"
 APP_HTTP_CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$APP_URL")
 case "$APP_HTTP_CODE" in 200|302) ;; *) echo "APEX application endpoint returned HTTP $APP_HTTP_CODE." >&2; exit 1 ;; esac
-log_event "install-complete | oraclefree, ORDS/APEX, VS Code, SQL Developer, Granite endpoint/service/app assignment, vector pool, HNSW, GENDEV schema/workspace, app 100, native search and official export verified | app_http=$APP_HTTP_CODE | visual browser check omitted"
+log_event "install-complete | oraclefree, ORDS/APEX, VS Code, SQL Developer, Granite endpoint/service/app assignment, vector pool, HNSW, GENDEV schema/workspace, app 101, native search and official export verified | app_http=$APP_HTTP_CODE | visual browser check omitted"
 STAGE=complete
 trap - EXIT
 echo "Installation progress [██████████] 11/11 · 100% · Complete"

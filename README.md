@@ -16,7 +16,7 @@ Ask your favorite agent like Codex to do the whole setup for you:
 
 > <span style="color: #0067B9; font-size: 130%;"><strong>Please install APEX Gen Dev</strong></span>
 
-The guided setup detects the platform and existing runtime automatically, prepares repository configuration, downloads required packages, and starts Oracle Database, ORDS/APEX, VS Code, and the local `llama.cpp`/IBM Granite model. It verifies the model endpoint and any existing local APEX AI service. A fresh workspace service is imported together with the application through SQLcl; both are verified afterward. Setup never opens a browser; it reports success only after App 100's AI service assignment is verified through a supported command or public API. The run is recorded in a redacted file under `workdir/logs/`; setup does not ask which AI provider to use.
+The guided setup detects the platform and existing runtime automatically, prepares repository configuration, downloads required packages, and starts Oracle Database, ORDS/APEX, VS Code, and the local `llama.cpp`/IBM Granite model. It verifies the model endpoint and any existing local APEX AI service. A fresh workspace service is imported together with the application through SQLcl; both are verified afterward. Setup never opens a browser; it reports success only after App 101's AI service assignment is verified through a supported command or public API. The run is recorded in a redacted file under `workdir/logs/`; setup does not ask which AI provider to use.
 
 The scripts live under [`skills/apex-gen-dev-ecosystem/`](skills/apex-gen-dev-ecosystem/):
 
@@ -69,19 +69,19 @@ The image is pinned to `ghcr.io/coder/code-server:4.137.0-39`, checked against t
 
 ## 🗄️ Phase 1 database demo
 
-The core database phase also includes a small sample schema for the Gen Dev data and AI grounding stream:
+The canonical application stores uploaded documents in `DOCUMENTATION_TAB`,
+chunks and embeddings in `DOC_CHUNKS`, and searches the `KNOWLEDGE_SEARCH` view.
+Their definitions are in the local app's supporting-object installation script.
+The separately installed `GENDEV.ALL_MINILM_L12_V2` ONNX model provides local
+embeddings without an external API key. Existing documents and chunks must be
+preserved on application updates.
 
-`Database tables → in-database ONNX embeddings → vector search → optional ORDS retrieval API`
-
-The schema and sample data are mounted from [`db/init/`](skills/apex-gen-dev-ecosystem/db/init/) and run automatically only when the named database volume is initialized for the first time. They include departments, customers, products, orders, knowledge sources, documents, chunks, a 384-dimensional vector column, an HNSW vector index, and validation views. The sample chunks are embedded inside Oracle using the public Oracle-augmented `all-MiniLM-L12-v2` ONNX model, so no API key is required.
-
-The model is downloaded to the ignored [`workdir/downloads/onnx/`](workdir/downloads/onnx/) directory with [`db_download_onnx_model.sh`](skills/apex-gen-dev-ecosystem/db/db_download_onnx_model.sh) before the first database start. The model artifact is never committed.
-
-The optional authenticated ORDS retrieval endpoint is kept separately in [`db/ords/010_db_ords_rag_api.sql`](skills/apex-gen-dev-ecosystem/db/ords/010_db_ords_rag_api.sql) and must be applied after ORDS is healthy. It accepts a text query, creates the query embedding inside Oracle, and returns retrieved context. It does not call an external AI provider or require an API key.
+The installer is intentionally blocked until its initialization and acceptance
+gates are migrated and verified against the canonical app.
 
 ## 🤖 Phase 2: APEX GenDev application
 
-After the complete database, ORDS/APEX, VS Code, and llama.cpp model endpoint are healthy, the installer ensures that the APEX workspace `GENDEV` exists and is mapped to the application parsing schema `GENDEV`, then creates the APEX workspace user `GENDEV` if needed. It creates or imports the local APEXlang application from `workdir/projects/apex-gendev-ecosystem/` through the `GENDEV` database account into workspace `GENDEV`. Setup never opens a browser and reports completion only after a supported command or public API assigns `Local Granite Playground` in the application's AI attributes and verifies the setting. The APEX workspace login and database username are both `GENDEV`. The Git-ignored directory is the only app source location. Setup does not ask which provider to configure.
+After the complete database, ORDS/APEX, VS Code, and llama.cpp model endpoint are healthy, the installer ensures that the APEX workspace `GENDEV` exists and is mapped to the application parsing schema `GENDEV`, then creates the APEX workspace user `GENDEV` if needed. The planned app phase imports the local APEXlang application from `workdir/projects/apex-gendev-ecosystem/` through the `GENDEV` database account into workspace `GENDEV`. Setup never opens a browser and reports completion only after a supported command or public API assigns `Local Granite Playground` in the application's AI attributes and verifies the setting. The APEX workspace login and database username are both `GENDEV`. The Git-ignored directory is the only app source location. Setup does not ask which provider to configure.
 
 Validate the source from the repository root; the helper uses bundled SQLcl inside VS Code:
 
@@ -101,7 +101,7 @@ For an app-only reimport of validated existing source, use the prescribed import
 sh skills/apex-gen-dev-ecosystem/apex/apex_import_application.sh
 ```
 
-Missing canonical source is generated from an official SQLcl starter and the maintained specification. Setup requires neither a previous export nor an app ZIP. A completed run requires `dev` to return eight rendered results through the authenticated native Search region, followed by a checked official SQL/APEXlang export. Browser appearance is not visually tested.
+The canonical source is Git-ignored. A future fresh build must reconstruct it from the [application specification](skills/apex-gen-dev-ecosystem/apex/apex_application_spec.md), tracked supporting-object SQL and image assets. The generator can author and compile a candidate; installation remains blocked until all acceptance gates are migrated and pass. Preserve an existing source tree and its data. Browser appearance requires a separate visual check.
 
 The local IBM Granite 4.1 3B model is part of the standard environment setup. It is in the generally approvable IBM Granite 4.1 family in Oracle's internal AI model policy. The official `llama.cpp` server image runs from GHCR and downloads IBM's official GGUF model from Hugging Face directly into a Compose-managed volume. To start or recover that service independently:
 
@@ -110,13 +110,13 @@ sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh up -d llama
 sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh logs --follow llama
 ```
 
-The runtime and model remain inside Compose: model files are stored in the named `granite_model_cache` volume, no host directory is mounted into the AI container, and no AI port is published on the host. The private AI network is shared only with the database; VS Code cannot reach it. The workspace-level **Generic (OpenAI API Compatible)** service in APEX uses Endpoint URL `http://llama:8080/v1`, Provider API `Responses`, and the model ID returned by `GET /v1/models`. The playground service is named `Local Granite Playground` with Static ID `LOCAL_GRANITE` and no API credential. APEX 26.2 supports the OpenAI-compatible Responses API, which `llama.cpp` serves. Setup verifies the service in APEX's public workspace-service catalog; it does not claim an APEX Test Connection unless one was actually performed. Never open a browser during setup or edit APEX internal metadata. App 100's service assignment must be verified through a supported SQLcl/APEXlang or public API path before reporting completion. The Granite 4.1 family is listed as generally approvable in the internal AI model policy; follow the full policy and applicable approval requirements. For more substantial AI work, configure an approved workspace-level provider and select it for the app. Enter provider secrets only in APEX's credential fields. The database ONNX/vector-search features do not depend on an external provider. See [Oracle's APEX 26.2 configuration guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html), the [official llama.cpp container documentation](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md), and [IBM's Granite 4.1 GGUF model](https://huggingface.co/ibm-granite/granite-4.1-3b-GGUF).
+The runtime and model remain inside Compose: model files are stored in the named `granite_model_cache` volume, no host directory is mounted into the AI container, and no AI port is published on the host. The private AI network is shared only with the database; VS Code cannot reach it. The workspace-level **Generic (OpenAI API Compatible)** service in APEX uses Endpoint URL `http://llama:8080/v1`, Provider API `Responses`, and the model ID returned by `GET /v1/models`. The playground service is named `Local Granite Playground` with Static ID `LOCAL_GRANITE` and no API credential. APEX 26.2 supports the OpenAI-compatible Responses API, which `llama.cpp` serves. Setup verifies the service in APEX's public workspace-service catalog; it does not claim an APEX Test Connection unless one was actually performed. Never open a browser during setup or edit APEX internal metadata. App 101's service assignment must be verified through a supported SQLcl/APEXlang or public API path before reporting completion. The Granite 4.1 family is listed as generally approvable in the internal AI model policy; follow the full policy and applicable approval requirements. For more substantial AI work, configure an approved workspace-level provider and select it for the app. Enter provider secrets only in APEX's credential fields. The database ONNX/vector-search features do not depend on an external provider. See [Oracle's APEX 26.2 configuration guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html), the [official llama.cpp container documentation](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md), and [IBM's Granite 4.1 GGUF model](https://huggingface.co/ibm-granite/granite-4.1-3b-GGUF).
 
 The local `.apx` files in `workdir/projects/apex-gendev-ecosystem/` are the only maintained app source. After a successful live import, [`apex_export_application.sh`](skills/apex-gen-dev-ecosystem/apex/apex_export_application.sh) stores timestamped SQL exports under `workdir/projects/sql_export/` and refreshes the single APEXlang source in place.
 
 ## 🛠️ Advanced: create additional applications
 
-This repository contains the complete first Playground application and does not require another repository to install or run it. When you want to create additional APEX applications or extend the database beyond the included demo, you can optionally use the public Oracle APEX/APEXlang and Database skills available in your Codex environment.
+The canonical application is local and Git-ignored; its tracked specification describes how to reconstruct it on a fresh installation. When you want to create additional APEX applications or extend the database beyond the included demo, you can optionally use the public Oracle APEX/APEXlang and Database skills available in your Codex environment.
 
 Keep the following boundary:
 
@@ -129,7 +129,7 @@ Keep the following boundary:
 ## 📚 Documentation
 
 - [🧑‍💻 How to Work with the Playground](docs/howto_work_with_playground.md) – service sign-ins, database connections, SQL, and APEXlang starter commands
-- [🗄️ Demo database scripts](skills/apex-gen-dev-ecosystem/db/) – schema, sample data, vector search, and optional ORDS retrieval
+- [🗄️ Demo database scripts](skills/apex-gen-dev-ecosystem/db/) – database initialization and ONNX setup (migration to app 101 is pending)
 - [📱 APEX GenDev app setup](skills/apex-gen-dev-ecosystem/apex/) – APEXlang validation/import scripts and application guidance; the local app source is kept only in `workdir/projects/apex-gendev-ecosystem/`
 
 This README covers installation and reset, the how-to covers daily use, and the

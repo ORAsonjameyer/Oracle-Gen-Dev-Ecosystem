@@ -43,26 +43,21 @@ sql GENDEV/ChangeMe_VSCode_12345@//oraclefree:1521/FREEPDB1
 Try these queries:
 
 ```sql
-SELECT department_code, department_name
-FROM gd_departments
-ORDER BY department_code;
+SELECT id, document_title, filename
+FROM documentation_tab
+ORDER BY id;
 
-SELECT order_number, order_date, order_status, customer_name, item_count
-FROM gd_order_summary_v
-ORDER BY order_date;
-
-SELECT document_title, section_title, chunk_no,
-       SUBSTR(chunk_text, 1, 200) AS preview
-FROM gd_knowledge_search_v
-ORDER BY document_title, chunk_no
+SELECT chunk_id, document_title, SUBSTR(chunk_data, 1, 200) AS preview
+FROM knowledge_search
+ORDER BY document_title, chunk_id
 FETCH FIRST 10 ROWS ONLY;
 ```
 
 For SQL Developer running directly on the host, use user `GENDEV`, host `127.0.0.1`, port `21521`, service `FREEPDB1`, and password `ChangeMe_VSCode_12345`.
 
-## Use Knowledge Search
+## Use Vector Search
 
-Open **Knowledge Search** in the APEX app, enter a phrase, and press Enter. Each result shows its title, text, and vector distance. Smaller distances indicate closer vector matches. The current cutoff is `1`; a stricter value such as `0.8` can filter weaker matches when the APEXlang compiler accepts decimal values.
+Open **Vector Search** in the APEX app, enter a phrase, and press Enter. The search uses the `Vector-Search` configuration and returns up to 10 results from `KNOWLEDGE_SEARCH`.
 
 ## Create and validate an APEXlang project
 
@@ -106,16 +101,16 @@ for production deployment.
 sql GENDEV/ChangeMe_VSCode_12345@//oraclefree:1521/FREEPDB1
 SQL> cd /home/coder/project/apex-gendev-ecosystem
 SQL> apex validate -input . -workspace GENDEV
-SQL> apex import -files pages/p00003-database-rag.apx shared-components/lists/navigation-menu.apx shared-components/breadcrumbs/breadcrumb.apx
+SQL> apex import -files pages/p00006-vector-search.apx shared-components/lists/navigation-menu.apx shared-components/breadcrumbs/breadcrumb.apx
 ```
 
-In this example, the Page 3 file is imported together with the navigation and
+In this example, the Page 6 file is imported together with the navigation and
 breadcrumb components it uses. In the APEX GenDev Playground repository, use
 the gated project wrapper for the same file-level import:
 
 ```bash
 sh skills/apex-gen-dev-ecosystem/apex/apex_import_application.sh --files \
-  pages/p00003-database-rag.apx \
+  pages/p00006-vector-search.apx \
   shared-components/lists/navigation-menu.apx \
   shared-components/breadcrumbs/breadcrumb.apx
 ```
@@ -124,7 +119,7 @@ Export an existing app to a new output folder:
 
 ```text
 sql GENDEV/ChangeMe_VSCode_12345@//oraclefree:1521/FREEPDB1
-SQL> apex export -applicationid 100 -exptype APEXLANG -dir /home/coder/project/exported-app
+SQL> apex export -applicationid 101 -exptype APEXLANG -dir /home/coder/project/exported-app
 ```
 
 The `sql` command connects to the database directly. Enter `apex generate`, `apex validate`, `apex import`, and `apex export` at the resulting `SQL>` prompt. `sqlplus` is not installed in this environment.
@@ -138,7 +133,7 @@ sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh up -d llama
 sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh logs --follow llama
 ```
 
-The service is for lightweight local experiments. The database's ONNX embeddings and Knowledge Search work without an external AI API key. To configure another provider, use APEX **Workspace Utilities → Generative AI Services** and enter credentials only in APEX.
+The service is for lightweight local experiments. The database's ONNX embeddings and Vector Search work without an external AI API key. To configure another provider, use APEX **Workspace Utilities → Generative AI Services** and enter credentials only in APEX.
 
 ## Tips
 

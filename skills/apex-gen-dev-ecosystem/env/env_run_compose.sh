@@ -32,7 +32,7 @@ export APEX_HOST_DIR
 
 if command -v podman-compose >/dev/null 2>&1; then
   exec podman-compose --env-file "$ENV_FILE" -f "$compose_path" "$@"
-elif command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+elif command -v docker >/dev/null 2>&1 && docker compose version </dev/null >/dev/null 2>&1; then
   exec docker compose --env-file "$ENV_FILE" -f "$compose_path" "$@"
 fi
 
