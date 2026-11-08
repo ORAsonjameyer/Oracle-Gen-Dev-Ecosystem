@@ -119,7 +119,7 @@ Export an existing app to a new output folder:
 
 ```text
 sql GENDEV/ChangeMe_VSCode_12345@//oraclefree:1521/FREEPDB1
-SQL> apex export -applicationid 101 -exptype APEXLANG -dir /home/coder/project/exported-app
+SQL> apex export -applicationid 100 -exptype APEXLANG -dir /home/coder/project/exported-app
 ```
 
 The `sql` command connects to the database directly. Enter `apex generate`, `apex validate`, `apex import`, and `apex export` at the resulting `SQL>` prompt. `sqlplus` is not installed in this environment.
@@ -142,3 +142,16 @@ The service is for lightweight local experiments. The database's ONNX embeddings
 - To run a workspace SQL script from SQLcl, use its full path, for example `@/home/coder/project/my_script.sql`.
 - To connect directly from this container as `GENDEV`, run `sql GENDEV/ChangeMe_VSCode_12345@//host.containers.internal:21521/FREEPDB1`. This playground publishes database port `21521`; replace it if the other Compose project uses a different host port.
 - For a direct SYSDBA connection, run `sql sys/ChangeMe_VSCode_12345@//host.containers.internal:21521/FREEPDB1 as sysdba`. This command puts the password in shell history.
+
+## ORDS RAG page prerequisites
+
+Page 8 uses the separately deployed authenticated `gendev.rag` endpoint and the
+workspace OAuth2 client credentials named `ORDS_RAG`. It calls the internal
+Compose URL `http://ords:8080/ords/gendev/v1/knowledge/search/` and the matching
+`/ords/gendev/oauth/token` endpoint. Configure an authorized ORDS OAuth client
+and a matching APEX Web Credential without putting secrets in source control.
+The database must be allowed to reach ORDS, and the application AI service
+must be assigned. The restored endpoint currently queries the old
+`GD_KNOWLEDGE_SEARCH_V` schema: the fresh-install sample-data migration and
+endpoint authorization remain to be completed and tested before this page can
+be used end to end. Do not remove endpoint authentication.

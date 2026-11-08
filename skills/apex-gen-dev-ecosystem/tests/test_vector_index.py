@@ -1,4 +1,4 @@
-"""Regression checks for the app 101 index's installer ordering and target."""
+"""Regression checks for the app 100 index's installer ordering and target."""
 from pathlib import Path
 import unittest
 

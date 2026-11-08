@@ -1,4 +1,4 @@
-"""Read-only comparison of app 101's schema to its tracked supporting objects."""
+"""Read-only comparison of app 100's schema to its tracked supporting objects."""
 import re
 from pathlib import Path
 import sys

@@ -16,7 +16,7 @@ Ask your favorite agent like Codex to do the whole setup for you:
 
 > <span style="color: #0067B9; font-size: 130%;"><strong>Please install APEX Gen Dev</strong></span>
 
-The guided setup detects the platform and existing runtime automatically, prepares repository configuration, downloads required packages, and starts Oracle Database, ORDS/APEX, VS Code, and the local `llama.cpp`/IBM Granite model. It verifies the model endpoint and any existing local APEX AI service. A fresh workspace service is imported together with the application through SQLcl; both are verified afterward. Setup never opens a browser; it reports success only after App 101's AI service assignment is verified through a supported command or public API. The run is recorded in a redacted file under `workdir/logs/`; setup does not ask which AI provider to use.
+The guided setup detects the platform and existing runtime automatically, prepares repository configuration, downloads required packages, and starts Oracle Database, ORDS/APEX, VS Code, and the local `llama.cpp`/IBM Granite model. It verifies the model endpoint and any existing local APEX AI service. A fresh workspace service is imported together with the application through SQLcl; both are verified afterward. Setup never opens a browser; it reports success only after App 100's AI service assignment is verified through a supported command or public API. The run is recorded in a redacted file under `workdir/logs/`; setup does not ask which AI provider to use.
 
 The scripts live under [`skills/apex-gen-dev-ecosystem/`](skills/apex-gen-dev-ecosystem/):
 
@@ -76,8 +76,7 @@ The separately installed `GENDEV.ALL_MINILM_L12_V2` ONNX model provides local
 embeddings without an external API key. Existing documents and chunks must be
 preserved on application updates.
 
-The installer is intentionally blocked until its initialization and acceptance
-gates are migrated and verified against the canonical app.
+The installer can start the runtime. App acceptance remains incomplete; setup must report the exact failed check and must not claim completion until the app is verified.
 
 ## 🤖 Phase 2: APEX GenDev application
 
@@ -101,7 +100,7 @@ For an app-only reimport of validated existing source, use the prescribed import
 sh skills/apex-gen-dev-ecosystem/apex/apex_import_application.sh
 ```
 
-The canonical source is Git-ignored. A future fresh build must reconstruct it from the [application specification](skills/apex-gen-dev-ecosystem/apex/apex_application_spec.md), tracked supporting-object SQL and image assets. The generator can author and compile a candidate; installation remains blocked until all acceptance gates are migrated and pass. Preserve an existing source tree and its data. Browser appearance requires a separate visual check.
+The canonical source is Git-ignored. A future fresh build must reconstruct it from the [application specification](skills/apex-gen-dev-ecosystem/apex/apex_application_spec.md), tracked supporting-object SQL and image assets. The generator can author and compile a candidate. Setup may stop at a concrete source or acceptance check while migration remains incomplete. Preserve an existing source tree and its data. Browser appearance requires a separate visual check.
 
 The local IBM Granite 4.1 3B model is part of the standard environment setup. It is in the generally approvable IBM Granite 4.1 family in Oracle's internal AI model policy. The official `llama.cpp` server image runs from GHCR and downloads IBM's official GGUF model from Hugging Face directly into a Compose-managed volume. To start or recover that service independently:
 
@@ -110,7 +109,7 @@ sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh up -d llama
 sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh logs --follow llama
 ```
 
-The runtime and model remain inside Compose: model files are stored in the named `granite_model_cache` volume, no host directory is mounted into the AI container, and no AI port is published on the host. The private AI network is shared only with the database; VS Code cannot reach it. The workspace-level **Generic (OpenAI API Compatible)** service in APEX uses Endpoint URL `http://llama:8080/v1`, Provider API `Responses`, and the model ID returned by `GET /v1/models`. The playground service is named `Local Granite Playground` with Static ID `LOCAL_GRANITE` and no API credential. APEX 26.2 supports the OpenAI-compatible Responses API, which `llama.cpp` serves. Setup verifies the service in APEX's public workspace-service catalog; it does not claim an APEX Test Connection unless one was actually performed. Never open a browser during setup or edit APEX internal metadata. App 101's service assignment must be verified through a supported SQLcl/APEXlang or public API path before reporting completion. The Granite 4.1 family is listed as generally approvable in the internal AI model policy; follow the full policy and applicable approval requirements. For more substantial AI work, configure an approved workspace-level provider and select it for the app. Enter provider secrets only in APEX's credential fields. The database ONNX/vector-search features do not depend on an external provider. See [Oracle's APEX 26.2 configuration guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html), the [official llama.cpp container documentation](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md), and [IBM's Granite 4.1 GGUF model](https://huggingface.co/ibm-granite/granite-4.1-3b-GGUF).
+The runtime and model remain inside Compose: model files are stored in the named `granite_model_cache` volume, no host directory is mounted into the AI container, and no AI port is published on the host. The private AI network is shared only with the database; VS Code cannot reach it. The workspace-level **Generic (OpenAI API Compatible)** service in APEX uses Endpoint URL `http://llama:8080/v1`, Provider API `Responses`, and the model ID returned by `GET /v1/models`. The playground service is named `Local Granite Playground` with Static ID `LOCAL_GRANITE` and no API credential. APEX 26.2 supports the OpenAI-compatible Responses API, which `llama.cpp` serves. Setup verifies the service in APEX's public workspace-service catalog; it does not claim an APEX Test Connection unless one was actually performed. Never open a browser during setup or edit APEX internal metadata. App 100's service assignment must be verified through a supported SQLcl/APEXlang or public API path before reporting completion. The Granite 4.1 family is listed as generally approvable in the internal AI model policy; follow the full policy and applicable approval requirements. For more substantial AI work, configure an approved workspace-level provider and select it for the app. Enter provider secrets only in APEX's credential fields. The database ONNX/vector-search features do not depend on an external provider. See [Oracle's APEX 26.2 configuration guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html), the [official llama.cpp container documentation](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md), and [IBM's Granite 4.1 GGUF model](https://huggingface.co/ibm-granite/granite-4.1-3b-GGUF).
 
 The local `.apx` files in `workdir/projects/apex-gendev-ecosystem/` are the only maintained app source. After a successful live import, [`apex_export_application.sh`](skills/apex-gen-dev-ecosystem/apex/apex_export_application.sh) stores timestamped SQL exports under `workdir/projects/sql_export/` and refreshes the single APEXlang source in place.
 
@@ -129,7 +128,7 @@ Keep the following boundary:
 ## 📚 Documentation
 
 - [🧑‍💻 How to Work with the Playground](docs/howto_work_with_playground.md) – service sign-ins, database connections, SQL, and APEXlang starter commands
-- [🗄️ Demo database scripts](skills/apex-gen-dev-ecosystem/db/) – database initialization and ONNX setup (migration to app 101 is pending)
+- [🗄️ Demo database scripts](skills/apex-gen-dev-ecosystem/db/) – database initialization and ONNX setup (migration to app 100 is pending)
 - [📱 APEX GenDev app setup](skills/apex-gen-dev-ecosystem/apex/) – APEXlang validation/import scripts and application guidance; the local app source is kept only in `workdir/projects/apex-gendev-ecosystem/`
 
 This README covers installation and reset, the how-to covers daily use, and the

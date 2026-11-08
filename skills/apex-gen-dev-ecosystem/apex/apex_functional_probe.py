@@ -1,4 +1,8 @@
-"""Rollback-only database probe for the canonical app's document pipeline."""
+"""Functional probes and isolated fixtures for the canonical application."""
+
+from contextlib import contextmanager
+import re
+import secrets
 
 
 def make_pdf():
@@ -71,7 +75,7 @@ def agent_sql():
     """Test retrieval with a unique committed fixture, removing only that fixture."""
     return """
 DECLARE
-  l_doc_id NUMBER; l_chunk_id NUMBER; l_token VARCHAR2(64);
+  l_doc_id NUMBER; l_chunk_id NUMBER; l_token VARCHAR2(64); l_retrieval_count PLS_INTEGER;
   l_response CLOB; l_created BOOLEAN := FALSE; l_inserted BOOLEAN := FALSE;
   l_session_cleanup_failed BOOLEAN := FALSE;
   PROCEDURE clean_fixture IS
@@ -99,8 +103,25 @@ BEGIN
         json('{"provider":"database","model":"GENDEV.ALL_MINILM_L12_V2"}')));
   COMMIT;
   l_inserted := TRUE;
-  apex_session.create_session(p_app_id=>101,p_page_id=>7,p_username=>'GENDEV');
+  apex_session.create_session(p_app_id=>100,p_page_id=>7,p_username=>'GENDEV');
   l_created := TRUE;
+  -- Verify the configured retrieval independently of the LLM response. The
+  -- same top-five boundary is used by the agent's retrieval tool.
+  SELECT COUNT(*) INTO l_retrieval_count
+    FROM (
+      SELECT primary_key_1, description
+        FROM TABLE(apex_search.search(
+          p_search_static_ids => apex_t_varchar2('vector-search'),
+          p_search_expression => 'APEX acceptance fixture verification code'))
+       ORDER BY distance
+       FETCH FIRST 5 ROWS ONLY
+    )
+   WHERE primary_key_1=TO_CHAR(l_chunk_id)
+     AND INSTR(UPPER(description), l_token)>0;
+  IF l_retrieval_count<>1 THEN
+    raise_application_error(-20112,'Independent search did not return the expected fixture in the top five');
+  END IF;
+  dbms_output.put_line('INDEPENDENT_RETRIEVAL_VERIFIED');
   l_response := apex_ai.generate(p_agent_static_id=>'rag-example',
     p_prompt=>'Use the retrieval tool to find the APEX acceptance fixture verification code. Return the exact code.');
   IF l_response IS NULL OR dbms_lob.instr(upper(l_response),l_token)=0 THEN
@@ -117,5 +138,64 @@ END;
 
 
 def verify_agent(runtime):
-    runtime.sql(agent_sql(), 'AGENT_RETRIEVAL_VERIFIED')
+    output = runtime.sql(agent_sql(), 'AGENT_RETRIEVAL_VERIFIED')
+    if not re.search(r'^INDEPENDENT_RETRIEVAL_VERIFIED\s*$', output, re.M):
+        raise RuntimeError('Independent retrieval did not report success')
+    runtime.event('INDEPENDENT_RETRIEVAL_VERIFIED | top-five fixture matched')
     runtime.event('AGENT_RETRIEVAL_VERIFIED | unique fixture removed')
+
+
+def fixture_sql(token, cleanup=False):
+    """Create or remove only the uniquely tagged search fixture."""
+    if not re.fullmatch(r'[0-9a-f]{24}', token):
+        raise ValueError('Invalid search fixture identifier')
+    identifier = -int(token, 16) - 1
+    title = 'APEX search fixture ' + token
+    if cleanup:
+        return f"""
+DECLARE n PLS_INTEGER;
+BEGIN
+  DELETE FROM doc_chunks WHERE chunk_id={identifier} AND doc_id={identifier}
+    AND EXISTS (SELECT 1 FROM documentation_tab WHERE id={identifier} AND document_title='{title}');
+  DELETE FROM documentation_tab WHERE id={identifier} AND document_title='{title}'
+    AND NOT EXISTS (SELECT 1 FROM doc_chunks WHERE doc_id={identifier});
+  SELECT COUNT(*) INTO n FROM documentation_tab WHERE id={identifier} AND document_title='{title}';
+  IF n<>0 THEN raise_application_error(-20121,'Search fixture cleanup incomplete'); END IF;
+  COMMIT;
+  dbms_output.put_line('SEARCH_FIXTURE_REMOVED');
+END;
+/
+"""
+    return f"""
+DECLARE
+  n PLS_INTEGER;
+  fixture_text VARCHAR2(255) := '{title}';
+BEGIN
+  SELECT (SELECT COUNT(*) FROM documentation_tab WHERE id={identifier} OR document_title='{title}') +
+         (SELECT COUNT(*) FROM doc_chunks WHERE chunk_id={identifier}) INTO n FROM dual;
+  IF n<>0 THEN raise_application_error(-20120,'Search fixture identifier collision'); END IF;
+  INSERT INTO documentation_tab(id,document_title,filename,mime_type)
+    VALUES ({identifier}, fixture_text, 'acceptance-fixture.txt','text/plain');
+  INSERT INTO doc_chunks(doc_id,chunk_id,chunk_data,chunk_embedding)
+    VALUES ({identifier},{identifier},fixture_text,
+      dbms_vector_chain.utl_to_embedding(fixture_text,
+        json('{{"provider":"database","model":"GENDEV.ALL_MINILM_L12_V2"}}')));
+  COMMIT;
+  dbms_output.put_line('SEARCH_FIXTURE_CREATED');
+EXCEPTION WHEN OTHERS THEN
+  ROLLBACK;
+  RAISE;
+END;
+/
+"""
+
+
+@contextmanager
+def search_fixture(runtime):
+    """Commit one isolated fixture for HTTP sessions and remove it on exit."""
+    token = secrets.token_hex(12)
+    runtime.sql(fixture_sql(token), 'SEARCH_FIXTURE_CREATED')
+    try:
+        yield 'APEX search fixture ' + token
+    finally:
+        runtime.sql(fixture_sql(token, cleanup=True), 'SEARCH_FIXTURE_REMOVED')

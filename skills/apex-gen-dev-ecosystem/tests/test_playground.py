@@ -78,10 +78,10 @@ class ApplicationTests(unittest.TestCase):
     def test_http_protocol_decodes_identifier_and_keeps_credentials_out_of_events(self):
         from apex_verify_application import native_search
         from urllib.parse import parse_qs
-        login = '<input name="p_flow_id" value="101"><input name="p_flow_step_id" value="9999"><input name="p_instance" value="41"><input id="P9999_USERNAME"><input id="pContext" value="login-context">'
+        login = '<input name="p_flow_id" value="100"><input name="p_flow_step_id" value="9999"><input name="p_instance" value="41"><input id="P9999_USERNAME"><input id="pContext" value="login-context">'
         home = '<input name="p_instance" value="42">'
         page = '<input id="P6_SEARCH"><input name="p_instance" value="42"><input id="pContext" value="search-context"><script>var options={"externalPageItem":"P6_SEARCH","ajaxIdentifier":"abc\\u002Fdef"};</script>'
-        row = '<div class="a-ResultsItem-title">Title</div><div class="a-ResultsItem-description">Text</div>Distance: 0.4'
+        row = '<div class="a-ResultsItem-title">APEX search fixture abc</div><div class="a-ResultsItem-description">Text</div>Distance: 0.4'
         replies = [login, json.dumps({'redirectURL':'r/gendev/app/home'}), home,
                    page, json.dumps({'configs':[{'results':[{'row':row}]}]}), '<button>Start chatting</button><div class=\"rag-chat-container\"></div>']
         calls = []
@@ -93,13 +93,13 @@ class ApplicationTests(unittest.TestCase):
         runtime = SimpleNamespace(event=events.append,sql=sql.append)
         with patch('apex_verify_application.read_env',return_value={
                 'HOST_PORT':'28181','APP_USER':'GENDEV','APP_USER_PASSWORD':'SECRET_TEST_VALUE'}):
-            native_search(runtime,Opener())
+            native_search(runtime,Opener(),search_term='APEX search fixture abc',expected_title='APEX search fixture abc')
         login_data = parse_qs(calls[1].data.decode())
         values = json.loads(login_data['p_json'][0])['pageItems']['itemsToSubmit']
         self.assertEqual(values[-1]['v'],'N')
         ajax_data = parse_qs(calls[4].data.decode())
         self.assertEqual(ajax_data['p_request'],['PLUGIN=abc/def'])
-        self.assertEqual(json.loads(ajax_data['x02'][0])['query'],'oracle')
+        self.assertEqual(json.loads(ajax_data['x02'][0])['query'],'APEX search fixture abc')
         self.assertNotIn('SECRET_TEST_VALUE',''.join(events))
         self.assertIn('p_session_id=>42',sql[0])
 
@@ -159,6 +159,7 @@ case "$1" in
    case "$query" in
     *ACTIVE_VECTOR_POOL*) echo ACTIVE_VECTOR_POOL=134217728 ;;
     *CDB_VECTOR_MEMORY_SIZE*) printf '%s\\n' CDB_VECTOR_MEMORY_SIZE=134217728 PDB_VECTOR_MEMORY_SIZE=134217728 GENDEV_SCHEMA=GENDEV:OPEN ;;
+    *DOC_CHUNKS_HNSW_VERIFIED*) echo DOC_CHUNKS_HNSW_VERIFIED ;;
    esac
  fi ;;
 esac
@@ -172,7 +173,7 @@ esac
         (skill/'vscode/vscode_download_sql_developer_vsix.sh').write_text(
             f'echo vsix-updated >> "{calls}"\necho fixture > "{downloads}/vscode/sql-developer-linux-{arch}-26.3.0.vsix"\n')
         binaries=root/'bin';binaries.mkdir()
-        for name,body in [('docker','echo healthy'),('podman','echo healthy'),('podman-compose','exit 0'),('curl','echo 302'),('sleep','echo Unexpected-test-wait >&2; exit 1')]:
+        for name,body in [('docker','echo healthy'),('podman',"case \"$*\" in *State.Health.Status*) echo healthy ;; *inspect*) echo fixture_oraclefree_1 ;; *) echo healthy ;; esac"),('podman-compose','exit 0'),('curl','echo 302'),('sleep','echo Unexpected-test-wait >&2; exit 1')]:
             p=binaries/name;p.write_text('#!/bin/sh\n'+body+'\n');p.chmod(0o755)
         result=subprocess.run(['sh',str(skill/'env/env_install_playground.sh')],text=True,capture_output=True,
                               env={**os.environ,'PATH':str(binaries)+os.pathsep+os.environ['PATH']},timeout=30)

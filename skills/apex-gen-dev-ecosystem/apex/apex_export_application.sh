@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd)"
-APP_ID=101
+APP_ID=100
 PROJECTS_DIR="$REPO_DIR/workdir/projects"
 SQL_EXPORT_ROOT="$PROJECTS_DIR/sql_export"
 APP_SOURCE_DIR="$REPO_DIR/workdir/projects/apex-gendev-ecosystem"

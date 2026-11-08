@@ -1,2 +1,0 @@
--- App 101 owns its supporting objects in the canonical APEXlang source.
--- No separate schema, seed data, vector index, or ORDS API is installed here.

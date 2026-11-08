@@ -1,7 +1,6 @@
 """Build the canonical app from a SQLcl starter and the maintained specification."""
 from pathlib import Path
 import argparse
-import json
 import re
 import shutil
 import sys
@@ -72,7 +71,7 @@ def component(kind, name, values, children=()):
     return '\n'.join([*lines, ')', ''])
 
 
-def build_source(root, spec=SPEC):
+def build_source(root):
     """Author application-specific components into an official SQLcl starter."""
     from apex_build_source import build_source as author
     root = Path(root)

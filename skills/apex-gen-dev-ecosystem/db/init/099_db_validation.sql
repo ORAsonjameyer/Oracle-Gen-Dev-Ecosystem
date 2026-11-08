@@ -1,4 +1,4 @@
--- Pre-import validation for app 101's separately installed embedding model.
+-- Pre-import validation for app 100's separately installed embedding model.
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 ALTER SESSION SET CONTAINER = FREEPDB1;
 SET SERVEROUTPUT ON

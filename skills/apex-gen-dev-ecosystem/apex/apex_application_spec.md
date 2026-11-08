@@ -12,9 +12,9 @@ substitute different component or source types when authoring the application.
 
 ## Application shell and shared components
 
-- Application ID **101**, name **APEX GenDev Ecosystem**, alias
+- Application ID **100**, name **APEX GenDev Ecosystem**, alias
   `APEX-GENDEV-ECOSYSTEM`, workspace and parsing schema `GENDEV`. The deployment
-  JSON sets `workspace.name` to `GENDEV`, `app.id` to `101`, and
+  JSON sets `workspace.name` to `GENDEV`, `app.id` to `100`, and
   `app.runtime.debugging` to `true`. Generate fresh session-protection secrets;
   do not copy a prior checksum salt or credentials.
 - Use Oracle APEX Accounts, Universal Theme 42 based on `ut-26.2`, Iris style,
@@ -26,8 +26,8 @@ substitute different component or source types when authoring the application.
   Use the standard navigation bar template and list. Menu entries in order:
   Home (page 1, `fa-home`, sequence 10); Knowledge Sources (page 2, `fa-table`,
   20, current on pages 2 and 3); Vector Search (page 6, `fa-search`, 30);
-  RAG Search (page 7, `fa-comments`, 40). The breadcrumb contains Home,
-  Knowledge Sources, Vector Search and RAG Search pointing to those pages.
+  RAG Search (page 7, `fa-comments`, 40); ORDS RAG (page 8, `fa-cloud`, 50). The breadcrumb contains Home,
+  Knowledge Sources, Vector Search, RAG Search and ORDS RAG pointing to those pages.
   Navigation bar shows `&APP_USER.` with `fa-user`, an authenticated-only
   separator, and authenticated-only Sign Out with `fa-sign-out` and
   `&LOGOUT_URL.`. Include static BOOLEAN LOV: Yes/TRUE (1), No/FALSE (2).
@@ -45,6 +45,8 @@ substitute different component or source types when authoring the application.
   available to App Builder, not default for new apps. Preserve an existing
   compatible service; do not replace credentials. If absent, use the supported
   joint workspace-service/app import and verify catalog and agent assignment.
+  The application itself must also select `LOCAL_GRANITE` as its AI service,
+  as in the previous App 100, and the assignment must be verified.
 
 ## Database and supporting objects
 
@@ -54,8 +56,12 @@ Install its contents as `GENDEV` into the application's Supporting Objects as
 an install script at sequence 10, and use the same DDL for a fresh schema. It
 creates only `DOCUMENTATION_TAB`, `DOC_CHUNKS`, their listed primary, unique and
 foreign-key constraints, index `I_FK_CHUNK_DOC`, package and body
-`DOCUMENTATION_CHUNKER`, and view `KNOWLEDGE_SEARCH`. Do not create legacy GD
-sample tables, views, rows or ORDS endpoint. The installer separately creates or verifies `GENDEV.DOC_CHUNKS_HNSW` on
+`DOCUMENTATION_CHUNKER`, and view `KNOWLEDGE_SEARCH`. Preserve the prior demo
+sample data as specified in **Demo data and repeatability** below. The seed and
+ORDS endpoint implementation still need to be reconciled with this schema;
+preserve existing legacy objects and do not claim a working fresh install until
+those dependencies are satisfied. The installer separately creates or verifies
+`GENDEV.DOC_CHUNKS_HNSW` on
 `DOC_CHUNKS.CHUNK_EMBEDDING` after the app supporting objects exist, using
 HNSW, cosine distance and target accuracy 95. The model produces 384-dimensional
 FLOAT32 embeddings; reject incompatible stored vectors and preserve any
@@ -68,6 +74,30 @@ vector/text privileges and `EXECUTE` on `DBMS_CRYPTO`. Do not rerun CREATE TABLE
 or run a full chunk rebuild as installation on a populated schema. Compare
 existing definitions and stop on incompatible objects; never drop or overwrite
 uploaded documents or chunks to install the app.
+
+## Demo data and repeatability
+
+A clean installation includes both the earlier business examples (departments,
+customers, products, orders and order items) and the knowledge examples. The
+knowledge examples cover APEX Gen Dev Playground, Grounded Application
+Development, ORDS Vector Gateway and Enterprise Knowledge Governance, with the
+previous eight searchable text chunks. Maintain the content and source context
+from the [previous sample seed](../db/reference/030_db_sample_data.sql) rather
+than silently replacing it with test fixtures. The [previous schema](../db/reference/010_db_schema.sql)
+and [search view](../db/reference/040_db_vector_search.sql) describe the old
+relationships; these historical files are reference only and are not run by
+the installer. The new app's `KNOWLEDGE_SEARCH` and ORDS retrieval must both reach
+those knowledge examples. Retain the ability to upload and search additional
+user documents.
+
+Seed data only after its required tables and the ONNX model exist, and before
+claiming that search and RAG are ready. Keep installation idempotent: identify
+repository-provided samples reliably, insert missing examples without silently
+rewriting existing rows, and do not delete or rebuild user-owned documents or
+chunks. An existing schema may contain data from the earlier app. Inspect it,
+preserve it, and stop with a clear conflict if a safe mapping cannot be proven.
+Do not use a volume reset as a migration or seed mechanism. The current seed
+scripts do not yet implement this contract.
 
 ## Page 0 and Page 1
 
@@ -189,6 +219,20 @@ order by distance
 fetch first 5 rows only
 ```
 
+## Page 8: ORDS RAG
+
+Page 8 calls the protected ORDS knowledge retrieval endpoint using the APEX
+Web Credential `ORDS_RAG` and its OAuth token endpoint, parses returned
+passages and distances, and uses the application AI service to produce a
+grounded answer. Display the answer and retrieved sources separately. The
+page requires an authorized OAuth client, a database network ACL for ORDS,
+and an available application AI service. Keep the endpoint authenticated and
+store client secrets in APEX Web Credentials, not in source or logs. Reconcile
+the restored endpoint, which currently uses the legacy retrieval view, with the
+new app's searchable knowledge and sample data. A submitted question must return
+an answer grounded in the retrieved passages and display their sources and
+distances. Provisioning and live verification remain unfinished.
+
 ## Page 9999: Login
 
 Use a public Login page, alias `LOGIN`, title `APEX GenDev Ecosystem - Log In`,
@@ -204,24 +248,59 @@ clear page cache, in that order.
 
 ## Installation and acceptance
 
-1. Confirm runtime, workspace/schema mapping, `GENDEV` privileges, ONNX model,
-   AI endpoint and workspace service. Inspect existing app 101 and objects.
-2. If canonical source is absent, author it from this specification and tracked
-   resources; if present, check it without overwriting user changes. Configure
-   local deployment and generate workspace-provider components. Run source
-   conformance and bundled SQLcl validation. Use the prescribed project scripts;
-   repair a script defect and rerun it instead of bypassing a failed gate.
-3. Import only after identity and supporting-object checks. On fresh install,
-   install the supporting objects once; on an existing schema preserve data.
-   Verify installed application identity, workspace, pages, navigation, native
-   component types, source/mappings, agent/tool/service, model, package, view,
-   constraints and index using public APEX and database metadata.
-4. Functionally test a representative PDF upload, hash, chunk generation,
-   submitted Vector Search, and RAG agent retrieval and response. Record what was
-   actually tested and avoid logging documents, credentials, cookies or session
-   IDs. Test the rendered pages visually separately when visual verification is
-   requested. Compilation or import alone does not establish conformance.
+The following are requirements for the rebuild, not a claim that they have
+already passed. Run source and target checks before import. Report an incomplete
+acceptance check and do not claim completion until it passes. Report unit, live
+functional, and visual checks separately.
 
-The installer and acceptance scripts currently contain old-app checks and are
-blocked pending migration. This specification does not assert that an automatic
-fresh install, import, functional check or visual check has already succeeded.
+### Fresh installation
+
+1. Use an isolated fresh project database and verify Database, ORDS/APEX, VS
+   Code/SQLcl, and the local Granite model are ready. Provision the `GENDEV`
+   workspace, user and schema mapping, vector privileges, `DBMS_CRYPTO`, ONNX
+   model and compatible `LOCAL_GRANITE` service. Verify the app-level AI
+   assignment and the agent service assignment through supported interfaces.
+2. With no existing app source, generate app 100 from this specification and
+   tracked resources. Validate the source using bundled SQLcl. Before importing,
+   verify that application ID 100 is available or belongs to this application;
+   stop if an unrelated application occupies it.
+3. Import through the `GENDEV` account and install supporting objects safely.
+   On the fresh, empty `DOC_CHUNKS` table create and verify the HNSW index with
+   cosine distance and accuracy 95. Then provision the documented sample data,
+   verify the populated index uses 384-dimensional FLOAT32 vectors, and enable
+   authenticated ORDS retrieval.
+4. Compare local source and installed public APEX/database metadata with the
+   entire specification, including navigation, pages, supporting objects,
+   components, AI model/services, and index. Do not label a partial comparison
+   as complete. Run the prescribed validation, import, verification and official
+   export workflow; verify the staged export before refreshing local source.
+5. Test the actual Page 3 PDF upload and confirm its stored file and hash. Run
+   chunking and check embeddings. Submit a Page 6 search and confirm rendered
+   results. Use a uniquely tagged temporary fixture independent of the sample
+   data, and clean up only that fixture. Verify retrieval independently, then
+   submit a question through the Page 7 assistant and verify a grounded response.
+   Test Page 8 through authenticated ORDS, including sources and distances.
+   Keep document contents, credentials, cookies and session IDs out of logs.
+
+### Reuse of an existing schema
+
+With existing documents, chunks, sample data and the HNSW index in place, record
+an appropriate redacted inventory and run the prescribed workflow again. Verify
+that data and compatible objects are unchanged, samples are not duplicated,
+and the index is reused. Reject incompatible objects or an unrelated app ID
+without dropping or overwriting them. Confirm that the isolated search fixture
+is removed after both successful and failed checks. Do not infer data integrity
+from row counts alone.
+
+### Visual acceptance
+
+After the functional workflow, inspect Home, Knowledge Sources, PDF upload,
+Vector Search, the Page 7 assistant, ORDS RAG and Login in a browser. Check
+layout, navigation, labels, error and empty states, and readable sources on a
+normal desktop viewport. Record visual findings separately from functional and
+unit-test results. Browser inspection is a separate acceptance step; automated
+setup does not open a browser.
+
+The installer and importer can run, but the current verifier cannot report
+completion while source/metadata and functional checks, fresh-install sample
+provisioning, and ORDS dependencies are incomplete.

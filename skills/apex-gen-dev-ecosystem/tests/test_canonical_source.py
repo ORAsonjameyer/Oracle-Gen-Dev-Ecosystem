@@ -139,3 +139,44 @@ class AcceptanceContractTests(unittest.TestCase):
                 else:text=text.replace('            template: @/search-results-container\n','            template: @/search-results-container\n'+addition)
                 p.write_text(text)
                 with self.assertRaises(ValueError):verify_source(root)
+
+
+class AdditionalSourceContractTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        login = self.root / 'pages/p09999-login.apx'
+        login.parent.mkdir(parents=True)
+        login.write_text('page 9999 (\n    name: Login Page\n    pageItem P9999_USERNAME (\n        type: textField\n    )\n    pageItem P9999_PASSWORD (\n        type: password\n    )\n    pageItem P9999_REMEMBER (\n        type: checkbox\n    )\n)\n')
+        theme = self.root / 'shared-components/themes/universal-theme/theme.apx'
+        theme.parent.mkdir(parents=True)
+        theme.write_text('theme universal-theme (\n    themeNumber: 42\n    baseTheme: ut-26.2\n    style {\n        currentThemeStyle: @/vita\n    }\n)\n')
+        from apex_generate_application import build_source
+        build_source(self.root)
+        verify_source(self.root)
+
+    def test_rejects_changed_model_configuration(self):
+        service = self.root / 'workspace-components/generative-ai-services/LOCAL-GRANITE.apx'
+        service.write_text(service.read_text().replace('providerApi: responses', 'providerApi: chat'))
+        with self.assertRaises(ValueError):
+            verify_source(self.root)
+
+    def test_rejects_changed_form_behavior(self):
+        page = self.root / 'pages/p00003-insert-knowledge-document.apx'
+        page.write_text(page.read_text().replace('databaseAction: delete', 'databaseAction: update'))
+        with self.assertRaises(ValueError):
+            verify_source(self.root)
+
+    def test_rejects_changed_static_asset(self):
+        image = self.root / 'shared-components/static-files/icons/app-icon-512.png'
+        image.write_bytes(b'changed image')
+        with self.assertRaisesRegex(ValueError, 'static image'):
+            verify_source(self.root)
+
+    def test_installed_checks_include_ords_rag_and_navigation(self):
+        from apex_verify_application import metadata_sql
+        sql = metadata_sql()
+        self.assertIn("page_alias='ORDS-RAG'", sql)
+        self.assertIn('apex_application_list_entries', sql)
+        self.assertIn("entry_text='ORDS RAG'", sql)

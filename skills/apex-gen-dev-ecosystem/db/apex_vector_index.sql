@@ -1,4 +1,4 @@
--- Create or verify app 101's HNSW index after its supporting tables exist.
+-- Create or verify app 100's HNSW index after its supporting tables exist.
 -- Run as SYS in this project's database. Do not drop or replace existing indexes.
 WHENEVER OSERROR EXIT FAILURE
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK

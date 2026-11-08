@@ -2,7 +2,6 @@
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import patch
 
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / 'apex'))

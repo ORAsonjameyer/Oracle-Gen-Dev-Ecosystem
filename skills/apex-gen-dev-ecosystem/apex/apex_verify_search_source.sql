@@ -12,7 +12,7 @@ BEGIN
       INTO l_count
       FROM apex_appl_search_configs c
       JOIN apex_applications a ON a.application_id = c.application_id
-     WHERE c.application_id = 101
+     WHERE c.application_id = 100
        AND a.workspace = 'GENDEV'
        AND a.owner = 'GENDEV'
        AND c.label = 'Vector-Search'
@@ -36,7 +36,7 @@ BEGIN
       INTO l_count
       FROM apex_appl_page_search_sources s
       JOIN apex_application_page_regions r ON r.region_id = s.region_id
-     WHERE s.application_id = 101
+     WHERE s.application_id = 100
        AND s.page_id = 6
        AND r.region_static_id = 'search-results'
        AND s.search_config_label = 'Vector-Search'
@@ -51,12 +51,12 @@ BEGIN
 
     SELECT COUNT(*) INTO l_count
       FROM apex_applications
-     WHERE application_id = 101
+     WHERE application_id = 100
        AND workspace = 'GENDEV'
        AND debugging = 'Allowed';
 
     IF l_count <> 1 THEN
-        raise_application_error(-20022, 'Application 101 must allow debugging.');
+        raise_application_error(-20022, 'Application 100 must allow debugging.');
     END IF;
 
     dbms_output.put_line('SEARCH_SOURCE_CONTRACT_VERIFIED');
