@@ -170,6 +170,37 @@ printf '%s\n' "$SOURCE_CHECK" | grep -Eq '^SEARCH_SOURCE_CONTRACT_VERIFIED$' || 
   exit 1
 }
 
+check_vector_index() {
+  if INDEX_CHECK=$(compose exec -T oraclefree sqlplus -s / as sysdba < "$SCRIPT_DIR/db/apex_vector_index.sql"); then
+    printf '%s\n' "$INDEX_CHECK"
+    if printf '%s\n' "$INDEX_CHECK" | grep -Eq '^[[:space:]]*DOC_CHUNKS_HNSW_VERIFIED[[:space:]]*$'; then
+      return 0
+    fi
+  else
+    printf '%s\n' "$INDEX_CHECK" >&2
+  fi
+  echo "App 100 HNSW index did not pass verification ($1)." >&2
+  return 1
+}
+
+check_vector_index "before sample data"
+
+# Seed only missing, known knowledge examples; never overwrite existing data.
+python3 "$SCRIPT_DIR/db/seed/db_seed_business.py"
+if [ -n "$LOG_FILE" ]; then
+  python3 "$SCRIPT_DIR/db/seed/db_seed_knowledge.py" --log "$LOG_FILE"
+else
+  python3 "$SCRIPT_DIR/db/seed/db_seed_knowledge.py"
+fi
+
+check_vector_index "after sample data"
+if [ -n "$LOG_FILE" ]; then
+  sh "$SCRIPT_DIR/env/env_log_event.sh" append "$LOG_FILE" \
+    "vector-index-verified | before and after sample data | GENDEV.DOC_CHUNKS.CHUNK_EMBEDDING | HNSW | COSINE | accuracy=95" >/dev/null
+fi
+
+python3 "$SCRIPT_DIR/db/ords/db_provision_ords_rag.py"
+
 apex_verify_application
 if [ "$FILE_MODE" -eq 1 ]; then
   echo "Selected APEXlang files imported into application 100 through database user GENDEV and verified in workspace GENDEV."

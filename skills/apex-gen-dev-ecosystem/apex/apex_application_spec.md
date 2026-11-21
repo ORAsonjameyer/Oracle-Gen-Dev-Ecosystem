@@ -37,7 +37,7 @@ substitute different component or source types when authoring the application.
   [`images/apex-app/apex-gendev-ecosystem-logo.png`](../../../images/apex-app/apex-gendev-ecosystem-logo.png).
   Register the five `icons/app-icon-*.png` files from
   [`images/apex-app/icons/`](../../../images/apex-app/icons/). The 512-pixel
-  icon appears on Home and Login. These are image assets, not an app export.
+  icon appears only beside the app title on Home. These are image assets, not an app export.
 - Use workspace vector provider `LOCAL_ONNX_EMBEDDINGS`, database ONNX model
   `GENDEV.ALL_MINILM_L12_V2`. The existing workspace service `LOCAL_GRANITE`
   is Generic OpenAI API Compatible, endpoint `http://llama:8080/v1`, Responses
@@ -57,10 +57,12 @@ an install script at sequence 10, and use the same DDL for a fresh schema. It
 creates only `DOCUMENTATION_TAB`, `DOC_CHUNKS`, their listed primary, unique and
 foreign-key constraints, index `I_FK_CHUNK_DOC`, package and body
 `DOCUMENTATION_CHUNKER`, and view `KNOWLEDGE_SEARCH`. Preserve the prior demo
-sample data as specified in **Demo data and repeatability** below. The seed and
-ORDS endpoint implementation still need to be reconciled with this schema;
-preserve existing legacy objects and do not claim a working fresh install until
-those dependencies are satisfied. The installer separately creates or verifies
+sample data as specified in **Demo data and repeatability** below. The knowledge
+seed and authenticated ORDS endpoint use this schema. The installer separately
+creates the five prior business-example tables when absent and seeds them only
+when empty; existing data are preserved and incompatible or incomplete examples
+stop installation. Do not claim a complete fresh installation until all
+acceptance checks pass. The installer creates or verifies
 `GENDEV.DOC_CHUNKS_HNSW` on
 `DOC_CHUNKS.CHUNK_EMBEDDING` after the app supporting objects exist, using
 HNSW, cosine distance and target accuracy 95. The model produces 384-dimensional
@@ -96,30 +98,54 @@ repository-provided samples reliably, insert missing examples without silently
 rewriting existing rows, and do not delete or rebuild user-owned documents or
 chunks. An existing schema may contain data from the earlier app. Inspect it,
 preserve it, and stop with a clear conflict if a safe mapping cannot be proven.
-Do not use a volume reset as a migration or seed mechanism. The current seed
-scripts do not yet implement this contract.
+Do not use a volume reset as a migration or seed mechanism.
+[`db_seed_business.py`](../db/seed/db_seed_business.py) and
+[`db_seed_knowledge.py`](../db/seed/db_seed_knowledge.py) provision the demo data.
+Their behavior on a fully fresh installation remains a separate acceptance check.
 
 ## Page 0 and Page 1
+
+Give every visible page a brief English introduction as its first content,
+after any page title and before inputs, buttons, forms or results.
+Use plain language, identify the first action and offer an example when useful.
+Home guides users to sample data and Vector Search; Knowledge Sources explains
+upload and indexing; the PDF dialog explains Create and Apply Changes; Vector
+Search gives a sample search; RAG Search gives a sample question; ORDS RAG
+explains retrieval, answer generation and source checking. Login points to the
+playground setup guide without printing credentials. Keep Global Page 0 empty.
+Use Standard introduction cards with a visible heading and no decorative logo
+or icon. On the main pages, center content at a maximum width of 64 rem. Keep
+the PDF drawer and sign-in form compact; hide the sign-in template's logo.
+Give page titles a larger, bold type style and use a smaller bold style for
+section and dialog headings. Scale both within bounded sizes for narrow and
+wide screens, and preserve the native heading elements.
 
 Page 0 is an empty Global Page. Page 1 is Home, alias `HOME`, title `APEX GenDev
 Ecosystem`, Standard page template. In breadcrumb bar sequence 10 place static
 hero `APEX GenDev Ecosystem` with image `#APP_FILES#icons/app-icon-512.png`.
-In body sequence 20 place hero `About this app`, icon `fa-info-circle-o`, with
-three paragraphs explaining: upload PDFs, split into chunks, generate embeddings
-and search by meaning; use Knowledge Sources, Vector Search, then RAG Search;
-and that this is an APEX Generative AI Development playground. Body sequence 30
-is static image region `GenDev illustrated`, image template and options
+In body sequence 20 place `About this app` using the Standard region template
+without an icon. Explain that users can start with sample documents, add PDFs,
+find passages by meaning, and ask questions and inspect retrieved sources.
+Body sequence 25 is static image region `GenDev illustrated`, image template and options
 `#DEFAULT#`, `t-ImageRegion--auto`, `t-ImageRegion--cover`,
 `t-ImageRegion--square`, `t-ImageRegion--noFilter`; image URL
-`#APP_FILES#images/gendevrealms-modern.png`.
+`#APP_FILES#images/gendevrealms-modern.png`. Center the illustration at two thirds
+of the available width, capped at 52 rem. Use full width on narrow screens
+and leave space above and below the image.
+Below the illustration, body sequence 30 is the Standard static region
+`APEX GenDev AI Demos`. Explain the app's local `LOCAL_GRANITE` service and
+link to Knowledge Sources, Vector Search with a sample query, the knowledge
+base agent on page 7 and ORDS RAG with sources and distances on page 8.
+Center the description and demo panels at the same maximum width of 64 rem.
+Keep their text at a readable line length and put the model note below the links.
 
 ## Page 2: Knowledge Sources
 
 Page 2 alias `KNOWLEDGE-SOURCES`, Standard template. Add a native Breadcrumb
 region in `breadcrumbBar`, sequence 10, referencing the shared breadcrumb,
 Title Bar template with `#DEFAULT#` and `t-BreadcrumbRegion--useBreadcrumbTitle`
-and Breadcrumb component template. Body sequence 10 is an informational Hero
-`About this page`, `fa-info-circle-o`, explaining PDF upload and that
+and Breadcrumb component template. Body sequence 10 is a Standard region
+`About this page`, explaining PDF upload and that
 Chunk and vectorise processes all documents and can take time. Body sequence 20
 is Classic Report `Knowledge Sources`, local Table/View source
 `DOCUMENTATION_TAB`, Standard region and report templates, no-padding region;
@@ -129,7 +155,8 @@ pagination. Empty message `No data found.` Display `DOCUMENT_TITLE`,
 `P3_ID=#ID#` and reset pagination; ID is not sortable.
 
 Create button `CREATE` in report edit slot links to page 3 and clears page 3
-cache. A hot text button `chunk-and-vectorise` in the breadcrumb change slot
+cache. Place the hot text button `chunk-and-vectorise` after Create in the
+report edit slot, so both actions appear below the introduction. It
 executes server-side code with processing indicator:
 
 ```plsql
@@ -177,8 +204,8 @@ search term.` and `No results for your search term.` Its sequence-10 search
 source `vector-search` points to shared Search Configuration `vector-search`;
 do not enable initial results or a custom result-row template.
 
-Place `P6_SEARCH`, a search-subtype text field, in the breadcrumb's Search
-Field and Smart Filters slot, with Hidden label template, left alignment,
+Place `P6_SEARCH`, a search-subtype text field, in the native Search region's
+Search Field slot below the introduction, with Hidden label template, left alignment,
 placeholder `Search...`, icon `fa-search`, options `#DEFAULT#`,
 `t-Form-fieldContainer--stretchInputs`, `t-Form-fieldContainer--xlarge`, CSS
 classes `mxw800` and `t-Form-fieldContainer--noPadding`, and unsaved-changes
@@ -194,12 +221,14 @@ explicitly configured in the app source must remain APEX 26.2 defaults.
 ## Page 7: RAG Search and agent
 
 Page 7 alias `RAG-SEARCH`, Standard template and the same Breadcrumb. Body
-sequence 10 is Hero `Search Your Documents` explaining local vector retrieval
-and the AI service. Body sequence 20 is hot text-with-icon button
+sequence 10 is a Standard region `Search Your Documents` explaining retrieval
+and generation in plain language with a sample question.
+Body sequence 20 is the `Chat actions` region containing the hot text-with-icon button
 `START_RAG_CHAT`, label `Start chatting`, icon `fa-comments`, options
 `#DEFAULT#`, `t-Button--iconRight`, CSS `rag-start-chat`. Body sequence 30 is
 Blank with Attributes static region `Knowledge Base Chat`, CSS
-`rag-chat-container`. Button trigger action Show AI Assistant uses agent
+`rag-chat-container`. The introduction, action and chat share a centered
+maximum width of 64 rem. Button trigger action Show AI Assistant uses agent
 `rag-example`, display Inline, selector `.rag-chat-container`.
 
 Create AI agent `rag-example`, name `RAG example`, service `LOCAL_GRANITE`,
@@ -221,22 +250,30 @@ fetch first 5 rows only
 
 ## Page 8: ORDS RAG
 
+Explain the flow in three steps: retrieve passages through protected ORDS,
+generate an answer with local Granite, and check the retrieved sources.
+Use centered panels with a common maximum width of 64 rem and a responsive
+step layout. Give the required question field full panel width, a comfortable
+minimum height and an example prompt. Separate the answer and sources visually,
+preserve line breaks, and explain how to read the vector distance.
+
 Page 8 calls the protected ORDS knowledge retrieval endpoint using the APEX
 Web Credential `ORDS_RAG` and its OAuth token endpoint, parses returned
 passages and distances, and uses the application AI service to produce a
 grounded answer. Display the answer and retrieved sources separately. The
 page requires an authorized OAuth client, a database network ACL for ORDS,
 and an available application AI service. Keep the endpoint authenticated and
-store client secrets in APEX Web Credentials, not in source or logs. Reconcile
-the restored endpoint, which currently uses the legacy retrieval view, with the
-new app's searchable knowledge and sample data. A submitted question must return
-an answer grounded in the retrieved passages and display their sources and
-distances. Provisioning and live verification remain unfinished.
+store client secrets in APEX Web Credentials, not in source or logs.
+[`db_provision_ords_rag.py`](../db/ords/db_provision_ords_rag.py) provisions and checks
+the authenticated endpoint, which reads from `KNOWLEDGE_SEARCH`. A submitted
+question must return an answer grounded in the retrieved passages and display
+their sources and distances. The authenticated backend retrieval check and
+the full page interaction are separate acceptance checks.
 
 ## Page 9999: Login
 
 Use a public Login page, alias `LOGIN`, title `APEX GenDev Ecosystem - Log In`,
-Login page/region templates and app 512-pixel icon. Cursor focus is first item;
+Login page/region templates without a logo. Cursor focus is first item;
 unsaved-change warning is off. Add `P9999_USERNAME` and `P9999_PASSWORD` with
 hidden labels, user/key icons, placeholders, width 40, max length 100,
 autocomplete `username`/`current-password` and request-only session state.
@@ -266,9 +303,10 @@ functional, and visual checks separately.
    stop if an unrelated application occupies it.
 3. Import through the `GENDEV` account and install supporting objects safely.
    On the fresh, empty `DOC_CHUNKS` table create and verify the HNSW index with
-   cosine distance and accuracy 95. Then provision the documented sample data,
-   verify the populated index uses 384-dimensional FLOAT32 vectors, and enable
-   authenticated ORDS retrieval.
+   cosine distance and accuracy 95. The importer provisions the documented
+   sample data, checks the populated index uses 384-dimensional FLOAT32
+   vectors, and enables authenticated ORDS retrieval. Use the same checks
+   for a standalone app import.
 4. Compare local source and installed public APEX/database metadata with the
    entire specification, including navigation, pages, supporting objects,
    components, AI model/services, and index. Do not label a partial comparison
@@ -301,6 +339,7 @@ normal desktop viewport. Record visual findings separately from functional and
 unit-test results. Browser inspection is a separate acceptance step; automated
 setup does not open a browser.
 
-The installer and importer can run, but the current verifier cannot report
-completion while source/metadata and functional checks, fresh-install sample
-provisioning, and ORDS dependencies are incomplete.
+The current verifier reports incomplete acceptance until the actual Page 3
+PDF upload and Page 7 assistant interaction are verified. A successful
+generator run proves the fresh APEXlang source compiles; it does not establish
+that the isolated fresh installation, import, export and visual checks pass.

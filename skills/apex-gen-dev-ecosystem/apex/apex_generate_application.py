@@ -36,6 +36,10 @@ class Html(str):
     pass
 
 
+class Css(str):
+    pass
+
+
 class Plsql(str):
     """A multiline PL/SQL component source block."""
 
@@ -44,8 +48,8 @@ def fields(values, indent=4):
     lines = []
     pad = ' ' * indent
     for key, value in values.items():
-        if isinstance(value, Html):
-            lines += [pad + key + ':', pad + '    ```html']
+        if isinstance(value, (Html, Css)):
+            lines += [pad + key + ':', pad + ('    ```css' if isinstance(value, Css) else '    ```html')]
             lines += [pad + '    ' + line for line in value.splitlines()]
             lines += [pad + '    ```']
         elif isinstance(value, Plsql):
@@ -77,7 +81,7 @@ def build_source(root):
     root = Path(root)
     if not (root/'pages/p09999-login.apx').is_file():
         raise ValueError('An official SQLcl starter with its native login page is required')
-    author(root, component, Object, Html, Plsql, generation_resources(), service_source)
+    author(root, component, Object, Html, Css, Plsql, generation_resources(), service_source)
     theme = root/'shared-components/themes/universal-theme/theme.apx'
     text, count = re.subn(r'currentThemeStyle: [^\n]+', 'currentThemeStyle: @/iris', theme.read_text())
     if count != 1:

@@ -109,7 +109,7 @@ class AcceptanceContractTests(unittest.TestCase):
         changes=[
           ('shared-components/search-configs/vector-search.apx','tableName: KNOWLEDGE_SEARCH','type: sqlQuery\n        tableName: KNOWLEDGE_SEARCH'),
           ('shared-components/ai-agents/rag-example.apx','fetch first 5 rows only','fetch first 50 rows only'),
-          ('pages/p00006-vector-search.apx','slot: searchFieldAndSmartFilters','slot: regionBody'),
+          ('pages/p00006-vector-search.apx','slot: searchField\n','slot: regionBody\n'),
         ]
         for file,old,new in changes:
             with self.subTest(file=file), tempfile.TemporaryDirectory() as tmp:

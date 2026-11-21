@@ -135,7 +135,7 @@ class InstallerFlowTests(unittest.TestCase):
         skill=root/'skills/apex-gen-dev-ecosystem'
         shutil.copytree(SKILL,skill,ignore=shutil.ignore_patterns('__pycache__'))
         (root/'docs').mkdir()
-        shutil.copyfile(ROOT/'docs/howto_work_with_playground.md',root/'docs/howto_work_with_playground.md')
+        shutil.copyfile(ROOT/'docs/playground-quick-start.md',root/'docs/playground-quick-start.md')
         (root/'compose.yml').write_text('services: {}\n')
         env=skill/'env/env.playground'
         env.write_text('COMPOSE_PROJECT_NAME=fixture\nAPEX_VERSION=26.2\nAPEX_HOST_DIR=./workdir/downloads/apex/apex-26.2\nPLAYGROUND_PASSWORD=ChangeMe_VSCode_12345\nHOST_PORT=28181\nVSCODE_HOST_PORT=28443\nAPP_USER=GENDEV\n')
@@ -159,7 +159,6 @@ case "$1" in
    case "$query" in
     *ACTIVE_VECTOR_POOL*) echo ACTIVE_VECTOR_POOL=134217728 ;;
     *CDB_VECTOR_MEMORY_SIZE*) printf '%s\\n' CDB_VECTOR_MEMORY_SIZE=134217728 PDB_VECTOR_MEMORY_SIZE=134217728 GENDEV_SCHEMA=GENDEV:OPEN ;;
-    *DOC_CHUNKS_HNSW_VERIFIED*) echo DOC_CHUNKS_HNSW_VERIFIED ;;
    esac
  fi ;;
 esac
@@ -207,7 +206,7 @@ class GuideTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / 'guide.md'
             args = ['python3', str(SKILL / 'env/env_render_playground_guide.py'),
-                    str(ROOT / 'docs/howto_work_with_playground.md'), str(output),
+                    str(ROOT / 'docs/playground-quick-start.md'), str(output),
                     str(SKILL / 'env/env.playground')]
             first = subprocess.run(args, text=True, capture_output=True)
             self.assertEqual(first.returncode, 0, first.stderr)

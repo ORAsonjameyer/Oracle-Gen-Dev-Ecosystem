@@ -64,6 +64,7 @@ ALTER SESSION SET CONTAINER=CDB\$ROOT;
 ALTER USER SYS IDENTIFIED BY "$PLAYGROUND_PASSWORD" CONTAINER=ALL;
 ALTER SESSION SET CONTAINER=FREEPDB1;
 ALTER USER GENDEV IDENTIFIED BY "$PLAYGROUND_PASSWORD";
+GRANT EXECUTE ON SYS.DBMS_CRYPTO TO GENDEV;
 DECLARE
   l_user_id NUMBER;
 BEGIN
@@ -123,6 +124,6 @@ chmod 600 "$SQL_FILE"
 cat "$SQL_FILE" | compose exec -T oraclefree sqlplus -s / as sysdba
 
 python3 "$SCRIPT_DIR/env_render_playground_guide.py" \
-  "$REPO_ROOT/docs/howto_work_with_playground.md" \
+  "$REPO_ROOT/docs/playground-quick-start.md" \
   "$PROJECTS_DIR/howto_work_with_playground.md" \
   "$ENV_FILE"

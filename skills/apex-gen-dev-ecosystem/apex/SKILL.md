@@ -25,3 +25,12 @@ data. Use the historical files in `../db/reference/` only as references for the
 required sample data; do not run the old update-on-match seed against existing
 user data or silently recreate retired `GD_*` objects. Reconcile the retained
 examples and ORDS endpoint with the specified application schema.
+
+## APEXlang exports
+
+From the repository root, run `bash skills/apex-gen-dev-ecosystem/apex/apex_export_application.sh`
+after the installed app has passed verification. Each run writes the official
+SQL export to a timestamped directory under `workdir/projects/sql_export/`.
+The APEXlang export is staged and checked against the source contract before it
+refreshes `workdir/projects/apex-gendev-ecosystem/` in place. Keep that directory
+as the single local working source; do not retain a second APEXlang copy.

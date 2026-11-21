@@ -1,4 +1,4 @@
-# APEX Gen Dev Playground — Quick Start
+# APEX Gen Dev Playground: Quick Start
 
 Use this page as a quick reference for the running playground. Installation and reset steps are in the [repository README](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem#readme).
 
@@ -143,15 +143,13 @@ The service is for lightweight local experiments. The database's ONNX embeddings
 - To connect directly from this container as `GENDEV`, run `sql GENDEV/ChangeMe_VSCode_12345@//host.containers.internal:21521/FREEPDB1`. This playground publishes database port `21521`; replace it if the other Compose project uses a different host port.
 - For a direct SYSDBA connection, run `sql sys/ChangeMe_VSCode_12345@//host.containers.internal:21521/FREEPDB1 as sysdba`. This command puts the password in shell history.
 
-## ORDS RAG page prerequisites
+## Use ORDS RAG
 
-Page 8 uses the separately deployed authenticated `gendev.rag` endpoint and the
-workspace OAuth2 client credentials named `ORDS_RAG`. It calls the internal
-Compose URL `http://ords:8080/ords/gendev/v1/knowledge/search/` and the matching
-`/ords/gendev/oauth/token` endpoint. Configure an authorized ORDS OAuth client
-and a matching APEX Web Credential without putting secrets in source control.
-The database must be allowed to reach ORDS, and the application AI service
-must be assigned. The restored endpoint currently queries the old
-`GD_KNOWLEDGE_SEARCH_V` schema: the fresh-install sample-data migration and
-endpoint authorization remain to be completed and tested before this page can
-be used end to end. Do not remove endpoint authentication.
+Open **ORDS RAG** in the app and ask a question about the sample documents.
+For example: *What information should be traceable in a knowledge base?*
+The page shows the local AI answer, the source titles, and how closely each
+retrieved passage matched the question.
+
+The installer configures the protected ORDS retrieval endpoint and the
+`ORDS_RAG` Web Credential. If retrieval fails, check the installer output for
+`ORDS_RAG_RETRIEVAL_VERIFIED` and confirm the local Granite service is ready.

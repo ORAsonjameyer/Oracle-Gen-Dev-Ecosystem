@@ -1,10 +1,30 @@
 """Author the canonical application's APEXlang components from its specification."""
 from pathlib import Path
 import json
+import re
 import shutil
 
 
-def ords_rag_page_source(component, Html, Plsql):
+PAGE_HEADING_CSS = """.t-HeroRegion .t-HeroRegion-title,
+.t-BreadcrumbRegion .t-BreadcrumbRegion-title,
+.t-Login-region .t-Login-title {
+  font-size: clamp(1.875rem, 1.45rem + 1vw, 2.5rem);
+  font-weight: 750;
+  line-height: 1.18;
+}
+.t-Region .t-Region-title,
+.ui-dialog .ui-dialog-title {
+  font-size: clamp(1.375rem, 1.2rem + .4vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.25;
+}"""
+
+
+def page_styles(Css, inline=''):
+    return {'inline': Css('\n\n'.join(filter(None, (inline, PAGE_HEADING_CSS))))}
+
+
+def ords_rag_page_source(component, Html, Css, Plsql):
     C = component
     sql = """DECLARE
     l_response CLOB;
@@ -49,15 +69,23 @@ END;"""
         'source':{'breadcrumb':'@breadcrumb'},'layout':{'sequence':10,'slot':'breadcrumbBar'},
         'appearance':{'template':'@/title-bar','templateOptions':['#DEFAULT#','t-BreadcrumbRegion--useBreadcrumbTitle']},
         'componentAppearance':{'breadcrumbTemplate':'@/breadcrumb','templateOptions':'#DEFAULT#'}})
-    intro = C('region','ords-rag-overview',{'name':'ORDS RAG','type':'staticContent',
-        'source':{'htmlCode':Html('<p>Retrieve relevant passages through the protected ORDS REST API and use them as context for a grounded answer.</p>')},
-        'layout':{'sequence':20,'slot':'body'},'appearance':{'template':'@/standard','templateOptions':'#DEFAULT#'}})
+    intro = C('region','ords-rag-overview',{'name':'ORDS RAG','title':'How ORDS RAG works','type':'staticContent',
+        'source':{'htmlCode':Html("""<p>Ask a question about the sample documents. ORDS is the service that retrieves relevant passages from the database. Granite, the local AI model, uses those passages to draft an answer.</p>
+<ol class="ords-rag-steps">
+  <li><strong>1. Retrieve</strong><span>The protected ORDS API uses vector search to find relevant passages.</span></li>
+  <li><strong>2. Generate</strong><span>Local Granite uses up to five passages to answer your question.</span></li>
+  <li><strong>3. Check</strong><span>Compare the answer with the source titles and distances below.</span></li>
+</ol>""")},
+        'layout':{'sequence':20,'slot':'body'},'appearance':{'template':'@/standard','templateOptions':'#DEFAULT#','cssClasses':'ords-rag-panel'}})
     question = C('region','ords-rag-question',{'name':'Ask the Knowledge Base','type':'staticContent',
-        'layout':{'sequence':30,'slot':'body'},'appearance':{'template':'@/standard','templateOptions':'#DEFAULT#'}})
+        'source':{'htmlCode':Html('<p>Ask about one topic in the knowledge base, such as source traceability or how ORDS retrieves passages.</p>')},
+        'layout':{'sequence':30,'slot':'body'},'appearance':{'template':'@/standard','templateOptions':'#DEFAULT#','cssClasses':'ords-rag-panel ords-rag-question'}})
     result = C('region','ords-rag-response',{'name':'Answer and Sources','type':'staticContent',
-        'layout':{'sequence':40,'slot':'body'},'appearance':{'template':'@/standard','templateOptions':'#DEFAULT#'}})
+        'source':{'htmlCode':Html('<p>After you submit a question, the answer and source list appear here. A smaller vector distance means a closer match to your question.</p>')},
+        'layout':{'sequence':40,'slot':'body'},'appearance':{'template':'@/standard','templateOptions':'#DEFAULT#','cssClasses':'ords-rag-panel ords-rag-result'}})
     items = [C('pageItem','P8_QUESTION',{'type':'textarea','label':{'label':'Your question'},
         'layout':{'sequence':10,'region':'@ords-rag-question','slot':'regionBody'},
+        'appearance':{'valuePlaceholder':'Example: What source details should be traceable?'},
         'validation':{'valueRequired':True,'maxLength':2000},'sessionState':{'storage':'request'}})]
     for name,label,seq in [('P8_ANSWER','Grounded answer',10),('P8_SOURCES','Retrieved sources (nearest first)',20)]:
         items.append(C('pageItem',name,{'type':'displayOnly','label':{'label':label},
@@ -69,11 +97,61 @@ END;"""
         'source':{'plsqlCode':Plsql(sql)},'execution':{'sequence':10,'point':'afterSubmit'},
         'serverSideCondition':{'whenButtonPressed':'@ask-ords-rag'}})
     return C('page','8',{'name':'ORDS RAG','alias':'ORDS-RAG','title':'ORDS RAG',
-        'appearance':{'pageTemplate':'@/standard','templateOptions':'#DEFAULT#'}},
+        'appearance':{'pageTemplate':'@/standard','templateOptions':'#DEFAULT#'},
+        'css':page_styles(Css,""".ords-rag-panel {
+  max-inline-size: 64rem;
+  margin-inline: auto;
+}
+.ords-rag-panel .t-Region-body > p {
+  max-inline-size: 76ch;
+}
+.ords-rag-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .75rem;
+  padding: 0;
+  margin: 1rem 0 0;
+  list-style: none;
+}
+.ords-rag-steps li {
+  padding: .875rem 1rem;
+  border: 1px solid var(--ut-component-border-color, #d9dee5);
+  border-radius: .65rem;
+}
+.ords-rag-steps strong, .ords-rag-steps span {
+  display: block;
+}
+.ords-rag-steps span {
+  margin-block-start: .3rem;
+}
+.ords-rag-question .t-Form-inputContainer,
+.ords-rag-question .t-Form-itemWrapper,
+#P8_QUESTION {
+  inline-size: 100%;
+}
+#P8_QUESTION {
+  box-sizing: border-box;
+  min-block-size: 8rem;
+  padding: .875rem 1rem;
+  border-radius: .65rem;
+  resize: vertical;
+}
+.ords-rag-question .t-Button {
+  margin-block-start: .75rem;
+}
+.ords-rag-result #P8_SOURCES_CONTAINER {
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--ut-component-border-color, #d9dee5);
+}
+#P8_ANSWER, #P8_SOURCES, #P8_ANSWER_DISPLAY, #P8_SOURCES_DISPLAY {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}""")},
         [breadcrumb,intro,question,result,*items,button,process])
 
 
-def build_source(root, component, Object, Html, Plsql, resources, service_source):
+def build_source(root, component, Object, Html, Css, Plsql, resources, service_source):
     root = Path(root)
     def put(path, value):
         target = root / path
@@ -83,15 +161,36 @@ def build_source(root, component, Object, Html, Plsql, resources, service_source
         return component(kind, name, props, children)
     def region(name, props, children=()):
         return C('region', name, props, children)
+    def quick_start(name, title, copy, sequence, slot, template='@/blank-with-attributes', css_class=None):
+        props = {'name':title,'type':'staticContent','source':{'htmlCode':copy},
+            'layout':{'sequence':sequence,'slot':slot},
+            'appearance':{'template':template,'templateOptions':'#DEFAULT#'}}
+        if template == '@/standard':
+            props['title'] = title
+        if css_class:
+            props['appearance']['cssClasses'] = css_class
+        return region(name, props)
     def crumb():
         return region('breadcrumb', {'name':'Breadcrumb','type':'breadcrumb',
             'source':{'breadcrumb':'@breadcrumb'}, 'layout':{'sequence':10,'slot':'breadcrumbBar'},
             'appearance':{'template':'@/title-bar','templateOptions':['#DEFAULT#','t-BreadcrumbRegion--useBreadcrumbTitle']},
             'componentAppearance':{'breadcrumbTemplate':'@/breadcrumb','templateOptions':'#DEFAULT#'}})
     def page(num, slug, name, children, **extra):
+        if num != 0:
+            extra['css'] = page_styles(Css, extra.get('css', {}).get('inline', ''))
         put(f'pages/p{num:05d}-{slug}.apx', C('page',str(num),
             {'name':name, **extra}, children))
     standard={'pageTemplate':'@/standard','templateOptions':'#DEFAULT#'}
+    task_css={'inline':Css(""".gendev-task-panel {
+  max-inline-size: 64rem;
+  margin-inline: auto;
+}
+.gendev-task-panel .t-Region-body p {
+  max-inline-size: 76ch;
+}
+.gendev-task-panel .t-Region-body > p:last-child {
+  margin-block-end: 0;
+}""")}
     put('application.apx',C('app','APEX-GENDEV-ECOSYSTEM', {
         'name':'APEX GenDev Ecosystem','logo':{'type':'text','text':'APEX GenDev Ecosystem'},
         'navigation':{'homeUrl':Object(page=1),'loginUrl':Object(page='LOGIN')},
@@ -130,30 +229,106 @@ def build_source(root, component, Object, Html, Plsql, resources, service_source
         target=root/'shared-components/static-files'/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,target)
     put('shared-components/static-files.apx','\n'.join(C('file',json.dumps(name),{'mimeType':'image/png','charSet':'utf-8'}) for name,_ in files))
     page(0,'global-page','Global Page',[])
+    login_path = 'pages/p09999-login.apx'
+    login = (root/login_path).read_text().rstrip()
+    login = re.sub(r'\n        image \{\n            fileUrl: #APP_FILES#icons/app-icon-512\.png\n        \}', '', login)
+    if '.t-Login-logo { display: none; }' not in login:
+        first_component = re.search(r'^    (?:region|pageItem) ', login, re.M)
+        if not first_component:
+            raise ValueError('SQLcl starter login components were not found')
+        offset = first_component.start()
+        css_group = '\n'.join(C('page','9999',{'css':page_styles(Css,'.t-Login-logo { display: none; }')}).splitlines()[1:-1])
+        login = login[:offset].rstrip() + '\n' + css_group + '\n\n' + login[offset:]
+    elif PAGE_HEADING_CSS not in re.sub(r'^ {12}', '', login, flags=re.M):
+        login = login.replace('            .t-Login-logo { display: none; }',
+            '            .t-Login-logo { display: none; }\n\n'
+            + '\n'.join('            ' + line for line in PAGE_HEADING_CSS.splitlines()), 1)
+    if '\n    region login-guide (' not in login:
+        guide = quick_start('login-guide','Playground sign-in help',Html("""<p>Sign in with the playground username and password from your setup guide. Once signed in, you can try the demos with the sample documents.</p>"""),5,'contentBody')
+        login = login[:-1].rstrip() + '\n\n' + '\n'.join('    '+line for line in guide.rstrip().splitlines()) + '\n)'
+    put(login_path, login)
+    home_copy = Html("""<p>This playground shows how an app can help you find information in documents and answer questions about them. Sample documents are already prepared, so you can try it right away.</p>
+<ul>
+  <li><strong>Add your own PDFs.</strong> The app splits documents into short passages and prepares them for search.</li>
+  <li><strong>Search by meaning.</strong> Find relevant passages even if they use different words from your search.</li>
+  <li><strong>Ask questions and check the sources.</strong> A local AI model drafts an answer using relevant passages. The ORDS demo shows which sources were retrieved and how closely they match your question.</li>
+</ul>""")
+    ai_demos = Html("""<p>Choose a demo to try with the sample documents.</p>
+<ul>
+  <li><a href="f?p=&APP_ID.:6:&APP_SESSION.">Vector Search</a> — try searching for <em>data ownership</em>.</li>
+  <li><a href="f?p=&APP_ID.:2:&APP_SESSION.">Knowledge Sources</a> — add and prepare your own PDFs.</li>
+  <li><a href="f?p=&APP_ID.:7:&APP_SESSION.">RAG Search</a> — ask the AI agent a question about the knowledge base.</li>
+  <li><a href="f?p=&APP_ID.:8:&APP_SESSION.">ORDS RAG</a> — ask a question and see the answer, retrieved sources, and vector distances.</li>
+</ul>
+<p>Answers are generated locally by <code>LOCAL_GRANITE</code>.</p>""")
+    home_css = Css(""".gendev-home-panel {
+  max-inline-size: 64rem;
+  margin-inline: auto;
+}
+.gendev-home-panel .t-Region-body :is(p, ul) {
+  max-inline-size: 76ch;
+}
+.gendev-home-panel .t-Region-body li + li {
+  margin-block-start: .4rem;
+}
+.gendev-home-panel .t-Region-body > :last-child {
+  margin-block-end: 0;
+}
+.gendev-home-illustration {
+  inline-size: 66.6667%;
+  max-inline-size: 52rem;
+  margin: .5rem auto 1.5rem;
+}
+@media (max-width: 48rem) {
+  .gendev-home-illustration {
+    inline-size: 100%;
+  }
+}""")
     home=[region('apex-gendev-ecosystem',{'name':'APEX GenDev Ecosystem','type':'staticContent','layout':{'sequence':10,'slot':'breadcrumbBar'},'appearance':{'template':'@/hero','templateOptions':'#DEFAULT#'},'image':{'fileUrl':'#APP_FILES#icons/app-icon-512.png'}}),
-      region('about-app',{'name':'About this app','title':'About this app','type':'staticContent','source':{'htmlCode':Html('<p>Upload PDF documents, split them into chunks, generate vector embeddings, and search documents by meaning.</p><p>Use Knowledge Sources, Vector Search, and RAG Search.</p><p>This is an APEX Generative AI Development playground.</p>')},'layout':{'sequence':20,'slot':'body'},'appearance':{'template':'@/hero','templateOptions':'#DEFAULT#','icon':'fa-info-circle-o'}}),
-      region('gendev',{'name':'GenDev illustrated','type':'staticContent','layout':{'sequence':30,'slot':'body'},'appearance':{'template':'@/image','templateOptions':['#DEFAULT#','t-ImageRegion--auto','t-ImageRegion--cover','t-ImageRegion--square','t-ImageRegion--noFilter']},'image':{'fileUrl':'#APP_FILES#images/gendevrealms-modern.png'}})]
-    page(1,'home','Home',home,alias='HOME',title='APEX GenDev Ecosystem',appearance=standard)
+      region('about-app',{'name':'About this app','title':'About this app','type':'staticContent','source':{'htmlCode':home_copy},'layout':{'sequence':20,'slot':'body'},'appearance':{'template':'@/standard','templateOptions':'#DEFAULT#','cssClasses':'gendev-home-panel'}}),
+      region('gendev',{'name':'GenDev illustrated','type':'staticContent','layout':{'sequence':25,'slot':'body'},'appearance':{'template':'@/image','cssClasses':'gendev-home-illustration','templateOptions':['#DEFAULT#','t-ImageRegion--auto','t-ImageRegion--cover','t-ImageRegion--square','t-ImageRegion--noFilter']},'image':{'fileUrl':'#APP_FILES#images/gendevrealms-modern.png'}}),
+      region('gendev-ai-demos',{'name':'APEX GenDev AI Demos','title':'APEX GenDev AI Demos','type':'staticContent','source':{'htmlCode':ai_demos},'layout':{'sequence':30,'slot':'body'},'appearance':{'template':'@/standard','templateOptions':'#DEFAULT#','cssClasses':'gendev-home-panel'}})]
+    page(1,'home','Home',home,alias='HOME',title='APEX GenDev Ecosystem',appearance=standard,css={'inline':home_css})
     src=C('searchSource','vector-search',{'name':'Vector-Search','searchConfig':'@vector-search','layout':{'sequence':10}})
-    search=region('search-results',{'name':'Search Results','type':'search','layout':{'sequence':20,'slot':'body'},'appearance':{'template':'@/search-results-container','templateOptions':'#DEFAULT#'},'settings':{'searchPageItem':'P6_SEARCH','searchAsYouType':False},'messages':{'noQueryEnteredMessage':'Please enter your search term.','noResultsFoundMessage':'No results for your search term.'}},[src])
-    item=C('pageItem','P6_SEARCH',{'type':'textField','label':{'label':'Search','alignment':'left'},'settings':{'subtype':'search'},'layout':{'sequence':10,'region':'@breadcrumb','slot':'searchFieldAndSmartFilters','alignment':'left'},'appearance':{'template':'@/hidden','templateOptions':['#DEFAULT#','t-Form-fieldContainer--stretchInputs','t-Form-fieldContainer--xlarge'],'cssClasses':['mxw800','t-Form-fieldContainer--noPadding'],'icon':'fa-search','valuePlaceholder':'Search...'},'advanced':{'warnOnUnsavedChanges':'ignore'}})
-    page(6,'vector-search','Vector Search',[crumb(),search,item],alias='VECTOR-SEARCH',title='Vector Search',appearance=standard)
-    intro=region('rag-introduction',{'name':'Search Your Documents','type':'staticContent','source':{'htmlCode':Html('<p>Retrieval Augmented Generation uses locally retrieved vector search results as context for the AI service.</p>')},'layout':{'sequence':10,'slot':'body'},'appearance':{'template':'@/hero','templateOptions':'#DEFAULT#'}})
-    chat=region('rag-chat',{'name':'Knowledge Base Chat','type':'staticContent','layout':{'sequence':30,'slot':'body'},'appearance':{'template':'@/blank-with-attributes','templateOptions':'#DEFAULT#','cssClasses':'rag-chat-container'}})
+    search=region('search-results',{'name':'Search Results','type':'search','layout':{'sequence':20,'slot':'body'},'appearance':{'template':'@/search-results-container','templateOptions':'#DEFAULT#','cssClasses':'gendev-task-panel'},'settings':{'searchPageItem':'P6_SEARCH','searchAsYouType':False},'messages':{'noQueryEnteredMessage':'Please enter your search term.','noResultsFoundMessage':'No results for your search term.'}},[src])
+    item=C('pageItem','P6_SEARCH',{'type':'textField','label':{'label':'Search','alignment':'left'},'settings':{'subtype':'search'},'layout':{'sequence':10,'region':'@search-results','slot':'searchField','alignment':'left'},'appearance':{'template':'@/hidden','templateOptions':['#DEFAULT#','t-Form-fieldContainer--stretchInputs','t-Form-fieldContainer--xlarge'],'cssClasses':['mxw800','t-Form-fieldContainer--noPadding'],'icon':'fa-search','valuePlaceholder':'Search...'},'advanced':{'warnOnUnsavedChanges':'ignore'}})
+    vector_intro = quick_start('vector-search-guide','How to search',Html("""<p>Vector Search finds passages by meaning, even when they use different words from your search.</p>
+<p><strong>Try it:</strong> Type <em>data ownership</em> in the search box below and press <strong>Enter</strong>. The results show matching passages, with the closest matches first.</p>"""),10,'body','@/standard','gendev-task-panel')
+    page(6,'vector-search','Vector Search',[crumb(),vector_intro,search,item],alias='VECTOR-SEARCH',title='Vector Search',appearance=standard,css=task_css)
+    rag_copy = Html("""<p>Ask a question about the sample documents or a PDF you added. The assistant finds relevant passages and uses them to draft an answer. This is called retrieval-augmented generation, or RAG.</p>
+<p><strong>Try it:</strong> Select <strong>Start chatting</strong> and ask, <em>What information should be traceable in a knowledge base?</em></p>""")
+    rag_css = Css(""".rag-page-panel {
+  max-inline-size: 64rem;
+  margin-inline: auto;
+}
+.rag-introduction-panel p {
+  max-inline-size: 76ch;
+}
+.rag-introduction-panel p:last-child {
+  margin-block-end: 0;
+}
+.rag-action-panel {
+  margin-block: .25rem 1rem;
+}""")
+    intro=quick_start('rag-introduction','Search Your Documents',rag_copy,10,'body','@/standard','rag-page-panel rag-introduction-panel')
+    chat_actions=region('rag-actions',{'name':'Chat actions','type':'staticContent','layout':{'sequence':20,'slot':'body'},'appearance':{'template':'@/blank-with-attributes','templateOptions':'#DEFAULT#','cssClasses':'rag-page-panel rag-action-panel'}})
+    chat=region('rag-chat',{'name':'Knowledge Base Chat','type':'staticContent','layout':{'sequence':30,'slot':'body'},'appearance':{'template':'@/blank-with-attributes','templateOptions':'#DEFAULT#','cssClasses':'rag-chat-container rag-page-panel'}})
     action=C('triggerAction','show-inline-rag-assistant',{'action':'showAiAssistant','genAI':{'agent':'@rag-example'},'appearance':{'displayAs':'inline','containerSelector':'.rag-chat-container'},'execution':{'sequence':10}})
-    start=C('button','start-rag-chat_1',{'buttonName':'START_RAG_CHAT','label':'Start chatting','layout':{'sequence':20,'slot':'body'},'appearance':{'buttonTemplate':'@/text-with-icon','hot':True,'templateOptions':['#DEFAULT#','t-Button--iconRight'],'cssClasses':'rag-start-chat','icon':'fa-comments'},'behavior':{'action':'triggerAction'}},[action])
-    page(7,'rag-search','RAG Search',[crumb(),intro,start,chat],alias='RAG-SEARCH',title='RAG Search',appearance=standard)
-    put('pages/p00008-ords-rag.apx', ords_rag_page_source(component, Html, Plsql))
+    start=C('button','start-rag-chat_1',{'buttonName':'START_RAG_CHAT','label':'Start chatting','layout':{'sequence':10,'region':'@rag-actions','slot':'regionBody'},'appearance':{'buttonTemplate':'@/text-with-icon','hot':True,'templateOptions':['#DEFAULT#','t-Button--iconRight'],'cssClasses':'rag-start-chat','icon':'fa-comments'},'behavior':{'action':'triggerAction'}},[action])
+    page(7,'rag-search','RAG Search',[crumb(),intro,chat_actions,start,chat],alias='RAG-SEARCH',title='RAG Search',appearance=standard,css={'inline':rag_css})
+    put('pages/p00008-ords-rag.apx', ords_rag_page_source(component, Html, Css, Plsql))
     # The report/form and starter customization are added below by the generator.
-    about=region('about-this-page',{'name':'About this page','type':'staticContent','source':{'htmlCode':Html('<p>Upload PDFs into the database, then click Chunk and vectorise to create chunks and embeddings. Processing can take time.</p>')},'layout':{'sequence':10,'slot':'body'},'appearance':{'template':'@/hero','templateOptions':'#DEFAULT#','icon':'fa-info-circle-o'}})
+    knowledge_copy = Html("""<p>Manage the PDFs this playground can search. The sample documents are ready to use.</p>
+<p><strong>Try it:</strong> Select <strong>Create</strong> to upload a PDF. Then select <strong>Chunk and vectorise</strong> to split the documents into passages and prepare them for search. This may take a moment. When it finishes, open <a href="f?p=&APP_ID.:6:&APP_SESSION.">Vector Search</a>.</p>""")
+    about=quick_start('about-this-page','About this page',knowledge_copy,10,'body','@/standard','gendev-task-panel')
     columns=[C('column',key,{'reportColumnQueryId':qid,'derivedColumn':'N','heading':{'heading':label},'layout':{'sequence':seq}}) for key,qid,label,seq in [('DOCUMENT_TITLE',2,'Document Title',2),('DOCUMENT_HASH',3,'Document Hash',3),('FILENAME',4,'Filename',14)]]
     columns.append(C('column','ID',{'reportColumnQueryId':1,'derivedColumn':'N','type':'link','heading':{'alignment':'center'},'layout':{'sequence':0,'columnAlignment':'center'},'link':{'target':Object(page=3,items=Object(P3_ID='\\#ID#\\'),action='resetPagination'),'linkText':'<span role="img" aria-label="Edit" class="fa fa-edit" title="Edit"></span>'},'sorting':{'sortable':False}}))
-    report=region('knowledge-sources',{'name':'Knowledge Sources','type':'classicReport','source':{'location':'localDatabase','tableName':'DOCUMENTATION_TAB'},'layout':{'sequence':20,'slot':'body'},'appearance':{'template':'@/standard','templateOptions':['#DEFAULT#','t-Region--noPadding']},'componentAppearance':{'template':'@/standard','templateOptions':['#DEFAULT#','t-Report--stretch','t-Report--staticRowColors','t-Report--rowHighlight','t-Report--inline','t-Report--hideNoPagination']},'messages':{'whenNoDataFound':'No data found.'}},columns)
+    report=region('knowledge-sources',{'name':'Knowledge Sources','type':'classicReport','source':{'location':'localDatabase','tableName':'DOCUMENTATION_TAB'},'layout':{'sequence':20,'slot':'body'},'appearance':{'template':'@/standard','templateOptions':['#DEFAULT#','t-Region--noPadding'],'cssClasses':'gendev-task-panel'},'componentAppearance':{'template':'@/standard','templateOptions':['#DEFAULT#','t-Report--stretch','t-Report--staticRowColors','t-Report--rowHighlight','t-Report--inline','t-Report--hideNoPagination']},'messages':{'whenNoDataFound':'No data found.'}},columns)
     run=C('triggerAction','native-execute-plsql-code',{'action':'executeServerSideCode','settings':{'plsqlCode':Plsql("BEGIN\n  documentation_chunker.rebuild_all(p_embedding_model => 'ALL_MINILM_L12_V2');\nEND;"),'showProcessing':True},'execution':{'sequence':10}})
-    chunk=C('button','chunk-and-vectorise_1',{'buttonName':'chunk-and-vectorise','label':'Chunk and vectorise','layout':{'sequence':20,'region':'@breadcrumb','slot':'change'},'appearance':{'buttonTemplate':'@/text','hot':True,'templateOptions':'#DEFAULT#'},'behavior':{'action':'triggerAction'}},[run])
+    chunk=C('button','chunk-and-vectorise_1',{'buttonName':'chunk-and-vectorise','label':'Chunk and vectorise','layout':{'sequence':20,'region':'@knowledge-sources','slot':'edit'},'appearance':{'buttonTemplate':'@/text','hot':True,'templateOptions':'#DEFAULT#'},'behavior':{'action':'triggerAction'}},[run])
     create=C('button','create',{'buttonName':'CREATE','label':'Create','layout':{'sequence':10,'region':'@knowledge-sources','slot':'edit'},'appearance':{'buttonTemplate':'@/text','hot':True,'templateOptions':'#DEFAULT#'},'behavior':{'action':'redirectThisApp','target':Object(page=3,clearCache=3),'warnOnUnsavedChanges':'doNotCheck'}})
     refresh=C('dynamicAction','edit-report-dialog-closed',{'name':'Edit Report - Dialog Closed','execution':{'sequence':10},'when':{'event':'apexafterclosedialog','selectionType':'region','region':'@knowledge-sources'}},[C('action','native-refresh',{'action':'refresh','affectedElements':{'selectionType':'region','region':'@knowledge-sources'},'execution':{'sequence':10,'fireOnInit':False}})])
-    page(2,'knowledge-sources','Knowledge Sources',[crumb(),about,report,chunk,create,refresh],alias='KNOWLEDGE-SOURCES',title='Knowledge Sources',appearance=standard)
+    page(2,'knowledge-sources','Knowledge Sources',[crumb(),about,report,chunk,create,refresh],alias='KNOWLEDGE-SOURCES',title='Knowledge Sources',appearance=standard,css=task_css)
     form=region('insert-knowledge-document',{'name':'Insert Knowledge Document','type':'form','source':{'location':'localDatabase','tableName':'DOCUMENTATION_TAB'},'layout':{'sequence':10,'slot':'contentBody'},'appearance':{'template':'@/blank-with-attributes','templateOptions':'#DEFAULT#'},'edit':{'enabled':True,'allowedOperations':['add','update','delete']}})
     buttons=region('buttons',{'name':'Buttons','type':'staticContent','layout':{'sequence':20,'slot':'dialogFooter'},'appearance':{'template':'@/buttons-container','templateOptions':'#DEFAULT#'}})
     items=[]
@@ -178,4 +353,5 @@ def build_source(root, component, Object, Html, Plsql, resources, service_source
            C('process','close-dialog',{'name':'Close Dialog','type':'closeDialog','execution':{'sequence':40},'serverSideCondition':{'type':'requestIsContainedInValue','value':'CREATE,SAVE,DELETE'}})]
     for idx, proc in enumerate(procs, start=1):
         procs[idx-1] = proc.replace('    type:', f'    advanced {{\n        executionMappingIdentifier: {idx}\n    }}\n    type:', 1)
-    page(3,'insert-knowledge-document','Insert Knowledge Document',[buttons,form,*items,cancel,*actions,*procs],alias='INSERT-KNOWLEDGE-DOCUMENT',title='Insert Knowledge Document',appearance={'pageMode':'modalDialog','dialogTemplate':'@/drawer','templateOptions':'#DEFAULT#'},dialog={'chained':False})
+    upload_intro = quick_start('document-upload-guide','How to add a PDF',Html("""<p>Give the document a title and choose a PDF in the <strong>Data</strong> field. Select <strong>Create</strong> for a new document or <strong>Apply Changes</strong> when editing. Back on Knowledge Sources, select <strong>Chunk and vectorise</strong> to make the document searchable.</p>"""),5,'contentBody','@/standard')
+    page(3,'insert-knowledge-document','Insert Knowledge Document',[buttons,upload_intro,form,*items,cancel,*actions,*procs],alias='INSERT-KNOWLEDGE-DOCUMENT',title='Insert Knowledge Document',appearance={'pageMode':'modalDialog','dialogTemplate':'@/drawer','templateOptions':'#DEFAULT#'},dialog={'chained':False})

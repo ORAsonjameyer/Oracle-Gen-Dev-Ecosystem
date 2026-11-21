@@ -1,6 +1,5 @@
 -- Optional ORDS retrieval endpoint for the APEX Gen Dev Ecosystem demo.
--- Run this file after the ORDS service is healthy, connected to FREEPDB1 as a
--- privileged user that can define ORDS metadata for the GENDEV schema.
+-- Run this file after ORDS is healthy, connected to FREEPDB1 as GENDEV.
 -- The endpoint is authenticated by default. It creates query embeddings inside
 -- Oracle and returns retrieved context; an application or later AI module
 -- remains responsible for generation.
@@ -8,9 +7,6 @@
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 SET DEFINE OFF
 SET SERVEROUTPUT ON
-
-ALTER SESSION SET CONTAINER = FREEPDB1;
-ALTER SESSION SET CURRENT_SCHEMA = GENDEV;
 
 DECLARE
   l_roles    OWA.VC_ARR;
@@ -48,23 +44,17 @@ BEGIN
     p_source         => q'~
       SELECT
         CHUNK_ID,
-        SOURCE_TITLE,
         DOCUMENT_TITLE,
-        DOCUMENT_KEY,
-        DOMAIN,
-        SECTION_TITLE,
-        CHUNK_NO,
-        CHUNK_TEXT,
-        SOURCE_URI,
+        CHUNK_DATA AS CHUNK_TEXT,
         VECTOR_DISTANCE(
-          EMBEDDING,
+          CHUNK_EMBEDDING,
           DBMS_VECTOR_CHAIN.UTL_TO_EMBEDDING(
             :q,
             JSON('{"provider":"database","model":"GENDEV.ALL_MINILM_L12_V2"}')
           ),
           COSINE
         ) AS DISTANCE
-      FROM GD_KNOWLEDGE_SEARCH_V
+      FROM KNOWLEDGE_SEARCH
       ORDER BY DISTANCE
     ~'
   );
@@ -80,6 +70,9 @@ BEGIN
     p_access_method      => 'IN',
     p_comments           => 'Text query embedded with the database-resident ONNX model'
   );
+
+  ORDS.CREATE_ROLE(p_role_name => 'GENDEV_RAG_READER');
+  l_roles(1) := 'GENDEV_RAG_READER';
 
   ORDS.DEFINE_PRIVILEGE(
     p_privilege_name => 'gendev.rag.read',

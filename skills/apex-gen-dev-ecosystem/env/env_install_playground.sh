@@ -39,10 +39,6 @@ for target in "$REPO_ROOT/workdir" "$REPO_ROOT/workdir/projects" "$REPO_ROOT/wor
   [ ! -L "$target" ] || { echo "Refusing symlinked installation directory: $target" >&2; exit 1; }
 done
 mkdir -p "$REPO_ROOT/workdir/projects/apex-gendev-ecosystem"
-python3 "$SCRIPT_DIR/env_render_playground_guide.py" \
-  "$REPO_ROOT/docs/howto_work_with_playground.md" \
-  "$REPO_ROOT/workdir/projects/howto_work_with_playground.md" \
-  "$ENV_FILE"
 
 sh "$SCRIPT_DIR/../db/db_download_onnx_model.sh"
 APEX_VERSION=$(sed -n 's/^APEX_VERSION=//p' "$ENV_FILE" | tail -n 1)
@@ -285,16 +281,6 @@ STAGE=apex-app-import
 echo "Installation progress [██████████] 10/11 · 91% · Importing and verifying APEX app"
 sh "$SCRIPT_DIR/../apex/apex_import_application.sh" --log "$LOG_FILE"
 log_event "apex-app-imported | app-id=100 | workspace=GENDEV | parsing-schema=GENDEV"
-
-STAGE=vector-index
-# DOC_CHUNKS is created by the app's supporting-object phase, so index it only afterward.
-INDEX_CHECK=$(compose exec -T oraclefree sqlplus -s / as sysdba < "$SCRIPT_DIR/../db/apex_vector_index.sql")
-printf '%s\n' "$INDEX_CHECK"
-printf '%s\n' "$INDEX_CHECK" | grep -Eq '^[[:space:]]*DOC_CHUNKS_HNSW_VERIFIED[[:space:]]*$' || {
-  echo "App 100 HNSW index did not pass verification." >&2
-  exit 1
-}
-log_event "vector-index-verified | GENDEV.DOC_CHUNKS.CHUNK_EMBEDDING | HNSW | COSINE | accuracy=95"
 
 STAGE=official-export
 bash "$SCRIPT_DIR/../apex/apex_export_application.sh"
