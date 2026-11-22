@@ -90,13 +90,19 @@ This repository targets the current 26ai playground stack only:
 
 | Component | Supported target |
 | --- | --- |
-| Oracle AI Database Free | 23.26.3 or `ghcr.io/gvenzl/oracle-free:latest` |
-| Oracle APEX | 26.2 |
-| Oracle REST Data Services | 26.3.0 or `container-registry.oracle.com/database/ords:latest` |
-| SQLcl | 26.3.0 |
+| Oracle AI Database Free | `ghcr.io/gvenzl/oracle-free:latest`, pulled during setup |
+| Oracle APEX | Public APEX 26.2 full distribution, matched to the App 100 APEXlang specification |
+| Oracle REST Data Services | `container-registry.oracle.com/database/ords:latest`, pulled during setup |
+| SQL Developer for VS Code and SQLcl | Latest public Oracle Linux VSIX for the playground architecture, including its bundled SQLcl |
 
-The APEX application uses APEX 26.2 AI Agents and `APEX_AI.GENERATE`. Use the
-`latest` container image tags configured for Database Free and ORDS.
+The installer checks [Oracle's VSIX download page](https://www.oracle.com/database/sqldeveloper/vscode/download/)
+on each run and reuses a cached package if its SHA-256 matches Oracle's.
+
+APEX uses the English full distribution from
+[Oracle APEX Downloads](https://www.oracle.com/tools/downloads/apex-downloads/).
+Upgrading APEX to a new release requires updating the app specification and
+validating a fresh APEXlang build. Oracle distributes APEX patch bundles
+separately through My Oracle Support.
 
 ## 🧑‍💻 Browser-based VS Code
 

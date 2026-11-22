@@ -15,8 +15,10 @@
 - Use [the ONNX downloader](../db/db_download_onnx_model.sh) and
   [the VSIX updater](../vscode/vscode_download_sql_developer_vsix.sh).
   Mount the ONNX file read-only. Check package architecture, version, and
-  available checksums; keep older packages and same-name conflicts. Use the
-  bundled SQLcl and JDK. Honor credential or terms prompts.
+  available checksums. Resolve the latest public Linux VSIX from Oracle at
+  install time and pass the verified selection to VS Code. Preserve older
+  packages and same-name conflicts. Use the selected extension's SQLcl and
+  JDK. Honor credential or terms prompts.
 - Resolve paths relative to the repository, including on Windows/WSL.
   Reject symlinks or overrides that escape it. Inspect destinations before
   writing and preserve existing user content. Prefer standard input for

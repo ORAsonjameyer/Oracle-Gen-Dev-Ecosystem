@@ -59,18 +59,10 @@ if [ ! -s "$APEX_ARCHIVE" ]; then
   mv "$APEX_DOWNLOAD" "$APEX_ARCHIVE"
   log_event "apex-download-complete | official pinned APEX archive downloaded and ZIP integrity verified"
 fi
-case "$(uname -m)" in
-  arm64|aarch64) VSIX_ARCH=arm64 ;;
-  amd64|x86_64) VSIX_ARCH=x64 ;;
-  *) echo "Unsupported host architecture for the playground SQL Developer extension." >&2; exit 1 ;;
-esac
-if [ ! -s "$REPO_ROOT/workdir/downloads/vscode/sql-developer-linux-${VSIX_ARCH}-26.3.0.vsix" ]; then
-  sh "$SCRIPT_DIR/../vscode/vscode_download_sql_developer_vsix.sh"
-fi
-test -s "$REPO_ROOT/workdir/downloads/vscode/sql-developer-linux-${VSIX_ARCH}-26.3.0.vsix" || {
-  echo "The required SQL Developer 26.3.0 package is unavailable; do not use an older cached compiler." >&2
-  exit 1
-}
+STAGE=sql-developer-download
+SQLDEV_VERSION=$(sh "$SCRIPT_DIR/../vscode/vscode_download_sql_developer_vsix.sh")
+log_event "sql-developer-package-verified | version=$SQLDEV_VERSION"
+STAGE=preflight
 
 if command -v shasum >/dev/null 2>&1; then
   APEX_ARCHIVE_SHA256=$(shasum -a 256 "$APEX_ARCHIVE" | awk '{print $1}')
@@ -279,6 +271,19 @@ compose up -d vscode
 STAGE=vscode-readiness
 echo "Installation progress [████████░░] 8/11 · 73% · Waiting for VS Code and bundled SQLcl"
 sh "$READINESS_HELPER" vscode "$VSCODE_URL" - "$LOG_FILE" 1800
+vscode_has_selected_extension() {
+  extensions=$(compose exec -T vscode code-server --list-extensions --show-versions)
+  printf '%s\n' "$extensions" | grep -Fixq "oracle.sql-developer@$SQLDEV_VERSION"
+}
+if ! vscode_has_selected_extension; then
+  log_event "vscode-restart | activating verified SQL Developer $SQLDEV_VERSION in the existing container"
+  compose restart vscode
+  sh "$READINESS_HELPER" vscode "$VSCODE_URL" - "$LOG_FILE" 1800
+fi
+if ! vscode_has_selected_extension; then
+  echo "VS Code did not load the verified SQL Developer extension $SQLDEV_VERSION." >&2
+  exit 1
+fi
 SQLCL_BIN=$(compose exec -T vscode /usr/local/bin/resolve_sqlcl.sh)
 compose exec -T vscode test -x "$SQLCL_BIN"
 log_event "vscode-ready | endpoint responded, SQL Developer installed, and bundled SQLcl executable"

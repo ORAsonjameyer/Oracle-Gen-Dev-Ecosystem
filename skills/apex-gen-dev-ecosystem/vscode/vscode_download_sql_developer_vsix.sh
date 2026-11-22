@@ -37,9 +37,9 @@ if [ "$target_dir" != "$workdir_root/downloads/vscode" ]; then
   exit 1
 fi
 
-page_file="$target_dir/.oracle-sql-developer-download-page.$$"
-temp_file=""
-trap 'rm -f "$page_file"' EXIT HUP INT TERM
+page_file=$(mktemp "$target_dir/.oracle-sql-developer-download-page.XXXXXX")
+selection_stage=
+trap 'rm -f "$page_file"; if [ -n "$selection_stage" ]; then rm -f "$selection_stage"; fi' EXIT HUP INT TERM
 
 curl -fsSL --retry 3 --connect-timeout 30 "$download_page" --output "$page_file"
 
@@ -50,12 +50,13 @@ import sys
 page_path, package_arch = sys.argv[1:]
 page = open(page_path, encoding="utf-8").read()
 pattern = re.compile(
-    r"https://download\.oracle\.com/[^\"']*"
-    rf"sql-developer-linux-{re.escape(package_arch)}-([0-9][0-9.]*)\.vsix"
+    r"https://download\.oracle\.com/[^\s\"'<>]*"
+    rf"sql-developer-linux-{re.escape(package_arch)}-([0-9]+(?:\.[0-9]+)+)\.vsix"
 )
-match = pattern.search(page)
-if not match:
+matches = list(pattern.finditer(page))
+if not matches:
     raise SystemExit(f"No public Oracle SQL Developer Linux {package_arch} VSIX was found.")
+match = max(matches, key=lambda item: tuple(map(int, item.group(1).split("."))))
 
 url = match.group(0)
 filename = url.rsplit("/", 1)[-1]
@@ -77,6 +78,20 @@ version=$2
 expected_checksum=$3
 filename=$4
 target_file="$target_dir/$filename"
+selection_file="$target_dir/.selected-linux-$package_arch-vsix"
+
+select_package() {
+  if [ -L "$selection_file" ] || { [ -e "$selection_file" ] && [ ! -f "$selection_file" ]; }; then
+    echo "Refusing to replace an invalid VSIX selection path: $selection_file" >&2
+    exit 2
+  fi
+  selection_stage=$(mktemp "$target_dir/.selected-vsix.XXXXXX")
+  printf '%s\n' "$filename" > "$selection_stage"
+  chmod 644 "$selection_stage"
+  mv "$selection_stage" "$selection_file"
+  selection_stage=
+  printf '%s\n' "$version"
+}
 
 checksum_for() {
   if command -v sha256sum >/dev/null 2>&1; then
@@ -104,9 +119,14 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
 PY
 }
 
+if [ -L "$target_file" ]; then
+  echo "Refusing a symlinked VSIX: $target_file" >&2
+  exit 2
+fi
 if [ -f "$target_file" ]; then
   if verify_vsix "$target_file"; then
-    echo "Oracle SQL Developer for VS Code $version is already available: $target_file"
+    echo "Oracle SQL Developer for VS Code $version is already available: $target_file" >&2
+    select_package
     exit 0
   fi
   echo "Refusing to overwrite an existing VSIX with a different checksum: $target_file" >&2
@@ -120,7 +140,7 @@ if [ -e "$temp_file" ]; then
   exit 2
 fi
 
-echo "Downloading Oracle SQL Developer for VS Code $version ($package_arch) to $target_file"
+echo "Downloading Oracle SQL Developer for VS Code $version ($package_arch) to $target_file" >&2
 curl -fL --retry 3 --connect-timeout 30 "$download_url" --output "$temp_file"
 
 if ! verify_vsix "$temp_file"; then
@@ -128,10 +148,11 @@ if ! verify_vsix "$temp_file"; then
   exit 1
 fi
 
-if [ -e "$target_file" ]; then
+if [ -e "$target_file" ] || [ -L "$target_file" ]; then
   echo "Refusing to overwrite a file created during the download: $target_file" >&2
   exit 2
 fi
 
 mv "$temp_file" "$target_file"
-echo "Verified Oracle SQL Developer for VS Code $version: $target_file"
+echo "Verified Oracle SQL Developer for VS Code $version: $target_file" >&2
+select_package
