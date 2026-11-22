@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+SNAPSHOT=false
+case "${1-}" in
+  '') ;;
+  --snapshot) SNAPSHOT=true ;;
+  *) printf 'Usage: %s [--snapshot]\n' "$0" >&2; exit 2 ;;
+esac
+[[ $# -le 1 ]] || { printf 'Expected at most one argument.\n' >&2; exit 2; }
+
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd)"
 APP_ID=100
@@ -18,31 +26,31 @@ SQLCL_BIN="$(compose exec -T vscode /usr/local/bin/resolve_sqlcl.sh)"
 compose exec -T vscode test -x "$SQLCL_BIN"
 [[ -d "$PROJECTS_DIR" ]] || { printf '%s\n' "The repository workspace directory is missing: $PROJECTS_DIR" >&2; exit 1; }
 
-RUN_ID="$(date '+%Y%m%d-%H%M%S')"
-SQL_OUTPUT_DIR="$SQL_EXPORT_ROOT/$RUN_ID"
-if [[ -e "$SQL_OUTPUT_DIR" ]]; then
-  printf 'Refusing to overwrite an existing export run: %s\n' "$RUN_ID" >&2
-  exit 1
-fi
-
-mkdir -p "$SQL_EXPORT_ROOT" "$(dirname "$APP_SOURCE_DIR")"
-mkdir "$SQL_OUTPUT_DIR"
 APEXLANG_STAGE_ROOT="$(mktemp -d "$PROJECTS_DIR/.apexlang-export.XXXXXX")"
 APEXLANG_OUTPUT_DIR="$APEXLANG_STAGE_ROOT/export"
-mkdir "$APEXLANG_OUTPUT_DIR"
 cleanup() { rm -rf -- "$APEXLANG_STAGE_ROOT"; }
 trap cleanup EXIT HUP INT TERM
-CONTAINER_SQL_OUTPUT_DIR="/home/coder/project/sql_export/$RUN_ID"
+mkdir "$APEXLANG_OUTPUT_DIR"
 CONTAINER_APEXLANG_OUTPUT_DIR="/home/coder/project/$(basename "$APEXLANG_STAGE_ROOT")/export"
 
-compose exec -T vscode "$SQLCL_BIN" -L -S -name 'GENDEV Playground' <<SQLCL
-apex export -applicationid "$APP_ID" -exptype SQL -dir "$CONTAINER_SQL_OUTPUT_DIR" -skipExportDate -expOriginalIds
-apex export -applicationid "$APP_ID" -exptype APEXLANG -dir "$CONTAINER_APEXLANG_OUTPUT_DIR" -skipExportDate -expOriginalIds
-exit
-SQLCL
+if ! "$SNAPSHOT"; then
+  RUN_ID="$(date '+%Y%m%d-%H%M%S')"
+  SQL_OUTPUT_DIR="$SQL_EXPORT_ROOT/$RUN_ID"
+  mkdir -p "$SQL_EXPORT_ROOT"
+  mkdir "$SQL_OUTPUT_DIR"
+  CONTAINER_SQL_OUTPUT_DIR="/home/coder/project/sql_export/$RUN_ID"
+fi
 
-printf 'Official APEX SQL export written to %s\n' "$SQL_OUTPUT_DIR"
-[[ -s "$SQL_OUTPUT_DIR/f${APP_ID}.sql" ]] || { printf '%s\n' 'Official SQL export is missing or empty.' >&2; exit 1; }
+{
+  if ! "$SNAPSHOT"; then
+    printf 'apex export -applicationid %s -exptype SQL -dir "%s" -skipExportDate -expOriginalIds\n' "$APP_ID" "$CONTAINER_SQL_OUTPUT_DIR"
+  fi
+  printf 'apex export -applicationid %s -exptype APEXLANG -dir "%s" -skipExportDate -expOriginalIds\nexit\n' "$APP_ID" "$CONTAINER_APEXLANG_OUTPUT_DIR"
+} | compose exec -T vscode "$SQLCL_BIN" -L -S -name 'GENDEV Playground'
+if ! "$SNAPSHOT"; then
+  [[ -s "$SQL_OUTPUT_DIR/f${APP_ID}.sql" ]] || { printf '%s\n' 'Official SQL export is missing or empty.' >&2; exit 1; }
+  printf 'Official APEX SQL export written to %s\n' "$SQL_OUTPUT_DIR"
+fi
 APP_FILE="$(find "$APEXLANG_OUTPUT_DIR" -type f -name application.apx -print -quit)"
 [[ -n "$APP_FILE" ]] || { printf '%s\n' 'APEXlang export did not contain application.apx; existing source was preserved.' >&2; exit 1; }
 NEW_APP_DIR="$(dirname "$APP_FILE")"
@@ -50,6 +58,12 @@ NEW_APP_DIR="$(dirname "$APP_FILE")"
   printf '%s\n' 'APEXlang export is incomplete; existing source was preserved.' >&2
   exit 1
 }
+
+if "$SNAPSHOT"; then
+  trap - EXIT HUP INT TERM
+  printf 'Installed APEXlang snapshot for comparison: %s\n' "$NEW_APP_DIR"
+  exit 0
+fi
 
 # Deployment settings belong to this local target. The official export omits
 # workspace.name; preserve the already validated target and runtime overrides.

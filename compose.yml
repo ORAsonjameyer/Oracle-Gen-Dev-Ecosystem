@@ -6,7 +6,6 @@ services:
     volumes:
       - ora_db_vol26ai:/opt/oracle/oradata
       - "./skills/apex-gen-dev-ecosystem/db/init:/container-entrypoint-initdb.d:ro"
-      - "./skills/apex-gen-dev-ecosystem/db/init/040_db_vector_search.sql:/container-entrypoint-startdb.d/040_db_vector_search.sql:ro"
       - "${ONNX_HOST_DIR:-./workdir/downloads/onnx}:/opt/oracle/onnx:ro"
     networks:
       - ora_app_network

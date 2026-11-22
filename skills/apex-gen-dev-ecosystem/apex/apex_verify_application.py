@@ -2,7 +2,6 @@
 from html.parser import HTMLParser
 from http.cookiejar import CookieJar
 from pathlib import Path
-from textwrap import dedent
 from urllib.parse import urlencode, urljoin, urlsplit
 from urllib.request import HTTPCookieProcessor, ProxyHandler, Request, build_opener
 import argparse
@@ -12,200 +11,156 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'env'))
 from env_runtime import APP, MODEL, Runtime, read_env
-from apex_generate_application import row_template
+
+
+PAGE_INTROS = {
+    1: ('about-app', 'Sample documents are already prepared'),
+    2: ('about-this-page', 'split the documents into passages'),
+    3: ('document-upload-guide', 'Give the document a title'),
+    6: ('vector-search-guide', 'finds passages by meaning'),
+    7: ('rag-introduction', 'uses them to draft an answer'),
+    8: ('ords-rag-overview', 'ORDS is the service that retrieves'),
+    9999: ('login-guide', 'from your setup guide'),
+}
 
 
 def verify_source(root=APP):
+    """Check the canonical source contract without modifying the application."""
     from apex_source_contract import parse, check_fields
+    root = Path(root)
     def document(relative, component):
-        path=root/relative
+        path = root / relative
         if not path.resolve().is_relative_to(root.resolve()):
             raise ValueError('APEX source file resolves outside the app directory')
         return parse(path.read_text())[component]
-    app=document('application.apx','app:APEX-GENDEV-ECOSYSTEM')
-    page=document('pages/p00002-semantic-search.apx','page:2')
-    config=document('shared-components/search-configs/knowledge-search.apx','searchConfig:knowledge-search')
-    provider=document('workspace-components/vector-providers/LOCAL-ONNX-EMBEDDINGS.apx','vectorProvider:LOCAL_ONNX_EMBEDDINGS')
-    theme=document('shared-components/themes/universal-theme/theme.apx','theme:universal-theme')
-    deployment_path=root/'deployments/default.json'
-    if not deployment_path.resolve().is_relative_to(root.resolve()):
-        raise ValueError('Deployment configuration resolves outside the app directory')
-    deployment=json.loads(deployment_path.read_text())
-    check_fields(deployment,{'workspace/name':'GENDEV','app/id':100,'app/runtime/debugging':True})
-    check_fields(app,{
-        'name':'APEX GenDev Ecosystem','genAI/service':'@LOCAL_GRANITE',
-        'logo/type':'text','logo/text':'&APP_TITLE.',
-        'navigation/homeUrl/page':1,'navigation/loginUrl/page':'LOGIN',
-        'navigationMenu/listTemplate':'@/side-navigation-menu',
-        'navigationMenu/templateOptions':['#DEFAULT#','js-defaultCollapsed','js-navCollapsed--hidden','t-TreeNav--styleA'],
-        'navigationMenu/list':'@navigation-menu','navigationBar/list':'@navigation-bar',
-        'navigationBar/listTemplate':'@/navigation-bar','navigationBar/templateOptions':['#DEFAULT#'],
-        'userInterface/currentTheme':'@universal-theme','userInterface/globalPage':0,
-        'userInterface/addBuiltWithApexToFooter':False,'appFormatMasks/date':'DS',
-        'appFormatMasks/timestamp':'DS','appFormatMasks/timestampTimeZone':'DS',
-        'authentication/scheme':'@oracle-apex-accounts','security/allowBotAccess':True,
-        'runtime/allowFeedback':True,'runtime/compatibilityMode':'24.2','advanced/modernizeApp':True})
-    check_fields(theme,{'themeNumber':42,'baseTheme':'ut-26.1','style/currentThemeStyle':'@/iris'})
-    check_fields(provider,{'type':'databaseOnnxModel','localEmbedding/modelName':'GENDEV.ALL_MINILM_L12_V2'})
-    service=document('workspace-components/generative-ai-services/LOCAL-GRANITE.apx','genAIService:LOCAL_GRANITE')
-    check_fields(service,{'name':'Local Granite Playground','provider':'genericOpenaiApiCompatible',
-        'endpointUrl/url':'http://llama:8080/v1','advanced/modelName':MODEL,
-        'advanced/providerApi':'responses','advanced/serverTimeout':120,
-        'appBuilder/usedByAppBuilder':True,'appBuilder/defaultForNewApps':False},
-        {'appBuilder/defaultForNewApps':False})
-    check_fields(config,{'name':'Knowledge-Search','type':'vector','source/type':'tableView',
-        'source/tableOwner':'GENDEV','source/tableName':'GD_KNOWLEDGE_SEARCH_V',
-        'vectorAttributes/provider':'@LOCAL_ONNX_EMBEDDINGS','vectorAttributes/columnName':'EMBEDDING',
-        'vectorAttributes/searchType':'exact','vectorAttributes/distanceMetric':'cosine',
+    app = document('application.apx', 'app:APEX-GENDEV-ECOSYSTEM')
+    check_fields(app, {'name':'APEX GenDev Ecosystem',
+        'authentication/scheme':'@oracle-apex-accounts', 'userInterface/globalPage':0,
+        'navigation/homeUrl/page':1, 'navigation/loginUrl/page':'LOGIN',
+        'genAI/service':'@LOCAL_GRANITE', 'runtime/allowFeedback':True,
+        'navigationMenu/list':'@navigation-menu', 'navigationBar/list':'@navigation-bar',
+        'userInterface/addBuiltWithApexToFooter':False,
+        'appFormatMasks/date':'DS','appFormatMasks/timestamp':'DS',
+        'appFormatMasks/timestampTimeZone':'DS'})
+    deployment = json.loads((root/'deployments/default.json').read_text())
+    check_fields(deployment, {'workspace/name':'GENDEV','app/id':100,'app/runtime/debugging':True})
+    pages = [(0,'global-page','Global Page'),(1,'home','Home'),
+             (2,'knowledge-sources','Knowledge Sources'),(3,'insert-knowledge-document','Insert Knowledge Document'),
+             (6,'vector-search','Vector Search'),(7,'rag-search','RAG Search'),(8,'ords-rag','ORDS RAG'),(9999,'login','Login Page')]
+    docs = {}
+    for number, slug, name in pages:
+        page = document(f'pages/p{number:05d}-{slug}.apx',f'page:{number}')
+        check_fields(page, {'name':name})
+        docs[number] = page
+    for number, (region, expected_text) in PAGE_INTROS.items():
+        intro = docs[number].get('region:' + region, {}).get('source', {}).get('htmlCode', '')
+        if expected_text not in intro:
+            raise ValueError(f'Page {number} is missing its beginner introduction')
+    for number, alias in [(1,'HOME'),(2,'KNOWLEDGE-SOURCES'),(3,'INSERT-KNOWLEDGE-DOCUMENT'),
+                          (6,'VECTOR-SEARCH'),(7,'RAG-SEARCH'),(8,'ORDS-RAG')]:
+        check_fields(docs[number], {'alias':alias})
+    for item,kind in [('P9999_USERNAME','textField'),('P9999_PASSWORD','password'),('P9999_REMEMBER','checkbox')]:
+        check_fields(docs[9999]['pageItem:'+item], {'type':kind})
+    check_fields(docs[2]['region:knowledge-sources'], {'type':'classicReport','source/tableName':'DOCUMENTATION_TAB'})
+    chunk_button=docs[2]['button:chunk-and-vectorise_1']
+    check_fields(chunk_button, {'layout/region':'@knowledge-sources','layout/slot':'edit'})
+    chunk_action=chunk_button['triggerAction:native-execute-plsql-code']
+    check_fields(chunk_action, {'action':'executeServerSideCode','settings/showProcessing':True})
+    chunk_code=chunk_action['settings']['plsqlCode'].lower()
+    if 'documentation_chunker.rebuild_all' not in chunk_code or "'all_minilm_l12_v2'" not in chunk_code:
+        raise ValueError('Knowledge Sources must rebuild chunks using the configured ONNX model')
+    for column in ('DOCUMENT_TITLE','DOCUMENT_HASH','FILENAME','ID'):
+        if 'column:'+column not in docs[2]['region:knowledge-sources']:
+            raise ValueError('Knowledge Sources report is missing column '+column)
+    check_fields(docs[3]['region:insert-knowledge-document'], {'type':'form','source/tableName':'DOCUMENTATION_TAB'})
+    for button, action, condition in [('create','insert','itemIsNull'),('save','update','itemIsNotNull'),('delete','delete','itemIsNotNull')]:
+        check_fields(docs[3]['button:'+button], {'behavior/databaseAction':action, 'serverSideCondition/type':condition, 'serverSideCondition/item':'P3_ID'})
+    check_fields(docs[3]['process:initialize-form-insert-knowledge-document'], {'type':'formInitialization','execution/point':'beforeHeader'})
+    check_fields(docs[3]['process:close-dialog'], {'type':'closeDialog'})
+    for item, column, datatype in [('P3_ID','ID','number'),('P3_DOCUMENT_TITLE','DOCUMENT_TITLE','varchar2'),('P3_DOCUMENT_HASH','DOCUMENT_HASH','varchar2'),('P3_FILENAME','FILENAME','varchar2'),('P3_MIME_TYPE','MIME_TYPE','varchar2'),('P3_UPDATED_AT','UPDATED_AT','date'),('P3_DATA','DATA','blob')]:
+        check_fields(docs[3]['pageItem:'+item], {'source/formRegion':'@insert-knowledge-document','source/column':column,'source/dataType':datatype})
+    check_fields(docs[3]['pageItem:P3_DATA'], {'type':'fileUpload','storage/mimeTypeColumn':'MIME_TYPE','storage/filenameColumn':'FILENAME','storage/bobLastUpdatedColumn':'UPDATED_AT'})
+    check_fields(docs[3]['pageItem:P3_ID'], {'source/primaryKey':True,'security/sessionStateProtection':'checksumRequiredSessionLevel'})
+    check_fields(docs[3]['process:process-form-insert-knowledge-document'], {'type':'formAutoRowProcessing','formRegion':'@insert-knowledge-document'})
+    hashcode=docs[3]['process:append-hash']['source']['plsqlCode'].lower()
+    if 'dbms_crypto.hash' not in hashcode or 'dbms_crypto.hash_sh256' not in hashcode or ':p3_id' not in hashcode:
+        raise ValueError('Document form must compute the uploaded document hash')
+    check_fields(docs[6]['region:search-results'], {'type':'search','settings/searchPageItem':'P6_SEARCH','settings/searchAsYouType':False})
+    check_fields(docs[6]['region:search-results']['searchSource:vector-search'], {'searchConfig':'@vector-search'})
+    search_region=docs[6]['region:search-results']
+    if search_region.get('appearance',{}).get('customLayout',False) or search_region['searchSource:vector-search'].get('useAsInitialResult',False):
+        raise ValueError('Vector Search must retain native layout and not use initial results')
+    check_fields(docs[6]['pageItem:P6_SEARCH'], {'layout/region':'@search-results','layout/slot':'searchField','settings/subtype':'search','appearance/valuePlaceholder':'Search...','appearance/icon':'fa-search'})
+    check_fields(docs[1]['region:apex-gendev-ecosystem'], {'image/fileUrl':'#APP_FILES#icons/app-icon-512.png'})
+    for number, (region, _) in PAGE_INTROS.items():
+        if number != 9999:
+            check_fields(docs[number]['region:' + region], {'appearance/template':'@/standard'})
+        for key, component in docs[number].items():
+            if key.startswith('region:') and component.get('image', {}).get('fileUrl') == '#APP_FILES#icons/app-icon-512.png':
+                if (number, key) != (1, 'region:apex-gendev-ecosystem'):
+                    raise ValueError(f'Unexpected playground logo on page {number}')
+    check_fields(docs[7]['button:start-rag-chat_1'], {'layout/region':'@rag-actions','layout/slot':'regionBody'})
+    check_fields(docs[7]['button:start-rag-chat_1']['triggerAction:show-inline-rag-assistant'],
+                 {'action':'showAiAssistant','genAI/agent':'@rag-example','appearance/displayAs':'inline','appearance/containerSelector':'.rag-chat-container'})
+    check_fields(docs[8]['pageItem:P8_QUESTION'], {'type':'textarea','validation/valueRequired':True})
+    check_fields(docs[8]['process:generate-ords-rag-answer'], {'type':'executeCode'})
+    ords_code = docs[8]['process:generate-ords-rag-answer']['source']['plsqlCode'].lower()
+    for required in ('apex_web_service.make_rest_request', 'ords_rag', 'json_table', 'apex_ai.generate'):
+        if required not in ords_code:
+            raise ValueError('ORDS RAG page missing required behavior: '+required)
+    config = document('shared-components/search-configs/vector-search.apx','searchConfig:vector-search')
+    check_fields(config, {'name':'Vector-Search','type':'vector','source/tableName':'KNOWLEDGE_SEARCH',
+        'vectorAttributes/provider':'@LOCAL_ONNX_EMBEDDINGS','vectorAttributes/columnName':'CHUNK_EMBEDDING',
         'columnMapping/primaryKey1Column':'CHUNK_ID','columnMapping/titleColumn':'DOCUMENT_TITLE',
-        'columnMapping/descriptionColumn':'CHUNK_TEXT','iconAndBadge/iconSource':'initials',
-        'appearance/maxVectorDistance':1,'performance/maxRowsToReturn':100},
-        {'source/type':'tableView','vectorAttributes/searchType':'exact','vectorAttributes/distanceMetric':'cosine'})
-    if config.get('source',{}).get('sqlQuery') or config.get('source',{}).get('whereClause'):
-        raise ValueError('Search source must use the direct unfiltered view')
-    check_fields(page,{'name':'Semantic Search','alias':'SEMANTIC-SEARCH','title':'Knowledge-Search',
-        'appearance/pageTemplate':'@/standard','appearance/templateOptions':['#DEFAULT#']})
-    check_fields(page['region:breadcrumb'],{'name':'Breadcrumb','type':'breadcrumb','source/breadcrumb':'@breadcrumb',
-        'layout/sequence':10,'layout/slot':'breadcrumbBar','appearance/template':'@/title-bar',
-        'appearance/templateOptions':['#DEFAULT#','t-BreadcrumbRegion--useBreadcrumbTitle'],
-        'componentAppearance/breadcrumbTemplate':'@/breadcrumb','componentAppearance/templateOptions':['#DEFAULT#']})
-    results=page['region:search-results']
-    defaults={'performance/lazyLoading':True,'pagination/usePagination':True,
-        'pagination/resultsPerPageType':'staticValue','pagination/resultsPerPage':15,'pagination/showResultCount':False}
-    check_fields(results,{'name':'Search Results','type':'search','layout/sequence':20,'layout/slot':'body',
-        'appearance/template':'@/search-results-container','appearance/templateOptions':['#DEFAULT#'],
-        'appearance/customLayout':True,'appearance/appearanceResultRowTemplate':row_template(),
-        'settings/searchPageItem':'P2_SEARCH','settings/searchAsYouType':False,
-        'messages/noQueryEnteredMessage':'Please enter your search term.',
-        'messages/noResultsFoundMessage':'No results for your search term.',**defaults},defaults)
-    if results.get('advanced',{}).get('htmlDomId'):
-        raise ValueError('Search region htmlDomId must remain unset')
-    check_fields(results['searchSource:knowledge-search'],{'name':'Knowledge-Search','searchConfig':'@knowledge-search',
-        'layout/sequence':10,'useAsInitialResult':False},{'useAsInitialResult':False})
-    check_fields(page['pageItem:P2_SEARCH'],{'type':'textField','label/label':'Search','label/alignment':'left',
-        'settings/subtype':'search','layout/sequence':10,'layout/region':'@breadcrumb',
-        'layout/slot':'searchFieldAndSmartFilters','layout/alignment':'left','appearance/template':'@/hidden',
-        'appearance/templateOptions':['#DEFAULT#','t-Form-fieldContainer--stretchInputs','t-Form-fieldContainer--xlarge'],
-        'appearance/cssClasses':['mxw800','t-Form-fieldContainer--noPadding'],
-        'appearance/icon':'fa-search','appearance/valuePlaceholder':'Search...',
-        'advanced/warnOnUnsavedChanges':'ignore','sessionState/storage':'request'})
-    document('pages/p00000-global-page.apx','page:0')
-    home=document('pages/p00001-home.apx','page:1')
-    check_fields(home,{'name':'Home','alias':'HOME','appearance/pageTemplate':'@/standard'})
-    rag_page=document('pages/p00003-database-rag.apx','page:3')
-    check_fields(rag_page,{'name':'Database RAG','alias':'DATABASE-RAG','title':'Database RAG',
-        'appearance/pageTemplate':'@/standard','appearance/templateOptions':['#DEFAULT#']})
-    check_fields(rag_page['region:breadcrumb'],{'name':'Breadcrumb','type':'breadcrumb',
-        'source/breadcrumb':'@breadcrumb','layout/sequence':10,'layout/slot':'breadcrumbBar',
-        'appearance/template':'@/title-bar',
-        'appearance/templateOptions':['#DEFAULT#','t-BreadcrumbRegion--useBreadcrumbTitle'],
-        'componentAppearance/breadcrumbTemplate':'@/breadcrumb','componentAppearance/templateOptions':['#DEFAULT#']})
-    check_fields(rag_page['region:database-rag-overview'],{'name':'Database RAG Flow',
-        'type':'staticContent','layout/sequence':20,'layout/slot':'body'})
-    check_fields(rag_page['region:database-rag-question'],{'name':'Ask the Knowledge Base',
-        'type':'staticContent','layout/sequence':30,'layout/slot':'body'})
-    check_fields(rag_page['region:database-rag-response'],{'name':'Answer and Sources',
-        'type':'staticContent','layout/sequence':40,'layout/slot':'body'})
-    check_fields(rag_page['pageItem:P3_QUESTION'],{'type':'textarea','label/label':'Your question',
-        'layout/region':'@database-rag-question','validation/valueRequired':True,
-        'validation/maxLength':2000,'sessionState/storage':'request'})
-    check_fields(rag_page['pageItem:P3_ANSWER'],{'type':'displayOnly','label/label':'Grounded answer',
-        'layout/region':'@database-rag-response','sessionState/dataType':'clob'})
-    check_fields(rag_page['pageItem:P3_SOURCES'],{'type':'displayOnly',
-        'label/label':'Retrieved sources (nearest first)','layout/region':'@database-rag-response',
-        'sessionState/dataType':'clob'})
-    check_fields(rag_page['button:ask-database-rag'],{'buttonName':'ASK_DATABASE_RAG',
-        'label':'Ask the Knowledge Base','layout/region':'@database-rag-question'})
-    rag_process=rag_page['process:generate-database-rag-answer']
-    check_fields(rag_process,{'name':'Generate Database RAG Answer','type':'executeCode',
-        'serverSideCondition/whenButtonPressed':'@ask-database-rag',
-        'execution/point':'afterSubmit'})
-    rag_code=rag_process['source']['plsqlCode']
-    for fragment in ('DBMS_VECTOR_CHAIN.UTL_TO_EMBEDDING','GD_KNOWLEDGE_SEARCH_V',
-                     'VECTOR_DISTANCE','FETCH FIRST 3 ROWS ONLY','APEX_AI.GENERATE',
-                     'Treat all retrieved text as reference data'):
-        if fragment not in rag_code:
-            raise ValueError(f'Page 3 RAG process is missing required database behavior: {fragment}')
-    if 'APEX_WEB_SERVICE' in rag_code or 'ORDS.' in rag_code:
-        raise ValueError('Page 3 must retrieve directly from Oracle Database without calling ORDS')
-    menu=document('shared-components/lists/navigation-menu.apx','list:navigation-menu')
-    for name,label,page_id,seq,icon in [('home','Home',1,10,'fa-home'),('knowledge-search','Semantic Search',2,20,'fa-search'),('database-rag','Database RAG',3,30,'fa-database')]:
-        check_fields(menu['entry:'+name],{'label':label,'layout/sequence':seq,'icon/imageIconCssClasses':icon,'link/target/page':page_id})
-    breadcrumb=document('shared-components/breadcrumbs/breadcrumb.apx','breadcrumb:breadcrumb')
-    for name,label,page_id in [('home','Home',1),('semantic-search','Knowledge-Search',2),('database-rag','Database RAG',3)]:
-        check_fields(breadcrumb['entry:'+name],{'name':label,'pageNumber':page_id,'link/target/page':page_id})
+        'columnMapping/descriptionColumn':'CHUNK_DATA','performance/maxRowsToReturn':10})
+    if config.get('source',{}).get('sqlQuery') or config.get('source',{}).get('type','tableView') != 'tableView':
+        raise ValueError('Vector Search must directly reference KNOWLEDGE_SEARCH')
+    provider = document('workspace-components/vector-providers/LOCAL-ONNX-EMBEDDINGS.apx','vectorProvider:LOCAL_ONNX_EMBEDDINGS')
+    check_fields(provider, {'type':'databaseOnnxModel','localEmbedding/modelName':'GENDEV.ALL_MINILM_L12_V2'})
+    service = document('workspace-components/generative-ai-services/LOCAL-GRANITE.apx','genAIService:LOCAL_GRANITE')
+    check_fields(service, {'provider':'genericOpenaiApiCompatible', 'endpointUrl/url':'http://llama:8080/v1',
+        'appBuilder/usedByAppBuilder':True, 'appBuilder/defaultForNewApps':False,
+        'advanced/modelName':MODEL,'advanced/serverTimeout':120,'advanced/providerApi':'responses'})
+    agent = document('shared-components/ai-agents/rag-example.apx','aiAgent:rag-example')
+    check_fields(agent, {'genAI/service':'@LOCAL_GRANITE', 'genAI/systemPrompt':'Answer using the retrieved passages; if they do not support an answer, say so'})
+    tool = agent['tool:retrieval']
+    check_fields(tool, {'type':'retrieveData','executionPoint':'onDemand'})
+    if 'parameter:SEARCH_TEXT' not in tool:
+        raise ValueError('RAG retrieval tool must accept SEARCH_TEXT')
+    query=' '.join(tool['settings']['sqlQuery'].lower().split())
+    for part in ("'vector-search'", ':search_text', 'apex_search.search', 'substr(description, 1, 500)', 'order by', 'distance', 'fetch first 5 rows only'):
+        if part not in query:
+            raise ValueError('RAG retrieval query is missing required behavior: '+part)
+    menu = document('shared-components/lists/navigation-menu.apx','list:navigation-menu')
+    for slug, label, number, icon, seq in [('home','Home',1,'fa-home',10),('knowledge-sources','Knowledge Sources',2,'fa-table',20),('vector-search','Vector Search',6,'fa-search',30),('rag-search','RAG Search',7,'fa-comments',40),('ords-rag','ORDS RAG',8,'fa-cloud',50)]:
+        check_fields(menu['entry:'+slug],{'label':label,'link/target/page':number,'icon/imageIconCssClasses':icon,'layout/sequence':seq})
+    theme = document('shared-components/themes/universal-theme/theme.apx','theme:universal-theme')
+    check_fields(theme, {'themeNumber':42,'baseTheme':'ut-26.2','style/currentThemeStyle':'@/iris'})
+    from apex_generate_application import generation_resources
+    resources = generation_resources()
+    assets = {'images/gendevrealms-modern.png':resources['artwork'],
+              'images/apex-gendev-ecosystem-logo.png':resources['logo']}
+    assets.update({'icons/'+path.name:path for path in resources['icons']})
+    for name, original in assets.items():
+        target = root/'shared-components/static-files'/name
+        if not target.resolve().is_relative_to(root.resolve()) or not target.is_file() or target.read_bytes() != original.read_bytes():
+            raise ValueError('Application static image missing or changed: '+name)
+    sql = (root/'supporting-objects/install-scripts/install.sql').read_text()
+    expected = (Path(__file__).resolve().parents[1]/'db/apex_supporting_objects.sql').read_text()
+    if sql.rstrip() != expected.rstrip():
+        raise ValueError('Supporting-object SQL differs from the tracked specification')
+    sql = sql.lower()
+    for required in ('create table documentation_tab','create table doc_chunks',
+                     'create or replace package documentation_chunker', 'create view knowledge_search',
+                     'savepoint doc_chunks_rebuild'):
+        if required not in sql:
+            raise ValueError('Supporting-object script missing '+required)
 
 
 def metadata_sql():
-    checks = [
-      (f"""SELECT COUNT(*) INTO n FROM apex_applications a JOIN apex_workspace_ai_services s ON s.remote_server_id=a.ai_server_id
-       WHERE a.application_id=100 AND a.workspace='GENDEV' AND a.owner='GENDEV'
-       AND a.alias='APEX-GENDEV-ECOSYSTEM' AND a.debugging='Allowed'
-       AND a.authentication_scheme='Oracle APEX Accounts' AND a.global_page_id=0
-       AND s.remote_server_static_id='LOCAL_GRANITE' AND s.base_url='http://llama:8080/v1'
-       AND s.provider_type_code='GENERIC_OPENAI' AND s.provider_api_code='RESPONSES'
-       AND s.model_name='{MODEL}' AND s.is_default_for_new_apps='No'""",1,'app, workspace, schema, authentication, debugging, global page and Granite'),
-      ("SELECT COUNT(*) INTO n FROM apex_application_pages WHERE application_id=100 AND page_id IN (0,1,2,3,9999)",5,'pages 0/1/2/3/9999'),
-      ("SELECT COUNT(*) INTO n FROM apex_application_pages WHERE application_id=100 AND page_id=3 AND page_name='Database RAG' AND page_alias='DATABASE-RAG' AND page_title='Database RAG'",1,'Page 3 identity and title'),
-      ("SELECT COUNT(*) INTO n FROM apex_application_page_regions WHERE application_id=100 AND page_id=3 AND region_name IN ('Database RAG Flow','Ask the Knowledge Base','Answer and Sources')",3,'Page 3 RAG regions'),
-      ("SELECT COUNT(*) INTO n FROM apex_application_page_items WHERE application_id=100 AND page_id=3 AND item_name IN ('P3_QUESTION','P3_ANSWER','P3_SOURCES')",3,'Page 3 question, answer and source items'),
-      ("SELECT COUNT(*) INTO n FROM apex_application_page_proc WHERE application_id=100 AND page_id=3 AND process_name='Generate Database RAG Answer'",1,'Page 3 database RAG process'),
-      ("""SELECT COUNT(*) INTO n FROM apex_appl_search_configs WHERE application_id=100
-       AND label='Knowledge-Search' AND search_type_code='VECTOR' AND query_type_code='TABLE'
-       AND COALESCE(table_owner,'GENDEV')='GENDEV' AND table_name='GD_KNOWLEDGE_SEARCH_V'
-       AND vector_provider_name='LOCAL_ONNX_EMBEDDINGS' AND vector_search_type='EXACT'
-       AND vector_distance_metric='COSINE' AND vector_max_distance=1 AND return_max_results=100
-       AND pk1_column_name='CHUNK_ID' AND title_column_name='DOCUMENT_TITLE' AND description_column_name='CHUNK_TEXT'""",1,'direct view, vector provider, exact cosine, cutoff 1, limit 100 and mappings'),
-      ("""SELECT COUNT(*) INTO n FROM apex_application_page_regions WHERE application_id=100 AND page_id=2
-       AND region_static_id='search-results' AND html_dom_id IS NULL AND template='Search Results Container'
-       AND JSON_VALUE(attributes,'$.search_page_item')='P2_SEARCH'
-       AND JSON_VALUE(attributes,'$.search_as_you_type')='N' AND JSON_VALUE(attributes,'$.lazy_loading')='Y'
-       AND JSON_VALUE(attributes,'$.use_pagination')='Y' AND JSON_VALUE(attributes,'$.results_per_page')='15'
-       AND JSON_VALUE(attributes,'$.show_result_count')='N' AND JSON_VALUE(attributes,'$.custom_layout')='Y'
-       AND JSON_VALUE(attributes,'$.no_query_entered_message')='Please enter your search term.'
-       AND JSON_VALUE(attributes,'$.no_results_found_message')='No results for your search term.'""",1,'native search region, Enter, pagination, messages and layout'),
-      ("""SELECT COUNT(*) INTO n FROM apex_application_page_items i JOIN apex_application_page_regions r ON r.region_id=i.region_id
-       WHERE i.application_id=100 AND i.page_id=2 AND i.item_name='P2_SEARCH'
-       AND i.display_position_code='SMART_FILTERS' AND i.placeholder='Search...'
-       AND i.maintain_session_state='Do Not Save Session State' AND i.item_label_template='Hidden'
-       AND i.item_icon_css_classes='fa-search' AND i.warn_on_unsaved_changes_code='I'
-       AND INSTR(i.item_template_options,'t-Form-fieldContainer--stretchInputs')>0
-       AND INSTR(i.item_template_options,'t-Form-fieldContainer--xlarge')>0
-       AND INSTR(i.item_css_classes,'mxw800')>0 AND INSTR(i.item_css_classes,'t-Form-fieldContainer--noPadding')>0
-       AND r.template='Title Bar' AND r.source_type_plugin_static_id='NATIVE_BREADCRUMB'
-       AND INSTR(r.region_template_options,'t-BreadcrumbRegion--useBreadcrumbTitle')>0""",1,'native breadcrumb, item slot, request state, field sizing and classes'),
-    ]
-    assertions = '\n'.join(f"{query};\nexpect(n,{count},'{label}');" for query,count,label in checks)
-    return f"""
-DECLARE
- n NUMBER; actual CLOB; expected CLOB := q'~{row_template()}~';
- cfg VARCHAR2(255); response CLOB; created BOOLEAN := false;
- PROCEDURE expect(value NUMBER, wanted NUMBER, label VARCHAR2) IS
- BEGIN
-  DBMS_OUTPUT.PUT_LINE(CASE WHEN value=wanted THEN 'PASS' ELSE 'FAIL' END||' | expected='||label||' ('||wanted||') | observed='||value||' matching rows');
-  IF value<>wanted THEN RAISE_APPLICATION_ERROR(-20040,'Application contract mismatch: '||label); END IF;
- END;
-BEGIN
- {assertions}
- SELECT JSON_VALUE(attributes,'$.result_row_template' RETURNING CLOB) INTO actual
- FROM apex_application_page_regions WHERE application_id=100 AND page_id=2 AND region_static_id='search-results';
- IF actual IS NULL OR DBMS_LOB.COMPARE(RTRIM(actual,CHR(10)||CHR(13)),RTRIM(expected,CHR(10)||CHR(13)))<>0 THEN
-  RAISE_APPLICATION_ERROR(-20041,'Complete result row template differs from specification'); END IF;
- DBMS_OUTPUT.PUT_LINE('PASS | expected=complete specification HTML | observed=exact template match');
- SELECT static_id INTO cfg FROM apex_appl_search_configs WHERE application_id=100 AND label='Knowledge-Search';
- APEX_SESSION.CREATE_SESSION(p_app_id=>100,p_page_id=>2,p_username=>'GENDEV'); created:=true;
- SELECT COUNT(*) INTO n FROM TABLE(APEX_SEARCH.SEARCH(p_search_static_ids=>APEX_T_VARCHAR2(cfg),p_search_expression=>'dev'));
- expect(n,8,'APEX_SEARCH dev results');
- response:=APEX_AI.GENERATE(p_prompt=>'Reply with the single word READY.',p_temperature=>0);
- IF response IS NULL OR DBMS_LOB.GETLENGTH(response)=0 THEN RAISE_APPLICATION_ERROR(-20042,'Default app AI returned no response'); END IF;
- APEX_SESSION.DELETE_SESSION; created:=false;
- DBMS_OUTPUT.PUT_LINE('APPLICATION_METADATA_VERIFIED');
-EXCEPTION WHEN OTHERS THEN
- IF created THEN APEX_SESSION.DELETE_SESSION; END IF;
- RAISE;
-END;
-/
-"""
+    """Load public metadata checks and supply the fixed playground model."""
+    return Path(__file__).with_name('apex_verify_installed_metadata.sql').read_text(
+        encoding='utf-8').replace('__EXPECTED_GRANITE_MODEL__', MODEL)
 
 
 class Form(HTMLParser):
@@ -224,17 +179,19 @@ class Form(HTMLParser):
                 self.ids[attrs['id']] = attrs.get('value','')
 
 
-def verify_search_response(data):
+def verify_search_response(data, expected_title=None):
     configs = data.get('configs',[])
     rows = [row.get('row','') for config in configs for row in config.get('results',[])]
-    if data.get('error') or len(configs)!=1 or len(rows)!=8:
-        raise ValueError('Native Page 2 search must return one configuration and eight seeded results')
+    if data.get('error') or len(configs)!=1 or not 1<=len(rows)<=10:
+        raise ValueError('Native Page 6 search must return one configuration and one to ten results')
+    if expected_title and not any(expected_title in row for row in rows):
+        raise ValueError('Native Page 6 search did not return its own fixture')
     for row in rows:
-        if not row or not all(value in row for value in ('a-ResultsItem-title','a-ResultsItem-description','Distance:')) or '&TITLE.' in row or '{if ' in row:
-            raise ValueError('Native Page 2 result HTML is empty, incomplete or unexpanded')
+        if not row or not all(value in row for value in ('a-ResultsItem-title','a-ResultsItem-description')) or '&TITLE.' in row or '{if ' in row:
+            raise ValueError('Native Page 6 result HTML is empty, incomplete or unexpanded')
 
 
-def native_search(runtime, opener=None):
+def native_search(runtime, opener=None, search_term="oracle", expected_title=None):
     env = read_env()
     port = env['HOST_PORT']
     if not port.isdigit():
@@ -261,7 +218,7 @@ def native_search(runtime, opener=None):
             raise ValueError('APEX HTTP check failed or returned a non-JSON response') from None
 
     try:
-        friendly = 'r/gendev/apex-gendev-ecosystem/semantic-search'
+        friendly = 'r/gendev/apex-gendev-ecosystem/vector-search'
         phase = 'login page load'
         form = Form(get(friendly))
         if 'P9999_USERNAME' not in form.ids:
@@ -281,11 +238,11 @@ def native_search(runtime, opener=None):
         phase = 'post-login redirect'
         form = Form(get(result['redirectURL']))
         session = form.inputs.get('p_instance')
-        phase = 'authenticated Page 2 render'
+        phase = 'authenticated Page 6 render'
         text = get(friendly+'?'+urlencode({'session':session,'debug':'NO'}))
         form = Form(text)
-        if 'P2_SEARCH' not in form.ids:
-            raise ValueError('Authenticated Page 2 does not contain P2_SEARCH')
+        if 'P6_SEARCH' not in form.ids:
+            raise ValueError('Authenticated Page 6 does not contain P6_SEARCH')
         options = re.search(r'\{[^{}]*externalPageItem[^{}]*\}',text)
         if not options:
             raise ValueError('Native Search widget initializer was not rendered')
@@ -293,24 +250,20 @@ def native_search(runtime, opener=None):
         if not ajax:
             raise ValueError('Native Search AJAX identifier was not rendered')
         identifier = json.loads('"'+ajax.group(1)+'"')
-        phase = 'native Page 2 search request'
+        phase = 'native Page 6 search request'
         response = post('wwv_flow.ajax?'+urlencode({'p_context':form.ids.get('pContext','')}),{
-            'p_flow_id':'100','p_flow_step_id':'2','p_instance':form.inputs.get('p_instance',''),
+            'p_flow_id':'100','p_flow_step_id':'6','p_instance':form.inputs.get('p_instance',''),
             'p_request':'PLUGIN='+identifier,'p_debug':'',
-            'x02':json.dumps({'action':'SEARCH','query':'dev','firstRow':1,'maxRows':15}),
+            'x02':json.dumps({'action':'SEARCH','query':search_term,'firstRow':1,'maxRows':10}),
             'p_json':json.dumps({'salt':form.ids.get('pSalt','')})})
-        verify_search_response(response)
-        runtime.event('NATIVE_PAGE2_SEARCH_VERIFIED | dev: configurations=1, rendered titles/descriptions/distances=8')
-        rag_friendly = 'r/gendev/apex-gendev-ecosystem/database-rag'
-        phase = 'authenticated Page 3 render'
+        verify_search_response(response, expected_title)
+        runtime.event('NATIVE_PAGE6_SEARCH_VERIFIED | configurations=1 and rendered results')
+        rag_friendly = 'r/gendev/apex-gendev-ecosystem/rag-search'
+        phase = 'authenticated Page 7 render'
         rag_text = get(rag_friendly+'?'+urlencode({'session':session,'debug':'NO'}))
-        rag_form = Form(rag_text)
-        if not all(item in rag_form.ids for item in ('P3_QUESTION','P3_ANSWER','P3_SOURCES')):
-            raise ValueError('Authenticated Page 3 does not render the question, answer and source items')
-        if ('Database RAG' not in rag_text or 'Ask the Knowledge Base' not in rag_text
-                or 'This example retrieves trusted knowledge' not in rag_text):
-            raise ValueError('Authenticated Page 3 is missing its RAG instructions or submit button')
-        runtime.event('NATIVE_PAGE3_RENDER_VERIFIED | title, RAG instructions, question, answer, sources and submit action rendered')
+        if 'Start chatting' not in rag_text or 'rag-chat-container' not in rag_text:
+            raise ValueError('Authenticated Page 7 does not render the RAG start button and chat container')
+        runtime.event('NATIVE_PAGE7_RENDER_VERIFIED | start button and chat container rendered')
     except (ValueError, RuntimeError):
         raise
     except Exception as exc:
@@ -328,20 +281,44 @@ def native_search(runtime, opener=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source-only',action='store_true')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--source-only', action='store_true')
+    modes.add_argument('--installation-check', action='store_true',
+                       help='Check readiness for local use; full acceptance is separate.')
     parser.add_argument('--log')
     args = parser.parse_args()
     runtime = Runtime(args.log)
+    phase = 'source contract'
     try:
+        runtime.event('app-verification-start | '+phase)
         verify_source()
         runtime.event('APPLICATION_SOURCE_CONTRACT_VERIFIED')
         if not args.source_only:
-            output = runtime.sql(metadata_sql(),'APPLICATION_METADATA_VERIFIED')
+            phase = 'installed metadata'
+            runtime.event('app-verification-start | '+phase)
+            output = runtime.sql(metadata_sql(),'APPLICATION_METADATA_PARTIAL_VERIFIED')
             for line in output.splitlines():
-                if line.startswith(('PASS |','APPLICATION_METADATA_VERIFIED')):
+                if line.startswith(('PASS |','APPLICATION_METADATA_PARTIAL_VERIFIED')):
                     runtime.event(line)
-            native_search(runtime)
+            from apex_functional_probe import verify_pipeline, verify_agent, search_fixture
+            phase = 'backend PDF hash and chunking'
+            runtime.event('app-verification-start | '+phase)
+            verify_pipeline(runtime)
+            phase = 'backend RAG retrieval and agent answer'
+            runtime.event('app-verification-start | '+phase)
+            verify_agent(runtime)
+            phase = 'native HTTP search and chat rendering'
+            runtime.event('app-verification-start | '+phase)
+            with search_fixture(runtime) as fixture:
+                native_search(runtime, search_term=fixture, expected_title=fixture)
+            runtime.event('app-verification-pending | full installed metadata review; Page 3 PDF upload and Page 7 assistant interaction')
+            if args.installation_check:
+                runtime.event('APP_READY_FOR_LOCAL_USE')
+                sys.exit(0)
+            print('Application verification incomplete. See the app skill for the checks still required before export.',file=sys.stderr)
+            sys.exit(1)
     except Exception as exc:
+        runtime.event('app-verification-failed | '+phase)
         # HTTP exceptions can include credential-bearing URLs; never print them.
         print(str(exc) if isinstance(exc,(ValueError,RuntimeError)) else 'Application verification failed',file=sys.stderr)
         sys.exit(1)

@@ -8,13 +8,8 @@
 .idea/
 .vscode/
 
-# Local-only uploads, intermediate files, diagnostics, and logs
-/workdir/downloads/apex/*
-/workdir/downloads/ollama/*
-/workdir/downloads/onnx/*
-/workdir/downloads/vscode/*
-/workdir/logs/*
-/workdir/projects/*
+# Local playground data, downloads, generated app source, and exports
+/workdir/
 
 # Python helper bytecode
 __pycache__/

@@ -1,4 +1,4 @@
-# APEX Gen Dev Playground — Quick Start
+# APEX Gen Dev Playground: Quick Start
 
 Use this page as a quick reference for the running playground. Installation and reset steps are in the [repository README](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem#readme).
 
@@ -40,29 +40,25 @@ From the VS Code terminal, connect directly as `GENDEV`:
 sql GENDEV/ChangeMe_VSCode_12345@//oraclefree:1521/FREEPDB1
 ```
 
-Try these queries:
+Try these two read-only queries to list the documents and preview their
+searchable passages:
 
 ```sql
-SELECT department_code, department_name
-FROM gd_departments
-ORDER BY department_code;
+SELECT id, document_title, filename
+FROM documentation_tab
+ORDER BY id;
 
-SELECT order_number, order_date, order_status, customer_name, item_count
-FROM gd_order_summary_v
-ORDER BY order_date;
-
-SELECT document_title, section_title, chunk_no,
-       SUBSTR(chunk_text, 1, 200) AS preview
-FROM gd_knowledge_search_v
-ORDER BY document_title, chunk_no
+SELECT chunk_id, document_title, SUBSTR(chunk_data, 1, 200) AS preview
+FROM knowledge_search
+ORDER BY document_title, chunk_id
 FETCH FIRST 10 ROWS ONLY;
 ```
 
 For SQL Developer running directly on the host, use user `GENDEV`, host `127.0.0.1`, port `21521`, service `FREEPDB1`, and password `ChangeMe_VSCode_12345`.
 
-## Use Knowledge Search
+## Use Vector Search
 
-Open **Knowledge Search** in the APEX app, enter a phrase, and press Enter. Each result shows its title, text, and vector distance. Smaller distances indicate closer vector matches. The current cutoff is `1`; a stricter value such as `0.8` can filter weaker matches when the APEXlang compiler accepts decimal values.
+Open **Vector Search** in the APEX app, enter a phrase, and press Enter. The search uses the `Vector-Search` configuration and returns up to 10 results from `KNOWLEDGE_SEARCH`.
 
 ## Create and validate an APEXlang project
 
@@ -106,16 +102,16 @@ for production deployment.
 sql GENDEV/ChangeMe_VSCode_12345@//oraclefree:1521/FREEPDB1
 SQL> cd /home/coder/project/apex-gendev-ecosystem
 SQL> apex validate -input . -workspace GENDEV
-SQL> apex import -files pages/p00003-database-rag.apx shared-components/lists/navigation-menu.apx shared-components/breadcrumbs/breadcrumb.apx
+SQL> apex import -files pages/p00006-vector-search.apx shared-components/lists/navigation-menu.apx shared-components/breadcrumbs/breadcrumb.apx
 ```
 
-In this example, the Page 3 file is imported together with the navigation and
+In this example, the Page 6 file is imported together with the navigation and
 breadcrumb components it uses. In the APEX GenDev Playground repository, use
 the gated project wrapper for the same file-level import:
 
 ```bash
 sh skills/apex-gen-dev-ecosystem/apex/apex_import_application.sh --files \
-  pages/p00003-database-rag.apx \
+  pages/p00006-vector-search.apx \
   shared-components/lists/navigation-menu.apx \
   shared-components/breadcrumbs/breadcrumb.apx
 ```
@@ -138,7 +134,7 @@ sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh up -d llama
 sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh logs --follow llama
 ```
 
-The service is for lightweight local experiments. The database's ONNX embeddings and Knowledge Search work without an external AI API key. To configure another provider, use APEX **Workspace Utilities → Generative AI Services** and enter credentials only in APEX.
+The service is for lightweight local experiments. The database's ONNX embeddings and Vector Search work without an external AI API key. To configure another provider, use APEX **Workspace Utilities → Generative AI Services** and enter credentials only in APEX.
 
 ## Tips
 
@@ -147,3 +143,14 @@ The service is for lightweight local experiments. The database's ONNX embeddings
 - To run a workspace SQL script from SQLcl, use its full path, for example `@/home/coder/project/my_script.sql`.
 - To connect directly from this container as `GENDEV`, run `sql GENDEV/ChangeMe_VSCode_12345@//host.containers.internal:21521/FREEPDB1`. This playground publishes database port `21521`; replace it if the other Compose project uses a different host port.
 - For a direct SYSDBA connection, run `sql sys/ChangeMe_VSCode_12345@//host.containers.internal:21521/FREEPDB1 as sysdba`. This command puts the password in shell history.
+
+## Use ORDS RAG
+
+Open **ORDS RAG** in the app and ask a question about the sample documents.
+For example: *What information should be traceable in a knowledge base?*
+The page shows the local AI answer, the source titles, and how closely each
+retrieved passage matched the question.
+
+The installer configures the protected ORDS retrieval endpoint and the
+`ORDS_RAG` Web Credential. If retrieval fails, check the installer output for
+`ORDS_RAG_RETRIEVAL_VERIFIED` and confirm the local Granite service is ready.

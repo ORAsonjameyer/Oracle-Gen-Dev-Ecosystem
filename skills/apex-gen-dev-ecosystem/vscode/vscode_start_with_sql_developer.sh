@@ -22,17 +22,20 @@ if [ ! -d "$vsix_dir" ]; then
   exit 1
 fi
 
-vsix_path=$(find "$vsix_dir" -maxdepth 1 -type f -name "sql-developer-linux-${package_arch}-*.vsix" -print | sort -V | tail -n 1)
-
-if [ -z "$vsix_path" ]; then
-  echo "No Oracle SQL Developer Linux ${package_arch} VSIX was found in $vsix_dir" >&2
+selection_file="$vsix_dir/.selected-linux-$package_arch-vsix"
+if [ ! -s "$selection_file" ]; then
+  echo "No verified Oracle SQL Developer Linux $package_arch VSIX has been selected." >&2
   echo "Run vscode_download_sql_developer_vsix.sh before starting the vscode service." >&2
   exit 1
 fi
-
-vsix_filename=$(basename "$vsix_path")
-vsix_version=$(printf '%s\n' "$vsix_filename" | sed -nE "s/^sql-developer-linux-${package_arch}-([0-9.]+)\\.vsix$/\\1/p")
-installed_version=$(code-server --list-extensions --show-versions 2>/dev/null | awk 'tolower($1) == "oracle.sql-developer" { sub(/^.*@/, "", $1); print $1; exit }')
+vsix_filename=$(cat "$selection_file")
+vsix_version=$(printf '%s\n' "$vsix_filename" | sed -nE "s/^sql-developer-linux-$package_arch-([0-9]+(\\.[0-9]+)+)\\.vsix$/\\1/p")
+vsix_path="$vsix_dir/$vsix_filename"
+if [ -z "$vsix_version" ] || [ ! -s "$vsix_path" ] || [ -L "$vsix_path" ]; then
+  echo "The verified Oracle SQL Developer VSIX is missing or the selection is invalid." >&2
+  exit 1
+fi
+installed_version=$(code-server --list-extensions --show-versions 2>/dev/null | awk -F@ 'tolower($1) == "oracle.sql-developer" { print $2; exit }')
 
 if [ "$installed_version" != "$vsix_version" ]; then
   echo "Installing Oracle SQL Developer for VS Code ${vsix_version} from ${vsix_filename}."
