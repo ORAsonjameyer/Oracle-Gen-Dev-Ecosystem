@@ -46,7 +46,7 @@ LAST_SIGNAL=not-checked
 
 timestamp() { date '+%Y-%m-%d %H:%M:%S %Z'; }
 http_code() {
-  CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 8 "$1" 2>/dev/null || true)
+  CODE=$(curl --noproxy 127.0.0.1 -sS -o /dev/null -w '%{http_code}' --max-time 8 "$1" 2>/dev/null || true)
   printf '%s' "${CODE:-000}"
 }
 is_http_ready() {

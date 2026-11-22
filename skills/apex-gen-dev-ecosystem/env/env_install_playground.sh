@@ -241,7 +241,7 @@ log_event "database-validation-complete | ONNX model validation passed"
 STAGE=ords-start
 echo "Installation progress [█████░░░░░] 5/11 · 45% · Starting ORDS/APEX"
 log_event "ords-start | service=ords"
-compose up -d ords llama
+compose up -d ords
 
 HOST_PORT=$(sed -n 's/^HOST_PORT=//p' "$ENV_FILE" | tail -n 1)
 VSCODE_HOST_PORT=$(sed -n 's/^VSCODE_HOST_PORT=//p' "$ENV_FILE" | tail -n 1)
@@ -254,37 +254,54 @@ VSCODE_URL="http://127.0.0.1:${VSCODE_HOST_PORT}/"
 STAGE=ords-readiness
 echo "Installation progress [██████░░░░] 6/11 · 55% · Waiting for ORDS and APEX"
 sh "$READINESS_HELPER" ords "$ORDS_URL" "$BUILDER_URL" "$LOG_FILE" 3600
-log_event "ords-ready | ORDS and APEX routes returned successfully"
-
-STAGE=apex-workspace
-echo "Installation progress [███████░░░] 7/11 · 64% · Preparing the GENDEV APEX workspace and user guide"
-sh "$SCRIPT_DIR/env_provision_apex_workspace.sh"
-log_event "apex-workspace-ready | workspace=GENDEV | parsing-schema=GENDEV | local how-to refreshed"
+APEX_STATUS=$(compose exec -T oraclefree sqlplus -s / as sysdba <<'SQL'
+WHENEVER SQLERROR EXIT SQL.SQLCODE
+SET PAGESIZE 0 FEEDBACK OFF HEADING OFF
+ALTER SESSION SET CONTAINER = FREEPDB1;
+SELECT 'APEX=' || VERSION || ':' || STATUS FROM DBA_REGISTRY WHERE COMP_ID = 'APEX';
+EXIT
+SQL
+)
+printf '%s\n' "$APEX_STATUS"
+if ! printf '%s\n' "$APEX_STATUS" | grep -Eq '^[[:space:]]*APEX=26\.2(\.[0-9]+)*:VALID[[:space:]]*$'; then
+  echo "APEX 26.2 must be VALID in FREEPDB1 before starting VS Code." >&2
+  exit 1
+fi
+log_event "ords-ready | ORDS and APEX routes responded | APEX 26.2 VALID in FREEPDB1"
 
 STAGE=vscode-start
-echo "Installation progress [████████░░] 8/11 · 73% · Starting VS Code"
+echo "Installation progress [███████░░░] 7/11 · 64% · Starting VS Code"
 log_event "vscode-start | service=vscode"
 compose run --rm --no-deps --user root --entrypoint /bin/sh vscode -c \
   'mkdir -p /home/coder/.config /home/coder/.local /home/coder/.dbtools; chown -R coder:coder /home/coder/.config /home/coder/.local /home/coder/.dbtools'
 compose up -d vscode
 
 STAGE=vscode-readiness
-echo "Installation progress [█████████░] 9/11 · 82% · Waiting for VS Code and SQL Developer extension"
+echo "Installation progress [████████░░] 8/11 · 73% · Waiting for VS Code and bundled SQLcl"
 sh "$READINESS_HELPER" vscode "$VSCODE_URL" - "$LOG_FILE" 1800
-log_event "vscode-ready | endpoint responded and SQL Developer extension is installed"
+SQLCL_BIN=$(compose exec -T vscode /usr/local/bin/resolve_sqlcl.sh)
+compose exec -T vscode test -x "$SQLCL_BIN"
+log_event "vscode-ready | endpoint responded, SQL Developer installed, and bundled SQLcl executable"
 
-STAGE=granite-and-app-source
+STAGE=granite-readiness
+echo "Installation progress [█████████░] 9/11 · 82% · Starting local Granite and waiting for the model"
+log_event "granite-start | service=llama"
+compose up -d llama
+python3 "$SCRIPT_DIR/../apex/apex_prepare_local_ai_service.py" --wait-only --log "$LOG_FILE"
+log_event "runtime-ready | Database, ORDS/APEX, VS Code/SQLcl, and Granite verified"
+
+STAGE=apex-workspace
+echo "Installation progress [██████████] 10/11 · 91% · Preparing GENDEV, the data model, and App 100"
+sh "$SCRIPT_DIR/env_provision_apex_workspace.sh"
+log_event "apex-workspace-ready | workspace=GENDEV | parsing-schema=GENDEV | local how-to refreshed"
+
+STAGE=granite-service-and-app-source
 python3 "$SCRIPT_DIR/../apex/apex_prepare_local_ai_service.py" --log "$LOG_FILE"
 python3 "$SCRIPT_DIR/../apex/apex_generate_application.py" --log "$LOG_FILE"
 
 STAGE=apex-app-import
-echo "Installation progress [██████████] 10/11 · 91% · Importing and verifying APEX app"
-sh "$SCRIPT_DIR/../apex/apex_import_application.sh" --log "$LOG_FILE"
+sh "$SCRIPT_DIR/../apex/apex_import_application.sh" --installation-check --log "$LOG_FILE"
 log_event "apex-app-imported | app-id=100 | workspace=GENDEV | parsing-schema=GENDEV"
-
-STAGE=official-export
-bash "$SCRIPT_DIR/../apex/apex_export_application.sh"
-log_event "official-export-complete | verified SQL and APEXlang exported; canonical source refreshed"
 
 STAGE=final-verification
 echo "Installation progress [██████████] 11/11 · 99% · Verifying application and services"
@@ -296,11 +313,13 @@ printf '%s\n' "$FINAL_STATUS" | grep -q vscode
 printf '%s\n' "$FINAL_STATUS" | grep -q llama
 wait_db_healthy oraclefree
 APP_URL="http://127.0.0.1:${HOST_PORT:-8181}/ords/r/gendev/apex-gendev-ecosystem/home"
-APP_HTTP_CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$APP_URL")
+APP_HTTP_CODE=$(curl --noproxy 127.0.0.1 -sS -o /dev/null -w '%{http_code}' --max-time 20 "$APP_URL")
 case "$APP_HTTP_CODE" in 200|302) ;; *) echo "APEX application endpoint returned HTTP $APP_HTTP_CODE." >&2; exit 1 ;; esac
-log_event "install-complete | oraclefree, ORDS/APEX, VS Code, SQL Developer, Granite endpoint/service/app assignment, vector pool, HNSW, GENDEV schema/workspace, app 100, native search and official export verified | app_http=$APP_HTTP_CODE | visual browser check omitted"
+log_event "install-ready | app_http=$APP_HTTP_CODE | automated readiness checks passed | full acceptance and official export pending"
 STAGE=complete
 trap - EXIT
-echo "Installation progress [██████████] 11/11 · 100% · Complete"
+echo "Installation progress [██████████] 11/11 · 100% · Ready for local use"
+echo "Full acceptance and official export are pending."
 echo "Installation log: $LOG_FILE"
 echo "APEX application URL: $APP_URL"
+echo "VS Code URL: $VSCODE_URL"

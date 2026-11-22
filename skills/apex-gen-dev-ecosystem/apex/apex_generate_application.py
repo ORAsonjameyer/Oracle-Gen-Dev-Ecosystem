@@ -96,7 +96,14 @@ def generate(runtime, validate_only=False):
     """Build in a temporary starter and promote only after validation."""
     from apex_verify_application import verify_source
     if not validate_only and (APP/'application.apx').is_file():
-        verify_source(APP)
+        try:
+            verify_source(APP)
+        except (ValueError, KeyError, OSError) as exc:
+            raise ValueError(
+                'Existing APEXlang source was preserved. Reconcile the reported '
+                'difference with the app specification and rerun setup; '
+                f'a database reset is not required. Details: {exc}'
+            ) from exc
         runtime.event('app-source-verified | existing canonical source retained')
         return
     if not validate_only and APP.exists() and any(APP.iterdir()):

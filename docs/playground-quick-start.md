@@ -40,7 +40,8 @@ From the VS Code terminal, connect directly as `GENDEV`:
 sql GENDEV/ChangeMe_VSCode_12345@//oraclefree:1521/FREEPDB1
 ```
 
-Try these queries:
+Try these two read-only queries to list the documents and preview their
+searchable passages:
 
 ```sql
 SELECT id, document_title, filename

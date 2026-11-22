@@ -158,46 +158,9 @@ def verify_source(root=APP):
 
 
 def metadata_sql():
-    """Return read-only public metadata checks for the app 100 contract."""
-    checks = [
-      ("SELECT COUNT(*) INTO n FROM apex_applications WHERE application_id=100 AND workspace='GENDEV' AND owner='GENDEV' AND application_name='APEX GenDev Ecosystem' AND alias='APEX-GENDEV-ECOSYSTEM' AND debugging='Allowed' AND global_page_id=0",1,'application identity'),
-      ("SELECT COUNT(*) INTO n FROM apex_application_pages WHERE application_id=100 AND page_id IN (0,1,2,3,6,7,8,9999)",8,'application pages'),
-      *((
-          f"SELECT COUNT(*) INTO n FROM apex_application_page_regions WHERE application_id=100 AND page_id={number} "
-          f"AND region_static_id='{region}' AND INSTR(region_source,'{intro}')>0",
-          1, f'beginner introduction on page {number}',
-      ) for number, (region, intro) in PAGE_INTROS.items()),
-      ("SELECT COUNT(*) INTO n FROM apex_application_pages WHERE application_id=100 AND ((page_id=2 AND page_alias='KNOWLEDGE-SOURCES') OR (page_id=3 AND page_alias='INSERT-KNOWLEDGE-DOCUMENT') OR (page_id=6 AND page_alias='VECTOR-SEARCH') OR (page_id=7 AND page_alias='RAG-SEARCH') OR (page_id=8 AND page_alias='ORDS-RAG'))",5,'page aliases'),
-      ("SELECT COUNT(*) INTO n FROM apex_application_list_entries WHERE application_id=100 AND list_name='Navigation Menu' AND ((display_sequence=10 AND entry_text='Home') OR (display_sequence=20 AND entry_text='Knowledge Sources') OR (display_sequence=30 AND entry_text='Vector Search') OR (display_sequence=40 AND entry_text='RAG Search') OR (display_sequence=50 AND entry_text='ORDS RAG'))",5,'navigation entries'),
-      ("SELECT COUNT(*) INTO n FROM apex_application_page_items WHERE application_id=100 AND page_id=6 AND item_name='P6_SEARCH'",1,'search page item'),
-      ("SELECT COUNT(*) INTO n FROM apex_appl_search_configs WHERE application_id=100 AND label='Vector-Search' AND search_type_code='VECTOR' AND query_type_code='TABLE' AND table_name='KNOWLEDGE_SEARCH' AND vector_provider_name='LOCAL_ONNX_EMBEDDINGS' AND pk1_column_name='CHUNK_ID' AND title_column_name='DOCUMENT_TITLE' AND description_column_name='CHUNK_DATA' AND return_max_results=10",1,'vector search configuration'),
-      ("SELECT COUNT(*) INTO n FROM apex_application_page_regions WHERE application_id=100 AND ((page_id=2 AND region_static_id='knowledge-sources') OR (page_id=3 AND region_static_id='insert-knowledge-document' AND source_type_code='NATIVE_FORM') OR (page_id=6 AND region_static_id='search-results' AND source_type_code='NATIVE_SEARCH_REGION') OR (page_id=7 AND region_static_id='rag-chat'))",4,'report, form, native search and RAG regions'),
-      ("SELECT COUNT(*) INTO n FROM apex_application_page_items WHERE application_id=100 AND page_id=3 AND item_name IN ('P3_ID','P3_DOCUMENT_TITLE','P3_DOCUMENT_HASH','P3_FILENAME','P3_MIME_TYPE','P3_UPDATED_AT','P3_DATA')",7,'document form fields'),
-      ("SELECT COUNT(*) INTO n FROM apex_applications WHERE application_id=100 AND ai_server_name='Local Granite Playground'",1,'application AI service'),
-      ("SELECT COUNT(*) INTO n FROM apex_application_page_items WHERE application_id=100 AND page_id=8 AND ((item_name='P8_QUESTION' AND display_as_code='NATIVE_TEXTAREA') OR (item_name IN ('P8_ANSWER','P8_SOURCES') AND display_as_code='NATIVE_DISPLAY_ONLY'))",3,'ORDS RAG page items'),
-      ("SELECT COUNT(*) INTO n FROM apex_application_page_proc WHERE application_id=100 AND page_id=8 AND process_name='Generate ORDS RAG Answer' AND process_type_code='PLSQL' AND INSTR(UPPER(process_source),'APEX_WEB_SERVICE.MAKE_REST_REQUEST')>0 AND INSTR(UPPER(process_source),'ORDS_RAG')>0 AND INSTR(UPPER(process_source),'APEX_AI.GENERATE')>0",1,'ORDS RAG generation process'),
-      (f"SELECT COUNT(*) INTO n FROM apex_appl_ai_agents a JOIN apex_workspace_ai_services s ON s.remote_server_id=a.remote_server_id WHERE a.application_id=100 AND a.agent_static_id='rag-example' AND s.remote_server_static_id='LOCAL_GRANITE' AND s.base_url='http://llama:8080/v1' AND s.provider_type_code='GENERIC_OPENAI' AND s.provider_api_code='RESPONSES' AND s.model_name='{MODEL}' AND s.is_default_for_new_apps='No'",1,'RAG agent and service'),
-      ("SELECT COUNT(*) INTO n FROM apex_appl_ai_agent_tools WHERE application_id=100 AND agent_name='RAG example' AND tool_static_id='retrieval' AND tool_type_code='NATIVE_RETRIEVE_DATA' AND execution_point_code='ON_DEMAND'",1,'RAG retrieval tool'),
-      ("SELECT COUNT(*) INTO n FROM apex_appl_page_comp_da_acts WHERE application_id=100 AND page_id=2 AND action_code='NATIVE_EXECUTE_PLSQL_CODE' AND INSTR(UPPER(JSON_VALUE(attributes,'$.plsql_code')), 'DOCUMENTATION_CHUNKER.REBUILD_ALL')>0 AND INSTR(UPPER(JSON_VALUE(attributes,'$.plsql_code')), 'ALL_MINILM_L12_V2')>0",1,'document chunk action'),
-      ("SELECT COUNT(*) INTO n FROM apex_appl_page_comp_da_acts WHERE application_id=100 AND page_id=7 AND action_code='NATIVE_OPEN_AI_ASSISTANT' AND ai_agent_name='RAG example' AND JSON_VALUE(attributes,'$.display_as')='INLINE' AND JSON_VALUE(attributes,'$.container_selector')='.rag-chat-container'",1,'inline agent action'),
-      ("SELECT COUNT(*) INTO n FROM user_objects WHERE object_name IN ('DOCUMENTATION_TAB','DOC_CHUNKS','KNOWLEDGE_SEARCH','DOCUMENTATION_CHUNKER') AND object_type IN ('TABLE','VIEW','PACKAGE') AND status='VALID'",4,'supporting objects'),
-      ("SELECT COUNT(*) INTO n FROM user_mining_models WHERE model_name='ALL_MINILM_L12_V2'",1,'embedding model'),
-    ]
-    assertions='\n'.join(f"{query}; expect(n,{count},'{label}');" for query,count,label in checks)
-    return f"""
-DECLARE
- n NUMBER;
- PROCEDURE expect(value NUMBER, wanted NUMBER, label VARCHAR2) IS
- BEGIN
-  DBMS_OUTPUT.PUT_LINE(CASE WHEN value=wanted THEN 'PASS' ELSE 'FAIL' END||' | '||label||' | observed='||value||' expected='||wanted);
-  IF value<>wanted THEN RAISE_APPLICATION_ERROR(-20040,'Application contract mismatch: '||label); END IF;
- END;
-BEGIN
- {assertions}
- DBMS_OUTPUT.PUT_LINE('APPLICATION_METADATA_PARTIAL_VERIFIED');
-END;
-/
-"""
+    """Load public metadata checks and supply the fixed playground model."""
+    return Path(__file__).with_name('apex_verify_installed_metadata.sql').read_text(
+        encoding='utf-8').replace('__EXPECTED_GRANITE_MODEL__', MODEL)
 
 
 class Form(HTMLParser):
@@ -318,25 +281,44 @@ def native_search(runtime, opener=None, search_term="oracle", expected_title=Non
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source-only',action='store_true')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--source-only', action='store_true')
+    modes.add_argument('--installation-check', action='store_true',
+                       help='Check readiness for local use; full acceptance is separate.')
     parser.add_argument('--log')
     args = parser.parse_args()
     runtime = Runtime(args.log)
+    phase = 'source contract'
     try:
+        runtime.event('app-verification-start | '+phase)
         verify_source()
         runtime.event('APPLICATION_SOURCE_CONTRACT_VERIFIED')
         if not args.source_only:
+            phase = 'installed metadata'
+            runtime.event('app-verification-start | '+phase)
             output = runtime.sql(metadata_sql(),'APPLICATION_METADATA_PARTIAL_VERIFIED')
             for line in output.splitlines():
                 if line.startswith(('PASS |','APPLICATION_METADATA_PARTIAL_VERIFIED')):
                     runtime.event(line)
             from apex_functional_probe import verify_pipeline, verify_agent, search_fixture
+            phase = 'backend PDF hash and chunking'
+            runtime.event('app-verification-start | '+phase)
             verify_pipeline(runtime)
+            phase = 'backend RAG retrieval and agent answer'
+            runtime.event('app-verification-start | '+phase)
             verify_agent(runtime)
+            phase = 'native HTTP search and chat rendering'
+            runtime.event('app-verification-start | '+phase)
             with search_fixture(runtime) as fixture:
                 native_search(runtime, search_term=fixture, expected_title=fixture)
-            raise RuntimeError('Application verification incomplete: native Page 3 PDF upload and Page 7 assistant interaction remain unverified')
+            runtime.event('app-verification-pending | full installed metadata review; Page 3 PDF upload and Page 7 assistant interaction')
+            if args.installation_check:
+                runtime.event('APP_READY_FOR_LOCAL_USE')
+                sys.exit(0)
+            print('Application verification incomplete. See the app skill for the checks still required before export.',file=sys.stderr)
+            sys.exit(1)
     except Exception as exc:
+        runtime.event('app-verification-failed | '+phase)
         # HTTP exceptions can include credential-bearing URLs; never print them.
         print(str(exc) if isinstance(exc,(ValueError,RuntimeError)) else 'Application verification failed',file=sys.stderr)
         sys.exit(1)

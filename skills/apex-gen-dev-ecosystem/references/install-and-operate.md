@@ -1,0 +1,72 @@
+# Install and operate the playground
+
+## Authorization and preflight
+
+- An install request authorizes project downloads, local setup, and starting,
+  diagnosing, and making non-destructive repairs to this project's four
+  services while setup is in progress. Use the defaults without routine
+  confirmation or a provider choice. Editing docs or preparing config alone
+  does not authorize runtime changes.
+- Ask only for external-file access, destructive actions, unresolved overwrite
+  conflicts, a credential or terms prompt, or a genuine blocker. Platform
+  approvals still apply. Group project runtime actions and follow-up checks
+  into as few requests as possible.
+- Inspect the README, Git status, Compose file, and `env/env.playground`
+  from this repository. Detect the host platform and architecture. Use the
+  active Podman setup and installed Compose provider. Fall back to an
+  installed Docker Compose environment if Podman Compose is unavailable.
+  If neither is usable, ask the user to make a runtime available. Never
+  install tooling or initialize or switch a machine or runtime connection.
+- Use [maintenance guidance](maintain-playground.md#packages-and-paths) for
+  package and mount conflicts. Let Compose report actual port conflicts;
+  choose a free project port without stopping unrelated services.
+
+## Installation and diagnosis
+
+1. Run [the installer](../env/env_install_playground.sh). Use the complete
+   Database Free image with Oracle TEXT and the pinned APEX package.
+2. Start the database and wait for the Compose health check. Verify the
+   in-database ONNX model and 128 MiB vector pool. If the pool
+   needs a restart, restart only the project database and check health, logs,
+   and active CDB/PDB values without replacing the volume.
+3. Start ORDS. Use the [readiness helper](../env/env_wait_readiness.sh) to
+   check ORDS and APEX Builder. Require APEX 26.2 to be `VALID` in `FREEPDB1`.
+4. Start VS Code. Require the editor endpoint, the SQL Developer extension
+   and its bundled SQLcl.
+5. Start the local Granite service. From the database container, wait for
+   the llama.cpp health endpoint and confirm the configured model ID.
+6. Once all four services are ready, provision the `GENDEV` APEX workspace
+   and guide and prepare the AI service. Follow the [APEX skill](../apex/SKILL.md)
+   to generate and import App 100 with its data model. The importer seeds
+   examples, checks HNSW before and after, and verifies protected ORDS retrieval.
+7. Normal installation ends with **Ready for local use** only if the
+   automated checks pass. Provide the local app and VS Code URLs, configured
+   sign-in details, and log location. Report full acceptance as pending.
+   The official export is a separate step after full acceptance.
+
+Show a ten-cell progress bar with stage and percentage in user-facing updates.
+Use the host language if known. Keep timeouts, retry progress, download
+versions and checksums, image digests, and redacted results in a unique,
+append-only log under `workdir/logs/` via [the log helper](../env/env_log_event.sh).
+Never log passwords, authorization tokens, cookies, or session IDs.
+
+Use `env_run_compose.sh ps` and scoped `logs <service>` for diagnostics.
+For SQL Developer and bundled SQLcl, use [the inspector](../vscode/vscode_inspect_sql_developer.sh).
+Reuse checks that passed in the current attempt and retry only the failed or
+stale stage. Verify any new health command exists in the image.
+
+## Reset
+
+Only run [the reset script](../env/env_reset_playground.sh) after an explicit
+reset request. Obtain separate answers in this order:
+
+1. Delete old logs?
+2. Delete the generated canonical app source?
+3. Delete downloads, including the APEX package?
+
+Enter means no. Wait for all three choices and never supply or infer answers.
+Reset removes only this project's containers, networks, and volumes, including
+the database and Granite cache. The installed app goes with the database
+volume. Only the selected local categories are cleaned. Preserve the new log,
+other workspace projects, SQL exports, the guide, legacy `apex/`, images,
+and repository files. Installation never performs a reset automatically.

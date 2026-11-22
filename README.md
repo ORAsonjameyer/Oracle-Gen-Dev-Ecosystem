@@ -34,7 +34,13 @@ Ask your favorite agent like Codex to do the whole setup for you:
 
 > <span style="color: #0067B9; font-size: 130%;"><strong>Please install APEX Gen Dev</strong></span>
 
-The guided setup detects the platform and existing runtime automatically, prepares repository configuration, downloads required packages, and starts Oracle Database, ORDS/APEX, VS Code, and the local `llama.cpp`/IBM Granite model. It verifies the model endpoint and any existing local APEX AI service. A fresh workspace service is imported together with the application through SQLcl; both are verified afterward. Setup never opens a browser; it reports success only after App 100's AI service assignment is verified through a supported command or public API. The run is recorded in a redacted file under `workdir/logs/`; setup does not ask which AI provider to use.
+The installer starts and verifies each service in order: Oracle Database,
+ORDS with APEX 26.2, VS Code with bundled SQLcl, then local Granite. Once
+all four are ready, it prepares the workspace, builds the application data
+model and installs App 100. When the automated checks pass, it prints **Ready for
+local use** and the app and editor links. Full acceptance, including browser
+checks, and the official export are separate. The redacted installation log
+is under `workdir/logs/`.
 
 The scripts live under [`skills/apex-gen-dev-ecosystem/`](skills/apex-gen-dev-ecosystem/):
 
@@ -44,10 +50,23 @@ The scripts live under [`skills/apex-gen-dev-ecosystem/`](skills/apex-gen-dev-ec
 | `apex/` | Generate, validate, import and export the application | `apex_import_application.sh`, `apex_application_spec.md` |
 | `db/` | Database initialization, ONNX model and optional ORDS API | `init/`, `db_download_onnx_model.sh` |
 | `vscode/` | Editor startup, SQL Developer download and bundled SQLcl | `vscode_download_sql_developer_vsix.sh` |
-| `tests/` | Optional development checks, separate from runtime verification | `test_playground.py` |
 
-Run all development tests from the repository root with
-`python3 -m unittest discover -s skills/apex-gen-dev-ecosystem/tests`.
+Maintainers can keep development tests in the Git-ignored
+`workdir/development-tests/` directory. Those tests are not distributed with
+the playground and are not needed to install or use it. The installer still
+runs its own readiness checks.
+
+### 🧩 How the playground is built
+
+The [project skill](skills/apex-gen-dev-ecosystem/SKILL.md) describes the
+workflow. The same repository commands are used by people, agents, and CI.
+
+| Use | In this project |
+| --- | --- |
+| **Markdown** | Installation workflow, troubleshooting, the app specification, and concrete [manual acceptance checks](skills/apex-gen-dev-ecosystem/apex/SKILL.md#manual-acceptance). |
+| **Shell, Compose, and SQLcl** | Start services, wait for readiness, and validate, import, and export APEXlang. |
+| **SQL and PL/SQL** | Check the model, vector index, sample data, and installed APEX settings. Run database checks for PDF processing and RAG. |
+| **Python where useful** | Generate APEXlang from the SQLcl starter, prepare sample data and fixtures, and inspect native HTTP responses. |
 
 ### 🔍 Technology evaluation: agent integration
 
@@ -76,7 +95,8 @@ This repository targets the current 26ai playground stack only:
 | Oracle REST Data Services | 26.3.0 or `container-registry.oracle.com/database/ords:latest` |
 | SQLcl | 26.3.0 |
 
-The APEX application uses APEX 26.2 AI Agents and `APEX_AI.GENERATE`. Use the `latest` container image tags configured for Database Free and ORDS.
+The APEX application uses APEX 26.2 AI Agents and `APEX_AI.GENERATE`. Use the
+`latest` container image tags configured for Database Free and ORDS.
 
 ## 🧑‍💻 Browser-based VS Code
 
@@ -141,8 +161,9 @@ guide from the repository template. You do not need to copy an existing
 | `workdir/projects/howto_work_with_playground.md` | Rendered from the repository guide and playground settings. |
 | `workdir/projects/sql_export/` | Created by the official export step after app verification. |
 
-The workspace stays outside Git. User documents and separately created demo
-files are local data. A fresh build restores the repository's sample data.
+Git ignores all of `workdir/`, including downloads, logs, user documents,
+generated source, and exports. A fresh build restores the repository's sample
+data.
 The staged source check can compile a new candidate without replacing the
 working app. A full fresh installation through import and export, plus the
 visual checks, is a separate acceptance run.
@@ -161,7 +182,7 @@ Responses API at `http://llama:8080/v1`. For details, see
 [Oracle's APEX 26.2 configuration guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html)
 and the [official llama.cpp container documentation](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md).
 
-The local `.apx` files in `workdir/projects/apex-gendev-ecosystem/` are the working app source. Durable app changes also belong in the specification and generator so a fresh checkout can reproduce them. After successful live import and verification, [`apex_export_application.sh`](skills/apex-gen-dev-ecosystem/apex/apex_export_application.sh) stores timestamped SQL exports under `workdir/projects/sql_export/` and refreshes the local APEXlang source in place.
+The local `.apx` files in `workdir/projects/apex-gendev-ecosystem/` are the working app source. After editing App 100 in APEX Builder, follow the [application skill](skills/apex-gen-dev-ecosystem/apex/SKILL.md#capture-changes-from-apex-builder) to carry the changes into the specification and generator so a fresh checkout can reproduce them.
 
 ## 🛠️ Advanced: create additional applications
 
@@ -232,7 +253,6 @@ Start with `SKILL.md` for the workflow and `env/` for the installer.
 │       │   ├── ords/        # Protected retrieval endpoint
 │       │   └── reference/   # Historical sample inputs
 │       ├── env/
-│       ├── tests/
 │       └── vscode/
 └── videos/
 ```

@@ -7,11 +7,16 @@ cd "$REPO_ROOT"
 LOG_FILE=
 SELECTED_FILES=
 FILE_MODE=0
+INSTALLATION_CHECK=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
+    --installation-check)
+      INSTALLATION_CHECK=1
+      shift
+      ;;
     --log)
       [ "$#" -ge 2 ] && [ -z "$LOG_FILE" ] || {
-        echo "Usage: $0 [--files <relative .apx paths...>] [--log <install-log>]" >&2
+        echo "Usage: $0 [--installation-check | --files <relative .apx paths...>] [--log <install-log>]" >&2
         exit 2
       }
       LOG_FILE=$2
@@ -19,7 +24,7 @@ while [ "$#" -gt 0 ]; do
       ;;
     --files)
       [ "$FILE_MODE" -eq 0 ] || {
-        echo "Usage: $0 [--files <relative .apx paths...>] [--log <install-log>]" >&2
+        echo "Usage: $0 [--installation-check | --files <relative .apx paths...>] [--log <install-log>]" >&2
         exit 2
       }
       FILE_MODE=1
@@ -55,11 +60,15 @@ while [ "$#" -gt 0 ]; do
       }
       ;;
     *)
-      echo "Usage: $0 [--files <relative .apx paths...>] [--log <install-log>]" >&2
+      echo "Usage: $0 [--installation-check | --files <relative .apx paths...>] [--log <install-log>]" >&2
       exit 2
       ;;
   esac
 done
+if [ "$INSTALLATION_CHECK" -eq 1 ] && [ "$FILE_MODE" -eq 1 ]; then
+  echo "The installation check requires a full app import, not --files." >&2
+  exit 2
+fi
 apex_verify_application() {
   if [ -n "$LOG_FILE" ]; then
     python3 "$SCRIPT_DIR/apex/apex_verify_application.py" "$@" --log "$LOG_FILE"
@@ -201,6 +210,11 @@ fi
 
 python3 "$SCRIPT_DIR/db/ords/db_provision_ords_rag.py"
 
+if [ "$INSTALLATION_CHECK" -eq 1 ]; then
+  apex_verify_application --installation-check
+  echo "App 100 is ready for local use. Full acceptance and official export are separate."
+  exit 0
+fi
 apex_verify_application
 if [ "$FILE_MODE" -eq 1 ]; then
   echo "Selected APEXlang files imported into application 100 through database user GENDEV and verified in workspace GENDEV."

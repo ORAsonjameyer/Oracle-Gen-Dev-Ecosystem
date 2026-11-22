@@ -10,6 +10,17 @@ The application uses APEXlang MMD `26.2.0+3479`. Validate with the playground's
 bundled SQLcl, then use the prescribed importer and verification scripts. Do not
 substitute different component or source types when authoring the application.
 
+The supplied App 100 exports, `apex-gendev-ecosystem.zip` (APEXlang) and
+`f100.sql` (SQL), are the reference for this app. Use the APEXlang export to
+compare page and shared-component settings and the SQL export to cross-check
+them. The playground supplies its own `GENDEV` deployment settings and
+provisions its workspace services from the configuration below.
+
+When App 100 changes in APEX Builder, use the [application skill's snapshot
+workflow](SKILL.md#capture-changes-from-apex-builder) to compare the installed
+app and update the specification and generator together. The snapshot and
+generated APEXlang files live under Git-ignored `workdir/`.
+
 ## Application shell and shared components
 
 - Application ID **100**, name **APEX GenDev Ecosystem**, alias
@@ -290,13 +301,19 @@ already passed. Run source and target checks before import. Report an incomplete
 acceptance check and do not claim completion until it passes. Report unit, live
 functional, and visual checks separately.
 
+Normal installation can conclude **Ready for local use** after the required
+automated readiness checks. The readiness mode still fails if a check actually
+fails. Full metadata review, browser interactions, visual acceptance, and the
+official export remain separate from readiness.
+
 ### Fresh installation
 
-1. Use an isolated fresh project database and verify Database, ORDS/APEX, VS
-   Code/SQLcl, and the local Granite model are ready. Provision the `GENDEV`
-   workspace, user and schema mapping, vector privileges, `DBMS_CRYPTO`, ONNX
-   model and compatible `LOCAL_GRANITE` service. Verify the app-level AI
-   assignment and the agent service assignment through supported interfaces.
+1. Start and verify the project's Database (including ONNX), ORDS/APEX,
+   VS Code/SQLcl, and local Granite in that order. Once all four are ready,
+   provision the `GENDEV` workspace, user and schema mapping, and prepare the
+   compatible `LOCAL_GRANITE` service. Verify vector privileges, `DBMS_CRYPTO`
+   access and the app-level and agent service assignments through supported
+   interfaces.
 2. With no existing app source, generate app 100 from this specification and
    tracked resources. Validate the source using bundled SQLcl. Before importing,
    verify that application ID 100 is available or belongs to this application;
@@ -331,6 +348,9 @@ is removed after both successful and failed checks. Do not infer data integrity
 from row counts alone.
 
 ### Visual acceptance
+
+Use the [manual acceptance guide](SKILL.md#manual-acceptance) to exercise the
+installed app. Record results for the current deployment.
 
 After the functional workflow, inspect Home, Knowledge Sources, PDF upload,
 Vector Search, the Page 7 assistant, ORDS RAG and Login in a browser. Check

@@ -1,9 +1,13 @@
-# Previous playground data: reference only
+# Demo seed inputs
 
-These files preserve the previous sample schema and seed rows from
-the parent of commit `b8fc285`. They are historical reference material for
-implementing the current application specification. They are not mounted into
-the database container, are not installer scripts, and must not be executed
-automatically. In particular, the old seed uses update-on-match MERGE and must
-not be run unchanged against an existing user schema. Preserve user data while
-adapting the examples to the current application and ORDS retrieval.
+The importer uses these files from the parent of commit `b8fc285` as text
+inputs to the current seed helpers.
+
+| File | Current role |
+| --- | --- |
+| [`010_db_schema.sql`](010_db_schema.sql) | The business seed helper extracts the example table definitions. |
+| [`030_db_sample_data.sql`](030_db_sample_data.sql) | The business seed helper adapts the sample rows; the knowledge helper extracts the eight original passage texts. |
+
+The original SQL files are neither mounted as initialization scripts nor run
+as-is by setup. Keep the two input files with the seed helpers. Do not run the
+old update-on-match seed against an existing schema.

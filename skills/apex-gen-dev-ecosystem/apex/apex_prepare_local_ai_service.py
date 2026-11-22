@@ -49,8 +49,9 @@ def wait_model(runtime, timeout=1800):
     last_log = -30
     while True:
         try:
-            data = json.loads(runtime.compose('exec', '-T', 'oraclefree', 'curl', '-fsS',
-                                              '--max-time', '15', 'http://llama:8080/v1/models'))
+            probe = ('exec', '-T', 'oraclefree', 'curl', '-fsS', '--max-time', '15')
+            runtime.compose(*probe, 'http://llama:8080/health')
+            data = json.loads(runtime.compose(*probe, 'http://llama:8080/v1/models'))
             if MODEL in [item.get('id') for item in data.get('data', [])]:
                 runtime.event('granite-ready | configured model API verified from database container')
                 return
@@ -88,9 +89,15 @@ END;
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--log')
+    parser.add_argument('--wait-only', action='store_true',
+                        help='Check model readiness from the database container before workspace setup.')
     args = parser.parse_args()
     try:
-        provision(Runtime(args.log))
+        runtime = Runtime(args.log)
+        if args.wait_only:
+            wait_model(runtime)
+        else:
+            provision(runtime)
     except Exception as exc:
         print(str(exc), file=sys.stderr)
         sys.exit(1)
