@@ -15,6 +15,7 @@
 /workdir/downloads/vscode/*
 /workdir/logs/*
 /workdir/projects/*
+/workdir/maintainer/
 
 # Python helper bytecode
 __pycache__/

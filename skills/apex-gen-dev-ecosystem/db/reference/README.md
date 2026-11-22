@@ -1,6 +1,6 @@
 # Previous playground data: reference only
 
-These files preserve the previous sample schema, seed rows and search view from
+These files preserve the previous sample schema and seed rows from
 the parent of commit `b8fc285`. They are historical reference material for
 implementing the current application specification. They are not mounted into
 the database container, are not installer scripts, and must not be executed

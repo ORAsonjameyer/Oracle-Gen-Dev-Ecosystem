@@ -85,10 +85,10 @@ knowledge examples cover APEX Gen Dev Playground, Grounded Application
 Development, ORDS Vector Gateway and Enterprise Knowledge Governance, with the
 previous eight searchable text chunks. Maintain the content and source context
 from the [previous sample seed](../db/reference/030_db_sample_data.sql) rather
-than silently replacing it with test fixtures. The [previous schema](../db/reference/010_db_schema.sql)
-and [search view](../db/reference/040_db_vector_search.sql) describe the old
-relationships; these historical files are reference only and are not run by
-the installer. The new app's `KNOWLEDGE_SEARCH` and ORDS retrieval must both reach
+than silently replacing it with test fixtures. The seed helpers read that file
+and the [previous schema](../db/reference/010_db_schema.sql) as inputs. The
+installer does not execute the historical SQL as-is. The current
+`KNOWLEDGE_SEARCH` view and ORDS retrieval must both reach
 those knowledge examples. Retain the ability to upload and search additional
 user documents.
 

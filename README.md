@@ -76,7 +76,7 @@ This repository targets the current 26ai playground stack only:
 | Oracle REST Data Services | 26.3.0 or `container-registry.oracle.com/database/ords:latest` |
 | SQLcl | 26.3.0 |
 
-The APEX application uses APEX 26.2 AI Agents and `APEX_AI.GENERATE`. Natural language support for an interactive report is a planned demo. See the [GenDev and APEXlang Demo Guide](docs/gendev-demo-guide.md) for coverage and acceptance criteria. Use the `latest` container image tags configured for Database Free and ORDS.
+The APEX application uses APEX 26.2 AI Agents and `APEX_AI.GENERATE`. Use the `latest` container image tags configured for Database Free and ORDS.
 
 ## 🧑‍💻 Browser-based VS Code
 
