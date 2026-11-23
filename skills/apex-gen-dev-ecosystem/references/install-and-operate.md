@@ -74,10 +74,7 @@ chooses to retain the workspace across cleanups.
    to generate and import App 100 with its data model. The importer seeds
    examples, checks HNSW before and after, and verifies protected ORDS retrieval.
 7. Normal installation ends with **Ready for local use** only if the
-   automated checks pass. List the APEX app, APEX Builder, and VS Code URLs as
-   separate bullets in the summary. Use the URLs printed by the installer.
-   Include configured sign-in details and the log location. Report full acceptance as pending.
-   The official export is a separate step after full acceptance.
+   automated checks pass. Use the [installation summary](#installation-summary).
 
 Show a ten-cell progress bar with stage and percentage in user-facing updates.
 Use the host language if known. Keep timeouts, retry progress, download
@@ -89,6 +86,23 @@ Use `env_run_compose.sh ps` and scoped `logs <service>` for diagnostics.
 For SQL Developer and bundled SQLcl, use [the inspector](../vscode/vscode_inspect_sql_developer.sh).
 Reuse checks that passed in the current attempt and retry only the failed or
 stale stage. Verify any new health command exists in the image.
+
+## Installation summary
+
+Use this list in order, with one bullet per line. Fill in the paths and URLs
+from the current run and localize the labels to the user's language.
+
+```markdown
+- **Working directory:** `<playground root>`
+- **APEX app:** <app URL>
+- **APEX Builder:** <builder URL>
+- **VS Code:** <editor URL>
+- **Sign-in:** Workspace and user `GENDEV`. See the [Playground Quick Start](<local guide path>) for credentials.
+- **Installation log:** `<log path>`
+```
+
+Below the list, summarize the checks that passed. Report full acceptance
+and the official export separately if they are still pending.
 
 ## Reset
 

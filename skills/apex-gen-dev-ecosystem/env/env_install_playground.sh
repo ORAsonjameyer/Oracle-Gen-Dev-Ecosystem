@@ -261,26 +261,38 @@ if ! printf '%s\n' "$APEX_STATUS" | grep -Eq '^[[:space:]]*APEX=26\.2(\.[0-9]+)*
 fi
 log_event "ords-ready | ORDS and APEX routes responded | APEX 26.2 VALID in FREEPDB1"
 
+code_server_build() {
+  version_output=$("$@") || return
+  # Ignore the config message printed on first run.
+  build=$(printf '%s\n' "$version_output" | awk '
+    $1 ~ /^[0-9]+\.[0-9]+\.[0-9]+([+-][[:alnum:].+-]+)?$/ { print; exit }
+  ')
+  if [ -z "$build" ]; then
+    echo "code-server did not report a version line." >&2
+    return 1
+  fi
+  printf '%s\n' "$build"
+}
+
 STAGE=vscode-start
 echo "Installation progress [███████░░░] 7/11 · 64% · Starting VS Code"
 log_event "vscode-start | service=vscode"
-EXPECTED_CODE_SERVER=$(compose run -T --rm --no-deps --user root --entrypoint /bin/sh vscode -ec '
+EXPECTED_CODE_SERVER=$(code_server_build compose run -T --rm --no-deps --user root --entrypoint /bin/sh vscode -ec '
   mkdir -p /home/coder/.config /home/coder/.local /home/coder/.dbtools
   chown -R coder:coder /home/coder/.config /home/coder/.local /home/coder/.dbtools
   code-server --version
 ')
-[ -n "$EXPECTED_CODE_SERVER" ] || { echo "The pulled code-server image did not report a version." >&2; exit 1; }
 compose up -d vscode
 
 STAGE=vscode-readiness
 echo "Installation progress [████████░░] 8/11 · 73% · Waiting for VS Code and bundled SQLcl"
 sh "$READINESS_HELPER" vscode "$VSCODE_URL" - "$LOG_FILE" 1800
-RUNNING_CODE_SERVER=$(compose exec -T vscode code-server --version)
+RUNNING_CODE_SERVER=$(code_server_build compose exec -T vscode code-server --version)
 if [ "$RUNNING_CODE_SERVER" != "$EXPECTED_CODE_SERVER" ]; then
   log_event "vscode-recreate | existing container still uses an older code-server build"
   compose up -d --no-deps --force-recreate vscode
   sh "$READINESS_HELPER" vscode "$VSCODE_URL" - "$LOG_FILE" 1800
-  RUNNING_CODE_SERVER=$(compose exec -T vscode code-server --version)
+  RUNNING_CODE_SERVER=$(code_server_build compose exec -T vscode code-server --version)
 fi
 if [ "$RUNNING_CODE_SERVER" != "$EXPECTED_CODE_SERVER" ]; then
   echo "VS Code did not start with the code-server build that was just pulled." >&2
