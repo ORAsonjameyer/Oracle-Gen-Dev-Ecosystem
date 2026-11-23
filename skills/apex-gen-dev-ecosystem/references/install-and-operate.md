@@ -23,9 +23,9 @@
 
 ## Install without cloning
 
-Start in a local agent session with shell access to the selected destination,
-an active Compose runtime, and authenticated read access to the GitHub
-repository. Resolve the requested branch, tag, or commit once, using the
+Start in a local agent session with shell access to `/tmp/GenDev/`, an active
+Compose runtime, and read access to the GitHub repository. Authenticate for
+private repositories. Resolve the requested branch, tag, or commit once, using the
 default branch if the user gave no ref. Read the root `AGENTS.md` and the
 project `SKILL.md` from that commit. Fetch the following files from the same
 commit and preserve paths relative to the repository root.
@@ -37,12 +37,22 @@ commit and preserve paths relative to the repository root.
 | `docs/playground-quick-start.md` | The template for the guide inside VS Code |
 | `images/gendevrealms-modern.png`, `images/apex-app/` | The illustration, logos, and icons used by the app generator |
 
-Use a new folder or an empty destination, and preserve existing files. Keep
-GitHub credentials in the user's existing authentication mechanism. Once
-all files are present, run `sh skills/apex-gen-dev-ecosystem/env/env_install_playground.sh`
-from the downloaded project's root. The installer creates `workdir/` and
-builds App 100 there. The story video, historical screenshots, Git history,
-and files from another installation are outside this download.
+Create a unique directory under `/tmp/GenDev/` for each fresh setup, for example
+with `mktemp -d /tmp/GenDev/playground.XXXXXX` after creating the parent.
+Preserve existing files and keep `Documents` outside the workflow. Ensure the
+active runtime can bind-mount the host directory before starting services.
+On macOS, `/tmp` resolves to `/private/tmp`. If the active runtime cannot see
+the folder, report the mount limitation and use another shared path only when
+the user selects it.
+
+Keep GitHub credentials in the user's existing authentication mechanism.
+Once all files are present, run
+`sh skills/apex-gen-dev-ecosystem/env/env_install_playground.sh` from the
+downloaded project's root. The installer creates `workdir/` and builds App 100
+there. The story video, historical screenshots, Git history, and files from
+another installation are outside this download. Temporary folder cleanup by
+the host can remove these files. Use a persistent shared path if the user
+chooses to retain the workspace across cleanups.
 
 ## Installation and diagnosis
 
@@ -63,8 +73,9 @@ and files from another installation are outside this download.
    to generate and import App 100 with its data model. The importer seeds
    examples, checks HNSW before and after, and verifies protected ORDS retrieval.
 7. Normal installation ends with **Ready for local use** only if the
-   automated checks pass. Provide the local app and VS Code URLs, configured
-   sign-in details, and log location. Report full acceptance as pending.
+   automated checks pass. List the APEX app, APEX Builder, and VS Code URLs as
+   separate bullets in the summary. Use the URLs printed by the installer.
+   Include configured sign-in details and the log location. Report full acceptance as pending.
    The official export is a separate step after full acceptance.
 
 Show a ten-cell progress bar with stage and percentage in user-facing updates.

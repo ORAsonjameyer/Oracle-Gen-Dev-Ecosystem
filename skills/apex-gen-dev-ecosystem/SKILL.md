@@ -37,7 +37,10 @@ Use the maintained repository scripts. Read the references for the current task.
 
 ## When asked to install
 
-`Please install APEX Gen Dev without Cloning` starts the [no-clone workflow](references/install-and-operate.md#install-without-cloning). Fetch the required files into the selected local folder before running the installer.
+`Please install APEX Gen Dev without Cloning` starts the
+[no-clone workflow](references/install-and-operate.md#install-without-cloning).
+Fetch the required files into a new folder under `/tmp/GenDev/` before
+running the installer.
 
 `Please install APEX Gen Dev` is a complete installation request. Read the
 [operations reference](references/install-and-operate.md), then run from the

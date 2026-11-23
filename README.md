@@ -13,12 +13,21 @@ Use one of these prompts in your local AI agent.
 | Prompt | When to use it |
 | --- | --- |
 | **[Please install APEX Gen Dev](skills/apex-gen-dev-ecosystem/SKILL.md#when-asked-to-install)** | Open an existing local copy of this project in your agent first. |
-| **[Please install APEX Gen Dev without Cloning](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#install-without-cloning)** | Use a new local folder and an agent with authenticated read access to the private repository. |
+| **[Please install APEX Gen Dev without Cloning](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#install-without-cloning)** | Install into a new folder under `/tmp/GenDev/`. A private repository requires authenticated read access. |
 | **[Please reset APEX Gen Dev](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#reset)** | Reset an existing playground. The reset removes the project's database and model volumes after you answer the cleanup questions. |
 
 For installation without cloning, give your agent the
-[GitHub repository URL](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem)
-and your chosen local folder.
+[GitHub repository URL](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem).
+The agent creates a fresh folder such as `/tmp/GenDev/playground.A1b2C3`.
+The local container runtime must be able to mount that folder.
+
+**Example prompt (German)**
+
+```text
+Das Repository ist git@github.com:ORAsonjameyer/Oracle-Gen-Dev-Ecosystem.git.
+Nutze die Instruktionen im Branch main, um den APEX Gen Dev Playground zu installieren.
+Nutze das Kommando „Please install APEX Gen Dev without Cloning“.
+```
 
 [▶️ Open `gendevrealms.mp4`](videos/gendevrealms.mp4)
 
@@ -50,7 +59,8 @@ The installer starts and verifies each service in order: Oracle Database,
 ORDS with APEX 26.2, VS Code with bundled SQLcl, then local Granite. Once
 all four are ready, it prepares the workspace, builds the application data
 model and installs App 100. When the automated checks pass, it prints **Ready for
-local use** and the app and editor links. Full acceptance, including browser
+local use** and separate links for the APEX app, APEX Builder, and VS Code.
+Full acceptance, including browser
 checks, and the official export are separate. The redacted installation log
 is under `workdir/logs/`.
 
@@ -105,6 +115,7 @@ This repository targets the current 26ai playground stack only:
 | Oracle AI Database Free | `ghcr.io/gvenzl/oracle-free:latest`, pulled during setup |
 | Oracle APEX | Public APEX 26.2 full distribution, matched to the App 100 APEXlang specification |
 | Oracle REST Data Services | `container-registry.oracle.com/database/ords:latest`, pulled during setup |
+| Browser-based VS Code | [Coder code-server](https://github.com/coder/code-server/pkgs/container/code-server), image `ghcr.io/coder/code-server:latest` pulled during setup |
 | SQL Developer for VS Code and SQLcl | Latest public Oracle Linux VSIX for the playground architecture, including its bundled SQLcl |
 
 The installer checks [Oracle's VSIX download page](https://www.oracle.com/database/sqldeveloper/vscode/download/)
