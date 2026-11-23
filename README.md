@@ -6,6 +6,21 @@ Modular GitHub documentation and executable building blocks for a local Oracle A
   <img src="images/gendevrealms-modern.png" alt="The modern APEX GenDev Ecosystem" width="80%">
 </a>
 
+## 🧭 Choose how to start
+
+Use one of these prompts in your local AI agent.
+
+| Prompt | When to use it |
+| --- | --- |
+| **[Please install APEX Gen Dev](skills/apex-gen-dev-ecosystem/SKILL.md#when-asked-to-install)** | Open an existing local copy of this project in your agent first. |
+| **[Please install APEX Gen Dev without Cloning](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#install-without-cloning)** | Install into a new folder under `/tmp/GenDev/`. A private repository requires authenticated read access.<br><br>**Example prompt**<br>*Repository: `https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem`<br>On the main branch, start with `AGENTS.md` and `skills/apex-gen-dev-ecosystem/SKILL.md`. Use only that skill and its referenced repository files to install the APEX Gen Dev Playground.<br>Use the command "Please install APEX Gen Dev without Cloning".* |
+| **[Please reset APEX Gen Dev](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#reset)** | Reset an existing playground. The reset removes the project's database and model volumes after you answer the cleanup questions. |
+
+For installation without cloning, give your agent the
+[GitHub repository URL](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem).
+The agent creates a fresh folder such as `/tmp/GenDev/playground.A1b2C3`.
+The local container runtime must be able to mount that folder.
+
 [▶️ Open `gendevrealms.mp4`](videos/gendevrealms.mp4)
 
 ## 📦 What you get
@@ -27,18 +42,17 @@ Once setup is ready, use the app link from the installer:
 
 Both demos use the sample documents. You can try them without uploading a file.
 
-## 🧭 Guided installation for new users
+## 🛠️ What the installer does
 
-You do not need to know Podman, Compose, Oracle Database, or command-line tools to get started. 
-Ask your favorite agent like Codex to do the whole setup for you:
-
-> <span style="color: #0067B9; font-size: 130%;"><strong>Please install APEX Gen Dev</strong></span>
+An installed, working Podman or Docker environment with Compose is required.
+The playground supplies browser-based VS Code and its bundled SQLcl.
 
 The installer starts and verifies each service in order: Oracle Database,
 ORDS with APEX 26.2, VS Code with bundled SQLcl, then local Granite. Once
 all four are ready, it prepares the workspace, builds the application data
 model and installs App 100. When the automated checks pass, it prints **Ready for
-local use** and the app and editor links. Full acceptance, including browser
+local use** and separate links for the APEX app, APEX Builder, and VS Code.
+Full acceptance, including browser
 checks, and the official export are separate. The redacted installation log
 is under `workdir/logs/`.
 
@@ -93,6 +107,7 @@ This repository targets the current 26ai playground stack only:
 | Oracle AI Database Free | `ghcr.io/gvenzl/oracle-free:latest`, pulled during setup |
 | Oracle APEX | Public APEX 26.2 full distribution, matched to the App 100 APEXlang specification |
 | Oracle REST Data Services | `container-registry.oracle.com/database/ords:latest`, pulled during setup |
+| Browser-based VS Code | [Coder code-server](https://github.com/coder/code-server/pkgs/container/code-server), image `ghcr.io/coder/code-server:latest` pulled during setup |
 | SQL Developer for VS Code and SQLcl | Latest public Oracle Linux VSIX for the playground architecture, including its bundled SQLcl |
 
 The installer checks [Oracle's VSIX download page](https://www.oracle.com/database/sqldeveloper/vscode/download/)
@@ -192,15 +207,13 @@ The local `.apx` files in `workdir/projects/apex-gendev-ecosystem/` are the work
 
 ## 🛠️ Advanced: create additional applications
 
-The canonical application is local and Git-ignored; its tracked specification describes how to reconstruct it on a fresh installation. When you want to create additional APEX applications or extend the database beyond the included demo, you can optionally use the public Oracle APEX/APEXlang and Database skills available in your Codex environment.
+Use this repository's skill for the Playground runtime, its demo database,
+and App 100, including new pages in that app. Its local source lives in
+`workdir/projects/apex-gendev-ecosystem/`.
 
-Keep the following boundary:
-
-- Use this repository for the stable Playground runtime, the included database, and the canonical APEX GenDev application.
-- Use the public APEX/APEXlang skill for new application generation, additional pages, and larger application design work.
-- Use the public Database skill for advanced schema design, migrations, performance, security, and additional Oracle features.
-- Keep new applications in their own source directory or repository. The canonical app is under `workdir/projects/apex-gendev-ecosystem/`.
-- If the public skills are unavailable or changing during their redesign, use the official Oracle documentation as the fallback. The Playground installation remains independent.
+Once the playground is ready, you can explicitly choose the public Oracle
+APEXlang or Database skills for a separate project. Keep those projects in
+their own source directories or repositories.
 
 ## 📚 Documentation
 

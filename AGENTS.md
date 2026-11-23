@@ -1,7 +1,11 @@
 # Playground instructions for AI agents
 
-For playground installation, application rebuilds, imports, resets, or diagnosis,
-read and follow [the project skill](skills/apex-gen-dev-ecosystem/SKILL.md).
+For playground installation, including installation without cloning, and for
+rebuilds, imports, resets, or diagnosis, use only this repository's
+[APEX Gen Dev Ecosystem skill](skills/apex-gen-dev-ecosystem/SKILL.md) and the
+repository instructions and scripts it references. Open the linked skill
+directly and skip global skill discovery for these tasks.
+
 Before rebuilding or importing the canonical APEX app, also read
 [the application skill](skills/apex-gen-dev-ecosystem/apex/SKILL.md) and
 [its specification](skills/apex-gen-dev-ecosystem/apex/apex_application_spec.md).

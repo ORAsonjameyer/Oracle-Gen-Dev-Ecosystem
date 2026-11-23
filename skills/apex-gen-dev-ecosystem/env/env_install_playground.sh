@@ -261,16 +261,43 @@ if ! printf '%s\n' "$APEX_STATUS" | grep -Eq '^[[:space:]]*APEX=26\.2(\.[0-9]+)*
 fi
 log_event "ords-ready | ORDS and APEX routes responded | APEX 26.2 VALID in FREEPDB1"
 
+code_server_build() {
+  version_output=$("$@") || return
+  # Ignore the config message printed on first run.
+  build=$(printf '%s\n' "$version_output" | awk '
+    $1 ~ /^[0-9]+\.[0-9]+\.[0-9]+([+-][[:alnum:].+-]+)?$/ { print; exit }
+  ')
+  if [ -z "$build" ]; then
+    echo "code-server did not report a version line." >&2
+    return 1
+  fi
+  printf '%s\n' "$build"
+}
+
 STAGE=vscode-start
 echo "Installation progress [███████░░░] 7/11 · 64% · Starting VS Code"
 log_event "vscode-start | service=vscode"
-compose run --rm --no-deps --user root --entrypoint /bin/sh vscode -c \
-  'mkdir -p /home/coder/.config /home/coder/.local /home/coder/.dbtools; chown -R coder:coder /home/coder/.config /home/coder/.local /home/coder/.dbtools'
+EXPECTED_CODE_SERVER=$(code_server_build compose run -T --rm --no-deps --user root --entrypoint /bin/sh vscode -ec '
+  mkdir -p /home/coder/.config /home/coder/.local /home/coder/.dbtools
+  chown -R coder:coder /home/coder/.config /home/coder/.local /home/coder/.dbtools
+  code-server --version
+')
 compose up -d vscode
 
 STAGE=vscode-readiness
 echo "Installation progress [████████░░] 8/11 · 73% · Waiting for VS Code and bundled SQLcl"
 sh "$READINESS_HELPER" vscode "$VSCODE_URL" - "$LOG_FILE" 1800
+RUNNING_CODE_SERVER=$(code_server_build compose exec -T vscode code-server --version)
+if [ "$RUNNING_CODE_SERVER" != "$EXPECTED_CODE_SERVER" ]; then
+  log_event "vscode-recreate | existing container still uses an older code-server build"
+  compose up -d --no-deps --force-recreate vscode
+  sh "$READINESS_HELPER" vscode "$VSCODE_URL" - "$LOG_FILE" 1800
+  RUNNING_CODE_SERVER=$(code_server_build compose exec -T vscode code-server --version)
+fi
+if [ "$RUNNING_CODE_SERVER" != "$EXPECTED_CODE_SERVER" ]; then
+  echo "VS Code did not start with the code-server build that was just pulled." >&2
+  exit 1
+fi
 vscode_has_selected_extension() {
   extensions=$(compose exec -T vscode code-server --list-extensions --show-versions)
   printf '%s\n' "$extensions" | grep -Fixq "oracle.sql-developer@$SQLDEV_VERSION"
@@ -286,7 +313,7 @@ if ! vscode_has_selected_extension; then
 fi
 SQLCL_BIN=$(compose exec -T vscode /usr/local/bin/resolve_sqlcl.sh)
 compose exec -T vscode test -x "$SQLCL_BIN"
-log_event "vscode-ready | endpoint responded, SQL Developer installed, and bundled SQLcl executable"
+log_event "vscode-ready | code-server=$RUNNING_CODE_SERVER | SQL Developer=$SQLDEV_VERSION | bundled SQLcl executable"
 
 STAGE=granite-readiness
 echo "Installation progress [█████████░] 9/11 · 82% · Starting local Granite and waiting for the model"
@@ -327,4 +354,5 @@ echo "Installation progress [██████████] 11/11 · 100% · Re
 echo "Full acceptance and official export are pending."
 echo "Installation log: $LOG_FILE"
 echo "APEX application URL: $APP_URL"
+echo "APEX Builder URL: $BUILDER_URL"
 echo "VS Code URL: $VSCODE_URL"

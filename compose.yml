@@ -39,7 +39,7 @@ services:
       - ora_app_network
 
   vscode:
-    image: ghcr.io/coder/code-server:${VSCODE_VERSION:-4.137.0-39}
+    image: ghcr.io/coder/code-server:${VSCODE_VERSION:-latest}
     entrypoint: ["/bin/sh", "/usr/local/bin/install-sql-developer-extension.sh"]
     environment:
       PASSWORD: ${VSCODE_PASSWORD}
