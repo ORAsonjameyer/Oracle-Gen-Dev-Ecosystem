@@ -21,6 +21,29 @@
   package and mount conflicts. Let Compose report actual port conflicts;
   choose a free project port without stopping unrelated services.
 
+## Install without cloning
+
+Start in a local agent session with shell access to the selected destination,
+an active Compose runtime, and authenticated read access to the GitHub
+repository. Resolve the requested branch, tag, or commit once, using the
+default branch if the user gave no ref. Read the root `AGENTS.md` and the
+project `SKILL.md` from that commit. Fetch the following files from the same
+commit and preserve paths relative to the repository root.
+
+| Path | Include |
+| --- | --- |
+| `AGENTS.md`, `README.md`, `compose.yml` | Project instructions, entry point, and service definitions |
+| `skills/apex-gen-dev-ecosystem/` | The full skill and its setup, reset, database and application files |
+| `docs/playground-quick-start.md` | The template for the guide inside VS Code |
+| `images/gendevrealms-modern.png`, `images/apex-app/` | The illustration, logos, and icons used by the app generator |
+
+Use a new folder or an empty destination, and preserve existing files. Keep
+GitHub credentials in the user's existing authentication mechanism. Once
+all files are present, run `sh skills/apex-gen-dev-ecosystem/env/env_install_playground.sh`
+from the downloaded project's root. The installer creates `workdir/` and
+builds App 100 there. The story video, historical screenshots, Git history,
+and files from another installation are outside this download.
+
 ## Installation and diagnosis
 
 1. Run [the installer](../env/env_install_playground.sh). Use the complete

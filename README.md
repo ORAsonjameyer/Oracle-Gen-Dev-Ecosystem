@@ -6,6 +6,20 @@ Modular GitHub documentation and executable building blocks for a local Oracle A
   <img src="images/gendevrealms-modern.png" alt="The modern APEX GenDev Ecosystem" width="80%">
 </a>
 
+## 🧭 Choose how to start
+
+Use one of these prompts in your local AI agent.
+
+| Prompt | When to use it |
+| --- | --- |
+| **[Please install APEX Gen Dev](skills/apex-gen-dev-ecosystem/SKILL.md#when-asked-to-install)** | Open an existing local copy of this project in your agent first. |
+| **[Please install APEX Gen Dev without Cloning](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#install-without-cloning)** | Use a new local folder and an agent with authenticated read access to the private repository. |
+| **[Please reset APEX Gen Dev](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#reset)** | Reset an existing playground. The reset removes the project's database and model volumes after you answer the cleanup questions. |
+
+For installation without cloning, give your agent the
+[GitHub repository URL](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem)
+and your chosen local folder.
+
 [▶️ Open `gendevrealms.mp4`](videos/gendevrealms.mp4)
 
 ## 📦 What you get
@@ -27,12 +41,10 @@ Once setup is ready, use the app link from the installer:
 
 Both demos use the sample documents. You can try them without uploading a file.
 
-## 🧭 Guided installation for new users
+## 🛠️ What the installer does
 
-You do not need to know Podman, Compose, Oracle Database, or command-line tools to get started. 
-Ask your favorite agent like Codex to do the whole setup for you:
-
-> <span style="color: #0067B9; font-size: 130%;"><strong>Please install APEX Gen Dev</strong></span>
+An installed, working Podman or Docker environment with Compose is required.
+The playground supplies browser-based VS Code and its bundled SQLcl.
 
 The installer starts and verifies each service in order: Oracle Database,
 ORDS with APEX 26.2, VS Code with bundled SQLcl, then local Granite. Once
