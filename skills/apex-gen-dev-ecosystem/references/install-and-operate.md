@@ -24,8 +24,16 @@
 ## Install without cloning
 
 Start in a local agent session with shell access to `/tmp/GenDev/`, an active
-Compose runtime, and read access to the GitHub repository. Authenticate for
-private repositories. Resolve the requested branch, tag, or commit once, using the
+Compose runtime, and read access to the GitHub repository. Retrieve instructions
+and files in the background through the agent's existing GitHub connection.
+For a private repository, confirm the connection can read its files. If GitHub
+returns 404, verify the account's access and the requested ref. If the
+connection needs authorization, let the user complete GitHub's sign-in
+prompt. Once authorized, resume background file retrieval through the
+connection. The sign-in window is for the user only. Keep repository
+navigation, reading the guide, and installation out of the browser.
+
+Resolve the requested branch, tag, or commit once, using the
 default branch if the user gave no ref. Read `AGENTS.md` and
 `skills/apex-gen-dev-ecosystem/SKILL.md` directly from that commit. Limit the
 bootstrap to the paths below. Fetch them from the same commit and preserve
