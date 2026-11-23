@@ -7,7 +7,8 @@ metadata:
 
 # APEX GenDev Ecosystem
 
-Use the maintained repository scripts. Read the references for the current task.
+Use only this skill, the repository references below, and the maintained
+scripts for setup, operation, and App 100.
 
 | Task | Read first | Entry points |
 | --- | --- | --- |

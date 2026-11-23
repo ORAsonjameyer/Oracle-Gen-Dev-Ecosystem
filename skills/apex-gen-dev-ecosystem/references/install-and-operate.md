@@ -26,9 +26,10 @@
 Start in a local agent session with shell access to `/tmp/GenDev/`, an active
 Compose runtime, and read access to the GitHub repository. Authenticate for
 private repositories. Resolve the requested branch, tag, or commit once, using the
-default branch if the user gave no ref. Read the root `AGENTS.md` and the
-project `SKILL.md` from that commit. Fetch the following files from the same
-commit and preserve paths relative to the repository root.
+default branch if the user gave no ref. Read `AGENTS.md` and
+`skills/apex-gen-dev-ecosystem/SKILL.md` directly from that commit. Limit the
+bootstrap to the paths below. Fetch them from the same commit and preserve
+paths relative to the repository root.
 
 | Path | Include |
 | --- | --- |

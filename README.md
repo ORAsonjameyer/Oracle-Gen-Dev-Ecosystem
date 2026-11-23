@@ -13,21 +13,13 @@ Use one of these prompts in your local AI agent.
 | Prompt | When to use it |
 | --- | --- |
 | **[Please install APEX Gen Dev](skills/apex-gen-dev-ecosystem/SKILL.md#when-asked-to-install)** | Open an existing local copy of this project in your agent first. |
-| **[Please install APEX Gen Dev without Cloning](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#install-without-cloning)** | Install into a new folder under `/tmp/GenDev/`. A private repository requires authenticated read access. |
+| **[Please install APEX Gen Dev without Cloning](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#install-without-cloning)** | Install into a new folder under `/tmp/GenDev/`. A private repository requires authenticated read access.<br><br>**Example prompt**<br>*Repository: `https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem`<br>On the main branch, start with `AGENTS.md` and `skills/apex-gen-dev-ecosystem/SKILL.md`. Use only that skill and its referenced repository files to install the APEX Gen Dev Playground.<br>Use the command "Please install APEX Gen Dev without Cloning".* |
 | **[Please reset APEX Gen Dev](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#reset)** | Reset an existing playground. The reset removes the project's database and model volumes after you answer the cleanup questions. |
 
 For installation without cloning, give your agent the
 [GitHub repository URL](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem).
 The agent creates a fresh folder such as `/tmp/GenDev/playground.A1b2C3`.
 The local container runtime must be able to mount that folder.
-
-**Example prompt (German)**
-
-```text
-Das Repository ist git@github.com:ORAsonjameyer/Oracle-Gen-Dev-Ecosystem.git.
-Nutze die Instruktionen im Branch main, um den APEX Gen Dev Playground zu installieren.
-Nutze das Kommando „Please install APEX Gen Dev without Cloning“.
-```
 
 [▶️ Open `gendevrealms.mp4`](videos/gendevrealms.mp4)
 
@@ -215,15 +207,13 @@ The local `.apx` files in `workdir/projects/apex-gendev-ecosystem/` are the work
 
 ## 🛠️ Advanced: create additional applications
 
-The canonical application is local and Git-ignored; its tracked specification describes how to reconstruct it on a fresh installation. When you want to create additional APEX applications or extend the database beyond the included demo, you can optionally use the public Oracle APEX/APEXlang and Database skills available in your Codex environment.
+Use this repository's skill for the Playground runtime, its demo database,
+and App 100, including new pages in that app. Its local source lives in
+`workdir/projects/apex-gendev-ecosystem/`.
 
-Keep the following boundary:
-
-- Use this repository for the stable Playground runtime, the included database, and the canonical APEX GenDev application.
-- Use the public APEX/APEXlang skill for new application generation, additional pages, and larger application design work.
-- Use the public Database skill for advanced schema design, migrations, performance, security, and additional Oracle features.
-- Keep new applications in their own source directory or repository. The canonical app is under `workdir/projects/apex-gendev-ecosystem/`.
-- If the public skills are unavailable or changing during their redesign, use the official Oracle documentation as the fallback. The Playground installation remains independent.
+Once the playground is ready, you can explicitly choose the public Oracle
+APEXlang or Database skills for a separate project. Keep those projects in
+their own source directories or repositories.
 
 ## 📚 Documentation
 
