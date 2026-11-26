@@ -40,6 +40,19 @@ for target in "$REPO_ROOT/workdir" "$REPO_ROOT/workdir/projects" "$REPO_ROOT/wor
 done
 mkdir -p "$REPO_ROOT/workdir/projects/apex-gendev-ecosystem"
 
+if [ -n "${APEX_GENDEV_INSTALL_ROOT:-}" ]; then
+  cover_source="$SCRIPT_DIR/../../../images/gendevrealms-modern.png"
+  cover_target="$REPO_ROOT/workdir/gendevrealms-modern.png"
+  if [ ! -e "$cover_target" ] && [ ! -L "$cover_target" ]; then
+    [ -s "$cover_source" ] || { echo "Missing source image for the playground README." >&2; exit 1; }
+    (set -C; cat "$cover_source" > "$cover_target")
+  fi
+  [ -f "$cover_target" ] && [ ! -L "$cover_target" ] && [ -s "$cover_target" ] || {
+    echo "The existing playground README image path is unusable: $cover_target" >&2
+    exit 1
+  }
+fi
+
 sh "$SCRIPT_DIR/../db/db_download_onnx_model.sh"
 APEX_VERSION=$(sed -n 's/^APEX_VERSION=//p' "$ENV_FILE" | tail -n 1)
 APEX_HOST_DIR=$(sed -n 's/^APEX_HOST_DIR=//p' "$ENV_FILE" | tail -n 1)

@@ -54,7 +54,7 @@
   and provides the template for the local VS Code copy.
   The [app specification](../apex/apex_application_spec.md) defines the
   required build and acceptance checks.
-- Preserve the original story artwork and [attribution](../../../images/README.md).
+- Preserve the original story artwork and the attribution in the [repository README](../../../README.md).
   Link the original article, use meaningful alt text, and keep APEX software
   archives out of Git.
 - Check Markdown links and `git diff --check`. For Compose changes, check the

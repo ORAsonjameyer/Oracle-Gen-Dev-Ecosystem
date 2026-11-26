@@ -268,7 +268,8 @@ Press Enter to keep that category. After all three answers, the reset removes on
 
 Start with the [project skill](skills/apex-gen-dev-ecosystem/SKILL.md) for the
 workflow and [installer](skills/apex-gen-dev-ecosystem/env/env_install_playground.sh).
-After a no-clone setup, the local installation contains a short `README.md`, `compose.yml`,
+After a no-clone setup, the local installation contains this full `README.md`
+with links adapted to the installation, `compose.yml`,
 `env.playground`, the Compose-mounted files in `playground_env/`, and
 `workdir/`. The agent fetches individual setup files into a separate
 temporary folder and removes it when the attempt ends. Start or stop the existing containers
@@ -289,4 +290,11 @@ in Podman Desktop. In VS Code, users work under `workdir/projects/`.
 
 ## 🔗 Source
 
-The playground originated from [Sonja Meyer's Medium article about the Developer Playground](https://medium.com/@sonja.meyer/do-it-yourself-updated-developer-playground-for-oracle-23ai-apex-24-2-ords-68c872fe4362). The database grounding module follows the [Oracle AI Vector Search ONNX model guidance](https://docs.oracle.com/en/database/oracle/oracle-database/26/vecse/import-pretrained-models-onnx-format-vector-generation-database.html).
+The playground started with Sonja Meyer's article “Do it yourself: updated Developer Playground for Oracle 26ai, APEX 26.1 & ORDS,” listed in [Oracle Database Monthly News](https://blogs.oracle.com/coretec/oracle-database-monthly-news-september-2026-quick-links).
+
+The numbered screenshots in `images/` come from that article and show earlier
+versions of the setup. Rights remain with their respective owners.
+`gendevrealms-cover.png` preserves the original story artwork, and
+`gendevrealms-modern.png` is the current playground illustration.
+
+The database grounding module follows the [Oracle AI Vector Search ONNX model guidance](https://docs.oracle.com/en/database/oracle/oracle-database/26/vecse/import-pretrained-models-onnx-format-vector-generation-database.html).
