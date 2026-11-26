@@ -220,7 +220,7 @@ def build_source(root, component, Object, Html, Css, Plsql, resources, service_s
     put('shared-components/search-configs/vector-search.apx',C('searchConfig','vector-search',{'name':'Vector-Search','type':'vector','source':{'tableName':'KNOWLEDGE_SEARCH'},'vectorAttributes':{'provider':'@LOCAL_ONNX_EMBEDDINGS','columnName':'CHUNK_EMBEDDING'},'columnMapping':{'primaryKey1Column':'CHUNK_ID','titleColumn':'DOCUMENT_TITLE','descriptionColumn':'CHUNK_DATA'},'iconAndBadge':{'iconSource':'initials'},'performance':{'maxRowsToReturn':10}}))
     retrieval_sql="select primary_key_1 as source_id, title, substr(description, 1, 500) as description, distance\nfrom table(apex_search.search(p_search_static_ids => apex_t_varchar2('vector-search'), p_search_expression => :search_text))\norder by distance\nfetch first 5 rows only"
     tool=C('tool','retrieval',{'name':'retrieval','type':'retrieveData','executionPoint':'onDemand','description':'Search the approved product documentation for passages relevant to the user’s question. Use this for product and policy questions.','settings':{'dataDescription':'Retrieves document key, title, excerpt and vector distance.','sqlQuery':Plsql(retrieval_sql)}},[C('parameter','SEARCH_TEXT',{'description':'the text to search for'})])
-    put('shared-components/ai-agents/rag-example.apx',C('aiAgent','rag-example',{'name':'RAG example','genAI':{'service':'@LOCAL_GRANITE','systemPrompt':'Answer using the retrieved passages; if they do not support an answer, say so','welcomeMessage':'Hi, I am your friendly AI Agent. Ask me anything about the official Oracle Documentation set. I will use the uploaded knowledge source for additional context'}},[tool]))
+    put('shared-components/ai-agents/rag-example.apx',C('aiAgent','rag-example',{'name':'Knowledge Base Agent','genAI':{'service':'@LOCAL_GRANITE','systemPrompt':'Answer using the retrieved passages; if they do not support an answer, say so','welcomeMessage':'Hi, I am your friendly AI Agent. Ask me anything about the official Oracle Documentation set. I will use the uploaded knowledge source for additional context'}},[tool]))
     put('supporting-objects/supporting-objects.apx','supportingObject (\n)')
     put('supporting-objects/install-scripts.apx',C('installScript','install',{'execution':{'sequence':10},'script':{'contentFile':'install.sql'}}))
     put('supporting-objects/install-scripts/install.sql',resources['supporting_sql'].read_text())
@@ -247,47 +247,150 @@ def build_source(root, component, Object, Html, Css, Plsql, resources, service_s
         guide = quick_start('login-guide','Playground sign-in help',Html("""<p>Sign in with the playground username and password from your setup guide. Once signed in, you can try the demos with the sample documents.</p>"""),5,'contentBody')
         login = login[:-1].rstrip() + '\n\n' + '\n'.join('    '+line for line in guide.rstrip().splitlines()) + '\n)'
     put(login_path, login)
-    home_copy = Html("""<p>This playground shows how an app can help you find information in documents and answer questions about them. Sample documents are already prepared, so you can try it right away.</p>
-<ul>
-  <li><strong>Add your own PDFs.</strong> The app splits documents into short passages and prepares them for search.</li>
-  <li><strong>Search by meaning.</strong> Find relevant passages even if they use different words from your search.</li>
-  <li><strong>Ask questions and check the sources.</strong> A local AI model drafts an answer using relevant passages. The ORDS demo shows which sources were retrieved and how closely they match your question.</li>
-</ul>""")
-    ai_demos = Html("""<p>Choose a demo to try with the sample documents.</p>
-<ul>
-  <li><a href="f?p=&APP_ID.:6:&APP_SESSION.">Vector Search</a> — try searching for <em>data ownership</em>.</li>
-  <li><a href="f?p=&APP_ID.:2:&APP_SESSION.">Knowledge Sources</a> — add and prepare your own PDFs.</li>
-  <li><a href="f?p=&APP_ID.:7:&APP_SESSION.">RAG Search</a> — ask the AI agent a question about the knowledge base.</li>
-  <li><a href="f?p=&APP_ID.:8:&APP_SESSION.">ORDS RAG</a> — ask a question and see the answer, retrieved sources, and vector distances.</li>
-</ul>
-<p>Answers are generated locally by <code>LOCAL_GRANITE</code>.</p>""")
+    home_copy = Html("""<p>Explore how PDFs become searchable passages and how those passages help AI answer questions. Sample documents are already prepared, so you can try the demos right away.</p>""")
+    home_demos = Html("""<section class="gendev-feature" aria-labelledby="gendev-database-heading">
+  <div class="gendev-feature-flow">
+    <p class="gendev-feature-label">Data &amp; AI Grounding Stream</p>
+    <ol>
+      <li><span class="fa fa-file-pdf-o" aria-hidden="true"></span>PDFs</li>
+      <li><span class="fa fa-database" aria-hidden="true"></span>Embeddings</li>
+      <li><span class="fa fa-search" aria-hidden="true"></span>Vector Search</li>
+    </ol>
+  </div>
+  <div class="gendev-feature-copy">
+    <h2 id="gendev-database-heading">Oracle AI Database</h2>
+    <p>Turn PDFs into searchable passages. Try searching for <em>data ownership</em>, or add a PDF of your own.</p>
+    <div class="gendev-feature-links">
+      <a class="t-Button" href="f?p=&APP_ID.:2:&APP_SESSION.">Knowledge Sources</a>
+      <a class="t-Button" href="f?p=&APP_ID.:6:&APP_SESSION.">Vector Search</a>
+    </div>
+  </div>
+</section>
+<section class="gendev-feature gendev-feature-apex" aria-labelledby="gendev-apex-heading">
+  <div class="gendev-feature-flow">
+    <p class="gendev-feature-label">APEX GenDev</p>
+    <ol>
+      <li><span class="fa fa-comments" aria-hidden="true"></span>Question</li>
+      <li><span class="fa fa-cubes" aria-hidden="true"></span>AI Agent</li>
+      <li><span class="fa fa-file-text-o" aria-hidden="true"></span>Answer + sources</li>
+    </ol>
+  </div>
+  <div class="gendev-feature-copy">
+    <h2 id="gendev-apex-heading">Oracle APEX AI</h2>
+    <p>Ask the Knowledge Base Agent a question. The agent uses the local <code>LOCAL_GRANITE</code> service. In the ORDS RAG demo, see the retrieved sources and how closely they match.</p>
+    <div class="gendev-feature-links">
+      <a class="t-Button" href="f?p=&APP_ID.:7:&APP_SESSION.">Try the APEX AI Agent</a>
+      <a class="t-Button" href="f?p=&APP_ID.:8:&APP_SESSION.">ORDS RAG</a>
+    </div>
+  </div>
+</section>""")
+    full_ecosystem = Html("""<details class="gendev-home-ecosystem">
+  <summary>Show the full ecosystem</summary>
+  <img src="#APP_FILES#images/gendevrealms-modern.png" alt="APEX GenDev ecosystem showing how customer needs, APEX GenDev, APEXlang, and the data and AI grounding stream contribute to the delivered app." loading="lazy">
+</details>""")
     home_css = Css(""".gendev-home-panel {
+  box-sizing: border-box;
+  inline-size: 100%;
   max-inline-size: 64rem;
-  margin-inline: auto;
+  min-inline-size: 0;
+  margin-inline: 0;
 }
-.gendev-home-panel .t-Region-body :is(p, ul) {
+.gendev-home-panel .t-Region-body > p:last-child {
   max-inline-size: 76ch;
-}
-.gendev-home-panel .t-Region-body li + li {
-  margin-block-start: .4rem;
-}
-.gendev-home-panel .t-Region-body > :last-child {
   margin-block-end: 0;
 }
-.gendev-home-illustration {
-  inline-size: 66.6667%;
-  max-inline-size: 52rem;
-  margin: .5rem auto 1.5rem;
+.gendev-feature {
+  --gendev-accent: #37328d;
+  --gendev-gradient: #6953cc;
+  --gendev-tint: #eeedff;
+  --gendev-tile: #e1e9ff;
+  display: flex;
+  flex-wrap: wrap;
+  margin-block: 0 1rem;
+  overflow: hidden;
+  border: 1px solid var(--ut-component-border-color, #d4d9e3);
+  border-radius: .75rem;
+  background: var(--ut-component-background-color, #fff);
 }
-@media (max-width: 48rem) {
-  .gendev-home-illustration {
-    inline-size: 100%;
-  }
+.gendev-feature-apex {
+  --gendev-accent: #006b76;
+  --gendev-gradient: #087781;
+  --gendev-tint: #e7f7fa;
+  --gendev-tile: #cdeef4;
+}
+.gendev-feature-flow {
+  box-sizing: border-box;
+  flex: 3 1 25rem;
+  min-inline-size: 0;
+  padding: 1rem;
+  background: var(--gendev-tint);
+  color: #092f60;
+}
+.gendev-feature-label {
+  margin: 0 0 .75rem;
+  padding: .5rem;
+  border-radius: .4rem;
+  background: linear-gradient(100deg, var(--gendev-gradient), var(--gendev-accent));
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+}
+.gendev-feature-flow ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gendev-feature-flow li {
+  position: relative;
+  padding: .6rem .25rem;
+  border-radius: .4rem;
+  background: var(--gendev-tile);
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.gendev-feature-flow li + li::before {
+  content: "→" / "";
+  position: absolute;
+  inset-inline-start: -.85rem;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  color: var(--gendev-accent);
+}
+.gendev-feature-flow .fa {
+  display: block;
+  margin-block-end: .35rem;
+  color: var(--gendev-accent);
+  font-size: 1.75rem;
+}
+.gendev-feature-copy {
+  box-sizing: border-box;
+  flex: 2 1 19rem;
+  min-inline-size: 0;
+  padding: 1rem 1.25rem;
+}
+.gendev-feature-copy h2 { margin-block-start: 0; }
+.gendev-feature-links { display: flex; flex-wrap: wrap; gap: .5rem; }
+.gendev-feature-links .t-Button {
+  background: var(--gendev-accent);
+  border-color: var(--gendev-accent);
+  color: #fff;
+}
+.gendev-feature-links .t-Button:hover { text-decoration: underline; }
+.gendev-home-ecosystem summary { cursor: pointer; font-weight: 700; }
+.gendev-home-ecosystem img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-block-start: .75rem;
 }""")
     home=[region('apex-gendev-ecosystem',{'name':'APEX GenDev Ecosystem','type':'staticContent','layout':{'sequence':10,'slot':'breadcrumbBar'},'appearance':{'template':'@/hero','templateOptions':'#DEFAULT#'},'image':{'fileUrl':'#APP_FILES#icons/app-icon-512.png'}}),
       region('about-app',{'name':'About this app','title':'About this app','type':'staticContent','source':{'htmlCode':home_copy},'layout':{'sequence':20,'slot':'body'},'appearance':{'template':'@/standard','templateOptions':'#DEFAULT#','cssClasses':'gendev-home-panel'}}),
-      region('gendev',{'name':'GenDev illustrated','type':'staticContent','layout':{'sequence':25,'slot':'body'},'appearance':{'template':'@/image','cssClasses':'gendev-home-illustration','templateOptions':['#DEFAULT#','t-ImageRegion--auto','t-ImageRegion--cover','t-ImageRegion--square','t-ImageRegion--noFilter']},'image':{'fileUrl':'#APP_FILES#images/gendevrealms-modern.png'}}),
-      region('gendev-ai-demos',{'name':'APEX GenDev AI Demos','title':'APEX GenDev AI Demos','type':'staticContent','source':{'htmlCode':ai_demos},'layout':{'sequence':30,'slot':'body'},'appearance':{'template':'@/standard','templateOptions':'#DEFAULT#','cssClasses':'gendev-home-panel'}})]
+      region('gendev-ai-demos',{'name':'APEX GenDev AI Demos','type':'staticContent','source':{'htmlCode':home_demos},'layout':{'sequence':30,'slot':'body'},'appearance':{'template':'@/blank-with-attributes','cssClasses':'gendev-home-panel'}}),
+      region('gendev',{'name':'GenDev illustrated','type':'staticContent','source':{'htmlCode':full_ecosystem},'layout':{'sequence':40,'slot':'body'},'appearance':{'template':'@/blank-with-attributes','cssClasses':'gendev-home-panel'}})]
     page(1,'home','Home',home,alias='HOME',title='APEX GenDev Ecosystem',appearance=standard,css={'inline':home_css})
     src=C('searchSource','vector-search',{'name':'Vector-Search','searchConfig':'@vector-search','layout':{'sequence':10}})
     search=region('search-results',{'name':'Search Results','type':'search','layout':{'sequence':20,'slot':'body'},'appearance':{'template':'@/search-results-container','templateOptions':'#DEFAULT#','cssClasses':'gendev-task-panel'},'settings':{'searchPageItem':'P6_SEARCH','searchAsYouType':False},'messages':{'noQueryEnteredMessage':'Please enter your search term.','noResultsFoundMessage':'No results for your search term.'}},[src])

@@ -43,10 +43,10 @@ the [PDF backend probe](apex_probe_pdf_pipeline.sql), and the
 in SQL and use Python to prepare fixtures and coordinate the checks.
 
 For a fresh install, build missing source from the specification and tracked image
-assets, and use `../db/apex_supporting_objects.sql` for its Supporting Objects
+assets, and use `skills/apex-gen-dev-ecosystem/db/apex_supporting_objects.sql` for its Supporting Objects
 install script and fresh schema. Do not rely on an existing export. The separate
 ONNX model is `GENDEV.ALL_MINILM_L12_V2`. Preserve existing document and chunk
-data. Use the historical files in `../db/reference/` only as references for the
+data. Use the historical files in `skills/apex-gen-dev-ecosystem/db/reference/` only as references for the
 required sample data; do not run the old update-on-match seed against existing
 user data or silently recreate retired `GD_*` objects. Reconcile the retained
 examples and ORDS endpoint with the specified application schema.

@@ -2,7 +2,7 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
-REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd -P)
+REPO_ROOT=$(CDPATH= cd -- "${APEX_GENDEV_INSTALL_ROOT:-$SCRIPT_DIR/../..}" && pwd -P)
 cd "$REPO_ROOT"
 LOG_FILE=
 SELECTED_FILES=
@@ -84,7 +84,7 @@ SQLCL_RESOLVER=/usr/local/bin/resolve_sqlcl.sh
 APEX_HOST_DIR=$(sh "$SCRIPT_DIR/env/env_resolve_apex_runtime_dir.sh")
 export APEX_HOST_DIR
 
-compose() { sh "$REPO_ROOT/skills/apex-gen-dev-ecosystem/env/env_run_compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
+compose() { sh "$SCRIPT_DIR/env/env_run_compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
 
 SQLCL_BIN=$(compose exec -T vscode "$SQLCL_RESOLVER")
 compose exec -T vscode test -x "$SQLCL_BIN"

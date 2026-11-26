@@ -7,7 +7,7 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd -P)
+REPO_ROOT=$(CDPATH= cd -- "${APEX_GENDEV_INSTALL_ROOT:-$SCRIPT_DIR/../../..}" && pwd -P)
 WORKDIR_ROOT="$REPO_ROOT/workdir"
 TARGET_DIR="$WORKDIR_ROOT/downloads/onnx"
 MODEL_FILE=all_MiniLM_L12_v2.onnx

@@ -11,8 +11,8 @@
   conflicts, a credential or terms prompt, or a genuine blocker. Platform
   approvals still apply. Group project runtime actions and follow-up checks
   into as few requests as possible.
-- Inspect the README, Git status, Compose file, and `env/env.playground`
-  from this repository. Detect the host platform and architecture. Use the
+- Inspect the README, `compose.yml`, and `env.playground` at the project root. Check Git status
+  when working in a checkout. Detect the host platform and architecture. Use the
   active Podman setup and installed Compose provider. Fall back to an
   installed Docker Compose environment if Podman Compose is unavailable.
   If neither is usable, ask the user to make a runtime available. Never
@@ -33,18 +33,44 @@ prompt. Once authorized, resume background file retrieval through the
 connection. The sign-in window is for the user only. Keep repository
 navigation, reading the guide, and installation out of the browser.
 
-Resolve the requested branch, tag, or commit once, using the
-default branch if the user gave no ref. Read `AGENTS.md` and
-`skills/apex-gen-dev-ecosystem/SKILL.md` directly from that commit. Limit the
-bootstrap to the paths below. Fetch them from the same commit and preserve
-paths relative to the repository root.
+Resolve the requested branch, tag, or commit once, using the default branch
+when none is specified. Read `AGENTS.md`, the project and application skills,
+and their referenced instructions directly from that commit on GitHub.
+Keep these instructions in the agent's context. Fetch individual files from
+that commit. Do not clone the repository, download an archive, or copy the
+entire skill directory. Preserve each file's path relative to the repository
+root within the designated destination.
 
-| Path | Include |
+| Destination | Path |
 | --- | --- |
-| `AGENTS.md`, `README.md`, `compose.yml` | Project instructions, entry point, and service definitions |
-| `skills/apex-gen-dev-ecosystem/` | The full skill and its setup, reset, database and application files |
-| `docs/playground-quick-start.md` | The template for the guide inside VS Code |
-| `images/gendevrealms-modern.png`, `images/apex-app/` | The illustration, logos, and icons used by the app generator |
+| Installation folder | `compose.yml`, `env.playground`, `playground_env/db/init/*.sql`, `playground_env/vscode/*.sh` |
+| Installation folder | Use the repository's full `README.md` at the root. Adapt its links as described below. Preserve an existing `README.md`. |
+| Temporary setup folder | Under `skills/apex-gen-dev-ecosystem/` fetch `env/*.sh` except `env_reset_playground.sh`, and `env/*.py` |
+| Temporary setup folder | Under `skills/apex-gen-dev-ecosystem/` fetch `apex/*.py`, `apex/*.sql`, `apex/apex_import_application.sh` |
+| Temporary setup folder | Under `skills/apex-gen-dev-ecosystem/` fetch `db/*.sql`, `db/db_download_onnx_model.sh`, `db/ords/*.sql`, `db/ords/*.py`, `db/seed/*.py`, `db/reference/*.sql`, `vscode/vscode_download_sql_developer_vsix.sh` |
+| Temporary setup folder | `docs/playground-quick-start.md`, `images/gendevrealms-modern.png`, `images/apex-app/apex-gendev-ecosystem-logo.png`, `images/apex-app/icons/*.png` |
+
+Keep the repository README's full text, headings, prompt table, and code
+blocks. Adapt only the link destinations for the no-clone layout:
+
+- Link `docs/playground-quick-start.md` to the generated local guide at
+  `workdir/projects/howto_work_with_playground.md`.
+- Point the README image at `workdir/gendevrealms-modern.png`. The installer
+  copies the cover from the temporary setup folder and preserves any
+  existing cover file.
+- Keep links to files present in the installation, including `env.playground`,
+  and keep external URLs and page-local anchors as written. Point other
+  repository-relative links to the source repository on GitHub at the
+  resolved commit. Use `blob/<commit>/<path>` for files and
+  `tree/<commit>/<path>` for directories, preserving heading fragments.
+  This includes the video, which stays on GitHub.
+
+Create the temporary setup folder separately, for example with
+`mktemp -d "${TMPDIR:-/tmp}/gendev-setup.XXXXXX"`. It must be outside the
+installation folder. Before running the installer, record the credential-free
+repository URL and resolved commit in the installation's
+`workdir/no-clone-source.txt`, one value per line. If a record already exists,
+keep it and verify that it describes this setup.
 
 Create a unique directory under `/tmp/GenDev/` for each fresh setup, for example
 with `mktemp -d /tmp/GenDev/playground.XXXXXX` after creating the parent.
@@ -55,13 +81,23 @@ the folder, report the mount limitation and use another shared path only when
 the user selects it.
 
 Keep GitHub credentials in the user's existing authentication mechanism.
-Once all files are present, run
-`sh skills/apex-gen-dev-ecosystem/env/env_install_playground.sh` from the
-downloaded project's root. The installer creates `workdir/` and builds App 100
-there. The story video, historical screenshots, Git history, and files from
-another installation are outside this download. Temporary folder cleanup by
-the host can remove these files. Use a persistent shared path if the user
-chooses to retain the workspace across cleanups.
+Once all files are present, run the existing installer with the two
+absolute paths selected above:
+
+```sh
+APEX_GENDEV_INSTALL_ROOT="$INSTALL_DIR" \
+  sh "$SETUP_DIR/skills/apex-gen-dev-ecosystem/env/env_install_playground.sh"
+```
+
+After the attempt ends, remove only the temporary setup folder created for
+the attempt, including on failure. Keep the installation files and logs for
+diagnosis or retry. The installation folder holds the Compose files and
+`workdir/`, where the installer builds App 100. Podman Desktop can start and
+stop the existing containers using those local files and volumes. For reset,
+reinstall, or other maintenance, retrieve the applicable helpers from the
+installed revision unless the user requests an update. Preserve all
+pre-existing files. The host may clean up installations under `/tmp`.
+Use a persistent shared path if the user chooses to keep the workspace.
 
 ## Installation and diagnosis
 
@@ -98,24 +134,74 @@ stale stage. Verify any new health command exists in the image.
 ## Installation summary
 
 Use this list in order, with one bullet per line. Fill in the paths and URLs
-from the current run and localize the labels to the user's language.
+from the current run and localize the labels to the user's language. Send
+users directly to the APEX app or the browser-based VS Code workspace.
+Keep the host installation directory for maintenance.
+Include the fixed playground demo password in the successful local setup
+reply. Keep installation logs and progress updates redacted.
 
 ```markdown
-- **Working directory:** `<playground root>`
 - **APEX app:** <app URL>
 - **APEX Builder:** <builder URL>
-- **VS Code:** <editor URL>
-- **Sign-in:** Workspace and user `GENDEV`. See the [Playground Quick Start](<local guide path>) for credentials.
+- **APEX Builder sign-in** — Open the Builder link, enter workspace `GENDEV`, username `GENDEV`, and password `ChangeMe_VSCode_12345`, then select **Sign In**.
+- **VS Code:** <workspace URL printed by the installer>. Sign in with password `ChangeMe_VSCode_12345`.
+- **Playground Quick Start:** <local guide link>
+- **Installation folder:** `<absolute host path>`
 - **Installation log:** `<log path>`
 ```
 
 Below the list, summarize the checks that passed. Report full acceptance
 and the official export separately if they are still pending.
 
+End a successful installation summary with this optional next step in the
+user's language:
+
+> To build your own APEX apps after setup, you can download and use the
+> public Oracle APEXlang skill.
+
 ## Reset
 
 Only run [the reset script](../env/env_reset_playground.sh) after an explicit
-reset request. Obtain separate answers in this order:
+reset request. Resolve the installation first, even if the current agent
+workspace is an unrelated folder:
+
+1. Use the installation folder explicitly named by the user or already known
+   from the session. Otherwise check the current workspace. If it is unrelated,
+   check only the direct installation folders under `/tmp/GenDev/`
+   (`/private/tmp/GenDev/` on macOS). A candidate has `compose.yml`,
+   `workdir/`, and `env.playground` either at the root or, in older
+   installations, at `skills/apex-gen-dev-ecosystem/env/env.playground`.
+   Apply platform access controls to that directory. If no target is verified,
+   or several candidates remain, ask for the installation folder.
+2. Use the installed reset helpers when all three are already available and
+   match the layout. Keep an older installation's environment file in its
+   original location. When helpers are missing in a no-clone installation,
+   read `workdir/no-clone-source.txt`. An
+   installation created before that record was introduced can use the source
+   commit from its setup session or a ref explicitly supplied by the user.
+   If neither is known, ask for the setup ref. Use authenticated GitHub reads
+   for the guidance and fetch the helpers from the installed revision.
+   Fetch `env_reset_playground.sh`, `env_run_compose.sh`, and
+   `env_resolve_apex_runtime_dir.sh` from
+   `skills/apex-gen-dev-ecosystem/env/` into the matching paths inside the
+   installation folder. Preserve existing files. Keep the local Compose
+   file and environment settings that belong to the installation.
+3. Before reset, check only the selected Compose project's containers. When
+   containers exist, verify that the VS Code workspace mount belongs to the
+   selected folder's `workdir/projects/`. Several folders can have the same
+   Compose project name. If ownership of the runtime resources cannot be
+   established, stop and report the conflict. If sandboxing blocks access to
+   the Podman socket, request permission to retry the read-only project check
+   before treating the existing Podman environment as unavailable.
+4. For a verified no-clone installation, offer the choice below before
+   running the reset script. From the selected installation folder, run
+   `sh skills/apex-gen-dev-ecosystem/env/env_reset_playground.sh`. When
+   keeping the installation folder, clean up only the helper files and
+   directories fetched for this attempt.
+
+### Reset and keep the installation folder
+
+Obtain separate answers in this order:
 
 1. Delete old logs?
 2. Delete the generated canonical app source?
@@ -127,3 +213,23 @@ the database and Granite cache. The installed app goes with the database
 volume. Only the selected local categories are cleaned. Preserve the new log,
 other workspace projects, SQL exports, the guide, legacy `apex/`, images,
 and repository files. Installation never performs a reset automatically.
+
+### Uninstall a no-clone installation
+
+Offer **Delete the entire no-clone installation folder** alongside **Reset
+and keep the installation folder**. Show the exact absolute path and explain
+that uninstall removes the project's containers and volumes and deletes
+everything in that folder, including user files, downloads, and all logs.
+The reset request alone does not authorize removal of the folder. Proceed
+only after the user explicitly confirms the displayed path and choice.
+
+Use this option only for a verified, dedicated no-clone installation
+directory. Check that the target itself is a real directory and that the
+path is neither a checkout nor a shared parent such as the user's home or
+`/tmp/GenDev/`. If the directory's identity changes, stop and verify it again.
+Run the existing reset script first with three `n` answers so local files
+stay available until runtime cleanup has succeeded. If the reset fails,
+keep the directory and report the failure. After success, switch to the
+parent directory and remove only the confirmed installation directory.
+Apply platform approvals for deletion. Verify the directory is gone before
+reporting completion. The reset log is removed with the directory.

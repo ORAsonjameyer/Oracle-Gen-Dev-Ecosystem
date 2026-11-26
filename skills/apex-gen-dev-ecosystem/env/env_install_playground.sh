@@ -2,10 +2,10 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
-REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd -P)
+REPO_ROOT=$(CDPATH= cd -- "${APEX_GENDEV_INSTALL_ROOT:-$SCRIPT_DIR/../../..}" && pwd -P)
 LOG_HELPER="$SCRIPT_DIR/env_log_event.sh"
 READINESS_HELPER="$SCRIPT_DIR/env_wait_readiness.sh"
-ENV_FILE="$SCRIPT_DIR/env.playground"
+ENV_FILE="$REPO_ROOT/env.playground"
 LOG_FILE=
 STAGE=preflight
 
@@ -39,6 +39,19 @@ for target in "$REPO_ROOT/workdir" "$REPO_ROOT/workdir/projects" "$REPO_ROOT/wor
   [ ! -L "$target" ] || { echo "Refusing symlinked installation directory: $target" >&2; exit 1; }
 done
 mkdir -p "$REPO_ROOT/workdir/projects/apex-gendev-ecosystem"
+
+if [ -n "${APEX_GENDEV_INSTALL_ROOT:-}" ]; then
+  cover_source="$SCRIPT_DIR/../../../images/gendevrealms-modern.png"
+  cover_target="$REPO_ROOT/workdir/gendevrealms-modern.png"
+  if [ ! -e "$cover_target" ] && [ ! -L "$cover_target" ]; then
+    [ -s "$cover_source" ] || { echo "Missing source image for the playground README." >&2; exit 1; }
+    (set -C; cat "$cover_source" > "$cover_target")
+  fi
+  [ -f "$cover_target" ] && [ ! -L "$cover_target" ] && [ -s "$cover_target" ] || {
+    echo "The existing playground README image path is unusable: $cover_target" >&2
+    exit 1
+  }
+fi
 
 sh "$SCRIPT_DIR/../db/db_download_onnx_model.sh"
 APEX_VERSION=$(sed -n 's/^APEX_VERSION=//p' "$ENV_FILE" | tail -n 1)
@@ -227,7 +240,7 @@ printf '%s\n' "$VECTOR_CHECK" | grep -q 'CDB_VECTOR_MEMORY_SIZE=134217728'
 printf '%s\n' "$VECTOR_CHECK" | grep -q 'PDB_VECTOR_MEMORY_SIZE=134217728'
 printf '%s\n' "$VECTOR_CHECK" | grep -q 'GENDEV_SCHEMA=GENDEV:OPEN'
 log_event "vector-pool-verified | active CDB/PDB size=128M | GENDEV=OPEN"
-compose exec -T oraclefree sqlplus -s / as sysdba < "$SCRIPT_DIR/../db/init/099_db_validation.sql"
+compose exec -T oraclefree sqlplus -s / as sysdba < "$SCRIPT_DIR/../db/099_db_validation.sql"
 log_event "database-validation-complete | ONNX model validation passed"
 
 STAGE=ords-start
@@ -355,4 +368,4 @@ echo "Full acceptance and official export are pending."
 echo "Installation log: $LOG_FILE"
 echo "APEX application URL: $APP_URL"
 echo "APEX Builder URL: $BUILDER_URL"
-echo "VS Code URL: $VSCODE_URL"
+echo "VS Code URL: ${VSCODE_URL}?folder=/home/coder/project"

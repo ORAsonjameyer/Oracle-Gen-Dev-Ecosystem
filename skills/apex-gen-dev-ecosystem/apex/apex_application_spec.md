@@ -62,7 +62,7 @@ generated APEXlang files live under Git-ignored `workdir/`.
 ## Database and supporting objects
 
 The exact fresh-schema DDL and PL/SQL contract is
-[`../db/apex_supporting_objects.sql`](../db/apex_supporting_objects.sql).
+[`skills/apex-gen-dev-ecosystem/db/apex_supporting_objects.sql`](../db/apex_supporting_objects.sql).
 Install its contents as `GENDEV` into the application's Supporting Objects as
 an install script at sequence 10, and use the same DDL for a fresh schema. It
 creates only `DOCUMENTATION_TAB`, `DOC_CHUNKS`, their listed primary, unique and
@@ -125,7 +125,8 @@ Search gives a sample search; RAG Search gives a sample question; ORDS RAG
 explains retrieval, answer generation and source checking. Login points to the
 playground setup guide without printing credentials. Keep Global Page 0 empty.
 Use Standard introduction cards with a visible heading and no decorative logo
-or icon. On the main pages, center content at a maximum width of 64 rem. Keep
+or icon. On the main pages, cap content at 64 rem. Center it on task pages
+and align it to the leading content edge on Home. Keep
 the PDF drawer and sign-in form compact; hide the sign-in template's logo.
 Give page titles a larger, bold type style and use a smaller bold style for
 section and dialog headings. Scale both within bounded sizes for narrow and
@@ -135,20 +136,22 @@ Page 0 is an empty Global Page. Page 1 is Home, alias `HOME`, title `APEX GenDev
 Ecosystem`, Standard page template. In breadcrumb bar sequence 10 place static
 hero `APEX GenDev Ecosystem` with image `#APP_FILES#icons/app-icon-512.png`.
 In body sequence 20 place `About this app` using the Standard region template
-without an icon. Explain that users can start with sample documents, add PDFs,
-find passages by meaning, and ask questions and inspect retrieved sources.
-Body sequence 25 is static image region `GenDev illustrated`, image template and options
-`#DEFAULT#`, `t-ImageRegion--auto`, `t-ImageRegion--cover`,
-`t-ImageRegion--square`, `t-ImageRegion--noFilter`; image URL
-`#APP_FILES#images/gendevrealms-modern.png`. Center the illustration at two thirds
-of the available width, capped at 52 rem. Use full width on narrow screens
-and leave space above and below the image.
-Below the illustration, body sequence 30 is the Standard static region
-`APEX GenDev AI Demos`. Explain the app's local `LOCAL_GRANITE` service and
-link to Knowledge Sources, Vector Search with a sample query, the knowledge
-base agent on page 7 and ORDS RAG with sources and distances on page 8.
-Center the description and demo panels at the same maximum width of 64 rem.
-Keep their text at a readable line length and put the model note below the links.
+without an icon. Explain how PDFs become searchable passages and how those
+passages help AI answer questions. Point out that samples are ready to use.
+In body sequence 30, place two demo cards in the Blank with Attributes region
+`APEX GenDev AI Demos`. The **Oracle AI Database** card uses the original
+illustration's blue and violet palette for PDFs → Embeddings → Vector Search.
+Link to Knowledge Sources (page 2) and Vector Search (page 6) with a sample
+query. The **Oracle APEX AI** card uses the turquoise APEX GenDev palette and
+cubes icon for Question → AI Agent → Answer + sources. Introduce the local
+`LOCAL_GRANITE` service. Link to RAG Search (page 7) as **Try the APEX AI
+Agent** and to the separate ORDS RAG demo (page 8) as **ORDS RAG**.
+On wider screens, the flow sits to the left of its explanation and links.
+Stack them when the content area is too narrow for both columns.
+In body sequence 40, put the original graphic
+`#APP_FILES#images/gendevrealms-modern.png` in a Blank with Attributes region
+with a collapsed **Show the full ecosystem** disclosure. Align all three
+regions to the same leading edge and cap them at 64 rem.
 
 ## Page 2: Knowledge Sources
 
@@ -242,7 +245,8 @@ Blank with Attributes static region `Knowledge Base Chat`, CSS
 maximum width of 64 rem. Button trigger action Show AI Assistant uses agent
 `rag-example`, display Inline, selector `.rag-chat-container`.
 
-Create AI agent `rag-example`, name `RAG example`, service `LOCAL_GRANITE`,
+Create the Shared Components AI agent `rag-example` with display name
+`Knowledge Base Agent`, service `LOCAL_GRANITE`,
 system prompt `Answer using the retrieved passages; if they do not support an
 answer, say so`, and a welcome message inviting questions about uploaded
 Oracle documentation. Add on-demand Retrieve Data tool `retrieval`, parameter

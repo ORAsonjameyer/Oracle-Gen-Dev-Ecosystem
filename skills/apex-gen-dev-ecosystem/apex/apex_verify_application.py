@@ -122,7 +122,8 @@ def verify_source(root=APP):
         'appBuilder/usedByAppBuilder':True, 'appBuilder/defaultForNewApps':False,
         'advanced/modelName':MODEL,'advanced/serverTimeout':120,'advanced/providerApi':'responses'})
     agent = document('shared-components/ai-agents/rag-example.apx','aiAgent:rag-example')
-    check_fields(agent, {'genAI/service':'@LOCAL_GRANITE', 'genAI/systemPrompt':'Answer using the retrieved passages; if they do not support an answer, say so'})
+    check_fields(agent, {'name':'Knowledge Base Agent', 'genAI/service':'@LOCAL_GRANITE',
+                         'genAI/systemPrompt':'Answer using the retrieved passages; if they do not support an answer, say so'})
     tool = agent['tool:retrieval']
     check_fields(tool, {'type':'retrieveData','executionPoint':'onDemand'})
     if 'parameter:SEARCH_TEXT' not in tool:

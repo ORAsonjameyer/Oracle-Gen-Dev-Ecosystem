@@ -2,8 +2,8 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
-REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd -P)
-ENV_FILE="$SCRIPT_DIR/env.playground"
+REPO_ROOT=$(CDPATH= cd -- "${APEX_GENDEV_INSTALL_ROOT:-$SCRIPT_DIR/../../..}" && pwd -P)
+ENV_FILE="$REPO_ROOT/env.playground"
 compose_path="$REPO_ROOT/compose.yml"
 if [ "${1:-}" = --apex-dir ]; then
   selected_apex_dir=${2:-}

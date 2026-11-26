@@ -52,7 +52,7 @@ def main() -> int:
 
 | Service | User / workspace | Connection details | Password |
 |---|---|---|---|
-| VS Code | `coder` | <http://localhost:{vscode_port}> | `{playground_password}` |
+| VS Code | `coder` | <http://localhost:{vscode_port}/?folder=/home/coder/project> | `{playground_password}` |
 | APEX GenDev workspace and app | `GENDEV` in workspace `GENDEV` | Builder: <http://localhost:{apex_port}/ords/f?p=4550:1>; app: <http://localhost:{apex_port}/ords/r/gendev/apex-gendev-ecosystem/home> | `{playground_password}` |
 | Oracle SQL Developer | `{md(db_user)}` | `oraclefree:1521/FREEPDB1` inside VS Code; `127.0.0.1:{db_port}/FREEPDB1` from the host | `{playground_password}`; VS Code stores it in the protected DBTools store |
 | Oracle Database administrator | `SYS AS SYSDBA` | `oraclefree:1521/FREEPDB1` inside VS Code; `127.0.0.1:{db_port}/FREEPDB1` from the host | `{playground_password}` |
