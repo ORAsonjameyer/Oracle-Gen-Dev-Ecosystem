@@ -49,7 +49,10 @@ preserving their paths relative to the repository root.
 
 After the installer reports **Ready for local use**, remove the temporary
 setup files and directories created by this run. Keep `workdir/` and the
-Compose files listed above. Start and stop the existing containers in Podman
+Compose files listed above. Record the credential-free repository URL and
+resolved commit in `workdir/no-clone-source.txt`, one value per line. If a
+record already exists, keep it and verify that it describes this setup.
+Start and stop the existing containers in Podman
 Desktop using their local files and volumes. For reset, reinstall, or other
 maintenance, retrieve the applicable skill scripts and their dependencies
 from the repository again. Use the installed revision for maintenance unless
@@ -116,6 +119,7 @@ Keep the host installation directory for maintenance.
 - **APEX Builder:** <builder URL>
 - **VS Code:** <workspace URL printed by the installer>
 - **Sign-in:** Workspace and user `GENDEV`. See the [Playground Quick Start](<local guide path>) for credentials.
+- **Installation folder:** `<absolute host path>`
 - **Installation log:** `<log path>`
 ```
 
@@ -131,7 +135,36 @@ user's language:
 ## Reset
 
 Only run [the reset script](../env/env_reset_playground.sh) after an explicit
-reset request. Obtain separate answers in this order:
+reset request. Resolve the installation first, even if the current agent
+workspace is an unrelated folder:
+
+1. Use the installation folder explicitly named by the user or already known
+   from the session. Otherwise check the current workspace. If it is unrelated,
+   check only the direct installation folders under `/tmp/GenDev/`
+   (`/private/tmp/GenDev/` on macOS). A candidate has `compose.yml`,
+   `env.playground`, and `workdir/`. Apply platform access controls to that
+   directory. If no target is verified, or several candidates remain, ask for
+   the installation folder.
+2. For a no-clone installation, read `workdir/no-clone-source.txt`. An
+   installation created before that record was introduced can use the source
+   commit from its setup session or a ref explicitly supplied by the user.
+   If neither is known, ask for the setup ref. Use authenticated GitHub reads
+   for the guidance and fetch the helpers from the installed revision.
+   Fetch `env_reset_playground.sh`, `env_run_compose.sh`, and
+   `env_resolve_apex_runtime_dir.sh` from
+   `skills/apex-gen-dev-ecosystem/env/` into the matching paths inside the
+   installation folder. Preserve existing files. Keep the local Compose
+   file and environment settings that belong to the installation.
+3. Before reset, check only the selected Compose project's containers. When
+   containers exist, verify that the VS Code workspace mount belongs to the
+   selected folder's `workdir/projects/`. Several folders can have the same
+   Compose project name. If ownership of the runtime resources cannot be
+   established, stop and report the conflict.
+4. From the selected installation folder, run
+   `sh skills/apex-gen-dev-ecosystem/env/env_reset_playground.sh`. After the
+   attempt, clean up only the helper files and directories fetched for it.
+
+Obtain separate answers in this order:
 
 1. Delete old logs?
 2. Delete the generated canonical app source?

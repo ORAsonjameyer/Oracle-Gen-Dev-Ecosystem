@@ -59,3 +59,10 @@ Show progress and report the exact stage and reason if installation stops.
 The installer reports **Ready for local use** after the automated checks.
 [Full acceptance and export](apex/apex_application_spec.md#installation-and-acceptance)
 remain separate.
+
+## When asked to reset
+
+`Please reset APEX Gen Dev` starts the [reset workflow](references/install-and-operate.md#reset).
+Locate the existing installation first. For a no-clone setup, the agent can
+find it under `/tmp/GenDev/` and fetch the reset helpers again using the source
+revision recorded during setup.

@@ -14,7 +14,7 @@ Use one of these prompts in your local AI agent.
 | --- | --- |
 | **[Please install APEX Gen Dev](skills/apex-gen-dev-ecosystem/SKILL.md#when-asked-to-install)** | Open an existing local copy of this project in your agent first. |
 | **[Please install APEX Gen Dev without Cloning](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#install-without-cloning)** | Install into a new folder under `/tmp/GenDev/`. A private repository requires authenticated read access.<br><br>**Example prompt**<br>*Repository: `https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem`<br>On the main branch, fetch `AGENTS.md` and `skills/apex-gen-dev-ecosystem/SKILL.md` in the background using an authenticated GitHub connection. Use only that skill and its referenced repository files. Run the setup without opening a browser.<br>Use the command "Please install APEX Gen Dev without Cloning".* |
-| **[Please reset APEX Gen Dev](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#reset)** | Reset an existing playground. The reset removes the project's database and model volumes after you answer the cleanup questions. |
+| **[Please reset APEX Gen Dev](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#reset)** | Reset an existing playground. For a no-clone setup, use the setup session or pass the installation folder shown after setup. In a new session, also provide the repository URL so the agent can read the reset instructions. The reset removes the project's database and model volumes after you answer the cleanup questions. |
 
 For installation without cloning, give your agent the
 [GitHub repository URL](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem).
@@ -242,7 +242,11 @@ The installer creates the required local directories. Their contents stay out of
 
 ## 🧹 Remove the local environment
 
-To remove the APEX Gen Dev runtime and its local downloads, run:
+For a no-clone installation, ask your agent **Please reset APEX Gen Dev**.
+Use the same session as setup or include the installation folder and the
+repository URL. The agent fetches the reset helpers when needed.
+
+From a repository checkout, run:
 
 ```bash
 sh skills/apex-gen-dev-ecosystem/env/env_reset_playground.sh
