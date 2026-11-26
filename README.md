@@ -245,6 +245,10 @@ The installer creates the required local directories. Their contents stay out of
 For a no-clone installation, ask your agent **Please reset APEX Gen Dev**.
 Use the same session as setup or include the installation folder and the
 repository URL. The agent fetches the reset helpers when needed.
+Choose **Reset and keep the installation folder** to reuse the folder later,
+or **Delete the entire no-clone installation folder** to uninstall it.
+Uninstall requires confirmation of the displayed path and removes everything
+inside it, including your files, downloads, and logs.
 
 From a repository checkout, run:
 

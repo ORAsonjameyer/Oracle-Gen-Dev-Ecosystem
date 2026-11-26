@@ -142,10 +142,14 @@ workspace is an unrelated folder:
    from the session. Otherwise check the current workspace. If it is unrelated,
    check only the direct installation folders under `/tmp/GenDev/`
    (`/private/tmp/GenDev/` on macOS). A candidate has `compose.yml`,
-   `env.playground`, and `workdir/`. Apply platform access controls to that
-   directory. If no target is verified, or several candidates remain, ask for
-   the installation folder.
-2. For a no-clone installation, read `workdir/no-clone-source.txt`. An
+   `workdir/`, and `env.playground` either at the root or, in older
+   installations, at `skills/apex-gen-dev-ecosystem/env/env.playground`.
+   Apply platform access controls to that directory. If no target is verified,
+   or several candidates remain, ask for the installation folder.
+2. Use the installed reset helpers when all three are already available and
+   match the layout. Keep an older installation's environment file in its
+   original location. When helpers are missing in a no-clone installation,
+   read `workdir/no-clone-source.txt`. An
    installation created before that record was introduced can use the source
    commit from its setup session or a ref explicitly supplied by the user.
    If neither is known, ask for the setup ref. Use authenticated GitHub reads
@@ -159,10 +163,16 @@ workspace is an unrelated folder:
    containers exist, verify that the VS Code workspace mount belongs to the
    selected folder's `workdir/projects/`. Several folders can have the same
    Compose project name. If ownership of the runtime resources cannot be
-   established, stop and report the conflict.
-4. From the selected installation folder, run
-   `sh skills/apex-gen-dev-ecosystem/env/env_reset_playground.sh`. After the
-   attempt, clean up only the helper files and directories fetched for it.
+   established, stop and report the conflict. If sandboxing blocks access to
+   the Podman socket, request permission to retry the read-only project check
+   before treating the existing Podman environment as unavailable.
+4. For a verified no-clone installation, offer the choice below before
+   running the reset script. From the selected installation folder, run
+   `sh skills/apex-gen-dev-ecosystem/env/env_reset_playground.sh`. When
+   keeping the installation folder, clean up only the helper files and
+   directories fetched for this attempt.
+
+### Reset and keep the installation folder
 
 Obtain separate answers in this order:
 
@@ -176,3 +186,23 @@ the database and Granite cache. The installed app goes with the database
 volume. Only the selected local categories are cleaned. Preserve the new log,
 other workspace projects, SQL exports, the guide, legacy `apex/`, images,
 and repository files. Installation never performs a reset automatically.
+
+### Uninstall a no-clone installation
+
+Offer **Delete the entire no-clone installation folder** alongside **Reset
+and keep the installation folder**. Show the exact absolute path and explain
+that uninstall removes the project's containers and volumes and deletes
+everything in that folder, including user files, downloads, and all logs.
+The reset request alone does not authorize removal of the folder. Proceed
+only after the user explicitly confirms the displayed path and choice.
+
+Use this option only for a verified, dedicated no-clone installation
+directory. Check that the target itself is a real directory and that the
+path is neither a checkout nor a shared parent such as the user's home or
+`/tmp/GenDev/`. If the directory's identity changes, stop and verify it again.
+Run the existing reset script first with three `n` answers so local files
+stay available until runtime cleanup has succeeded. If the reset fails,
+keep the directory and report the failure. After success, switch to the
+parent directory and remove only the confirmed installation directory.
+Apply platform approvals for deletion. Verify the directory is gone before
+reporting completion. The reset log is removed with the directory.
