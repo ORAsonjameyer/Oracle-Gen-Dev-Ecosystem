@@ -1,11 +1,13 @@
 """Fixed project paths and bundled SQLcl access for installer helpers."""
 from pathlib import Path
+import os
 import re
 import subprocess
 import shutil
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
-ROOT = SKILL_DIR.parent.parent
+SOURCE_ROOT = SKILL_DIR.parent.parent
+ROOT = Path(os.environ.get('APEX_GENDEV_INSTALL_ROOT') or SOURCE_ROOT).resolve()
 PROJECTS = ROOT / 'workdir/projects'
 APP = PROJECTS / 'apex-gendev-ecosystem'
 MODEL = 'ibm-granite/granite-4.1-3b-GGUF:Q4_K_M'

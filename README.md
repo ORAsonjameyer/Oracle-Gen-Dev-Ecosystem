@@ -12,9 +12,9 @@ Use one of these prompts in your local AI agent.
 
 | Prompt | When to use it |
 | --- | --- |
-| **[Please install APEX Gen Dev](skills/apex-gen-dev-ecosystem/SKILL.md#when-asked-to-install)** | Open an existing local copy of this project in your agent first. |
-| **[Please install APEX Gen Dev without Cloning](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#install-without-cloning)** | Install into a new folder under `/tmp/GenDev/`. A private repository requires authenticated read access.<br><br>**Example prompt**<br>*Repository: `https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem`<br>On the main branch, fetch `AGENTS.md` and `skills/apex-gen-dev-ecosystem/SKILL.md` in the background using an authenticated GitHub connection. Use only that skill and its referenced repository files. Run the setup without opening a browser.<br>Use the command "Please install APEX Gen Dev without Cloning".* |
-| **[Please reset APEX Gen Dev](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#reset)** | Reset an existing playground. For a no-clone setup, use the setup session or pass the installation folder shown after setup. In a new session, also provide the repository URL so the agent can read the reset instructions. The reset removes the project's database and model volumes after you answer the cleanup questions. |
+| `Please install APEX Gen Dev` | Open an existing local copy of this project in your agent first. [Installation instructions](skills/apex-gen-dev-ecosystem/SKILL.md#when-asked-to-install). |
+| `Please install APEX Gen Dev without Cloning` | Install into a new folder under `/tmp/GenDev/`. A private repository requires authenticated read access. [No-clone instructions](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#install-without-cloning).<br><br>**Example prompt**<br>*Repository: `https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem`<br>On the main branch, fetch `AGENTS.md` and `skills/apex-gen-dev-ecosystem/SKILL.md` in the background using an authenticated GitHub connection. Use only that skill and its referenced repository files. Run the setup without opening a browser.<br>Use the command "Please install APEX Gen Dev without Cloning".* |
+| `Please reset APEX Gen Dev` | Reset an existing playground. For a no-clone setup, use the setup session or pass the installation folder shown after setup. In a new session, also provide the repository URL so the agent can read the reset instructions. The reset removes the project's database and model volumes after you answer the cleanup questions. [Reset instructions](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#reset). |
 
 For installation without cloning, give your agent the
 [GitHub repository URL](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem).
@@ -33,7 +33,7 @@ explore or change the app yourself.
 
 ## 👣 Your first 5 minutes
 
-To set up the playground, ask your agent: **Please install APEX Gen Dev**.
+To set up the playground, send `Please install APEX Gen Dev` to your agent.
 Once setup is ready, use the app link from the installer:
 
 1. Open **Vector Search**, enter `data ownership`, and press **Enter**. The
@@ -242,7 +242,7 @@ The installer creates the required local directories. Their contents stay out of
 
 ## 🧹 Remove the local environment
 
-For a no-clone installation, ask your agent **Please reset APEX Gen Dev**.
+For a no-clone installation, send `Please reset APEX Gen Dev` to your agent.
 Use the same session as setup or include the installation folder and the
 repository URL. The agent fetches the reset helpers when needed.
 Choose **Reset and keep the installation folder** to reuse the folder later,
@@ -268,10 +268,10 @@ Press Enter to keep that category. After all three answers, the reset removes on
 
 Start with the [project skill](skills/apex-gen-dev-ecosystem/SKILL.md) for the
 workflow and [installer](skills/apex-gen-dev-ecosystem/env/env_install_playground.sh).
-After a no-clone setup, the local installation contains `compose.yml`,
+After a no-clone setup, the local installation contains a short `README.md`, `compose.yml`,
 `env.playground`, the Compose-mounted files in `playground_env/`, and
-`workdir/`. The agent downloads setup scripts temporarily and removes them
-once the installer reports readiness. Start or stop the existing containers
+`workdir/`. The agent fetches individual setup files into a separate
+temporary folder and removes it when the attempt ends. Start or stop the existing containers
 in Podman Desktop. In VS Code, users work under `workdir/projects/`.
 
 ```text

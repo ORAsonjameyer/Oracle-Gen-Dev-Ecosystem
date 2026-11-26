@@ -2,7 +2,7 @@
 set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-repo_root=$(CDPATH= cd -- "$script_dir/../../.." && pwd)
+repo_root=$(CDPATH= cd -- "${APEX_GENDEV_INSTALL_ROOT:-$script_dir/../../..}" && pwd)
 workdir_root="$repo_root/workdir"
 download_page=https://www.oracle.com/database/sqldeveloper/vscode/download/
 target_dir="$workdir_root/downloads/vscode"

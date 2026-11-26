@@ -36,27 +36,26 @@ navigation, reading the guide, and installation out of the browser.
 Resolve the requested branch, tag, or commit once, using the default branch
 when none is specified. Read `AGENTS.md`, the project and application skills,
 and their referenced instructions directly from that commit on GitHub.
-Keep these instructions in the agent's context. Fetch only the files below,
-preserving their paths relative to the repository root.
+Keep these instructions in the agent's context. Fetch individual files from
+that commit. Do not clone the repository, download an archive, or copy the
+entire skill directory. Preserve each file's path relative to the repository
+root within the designated destination.
 
-| Keep after setup | Path |
+| Destination | Path |
 | --- | --- |
-| Yes | `compose.yml`, `env.playground`, `playground_env/` |
-| During setup | `skills/apex-gen-dev-ecosystem/env/` except `env_reset_playground.sh` |
-| During setup | Under `skills/apex-gen-dev-ecosystem/` fetch `apex/*.py`, `apex/*.sql`, `apex/apex_import_application.sh` |
-| During setup | Under `skills/apex-gen-dev-ecosystem/` fetch `db/*.sql`, `db/db_download_onnx_model.sh`, `db/ords/*.sql`, `db/ords/*.py`, `db/seed/*.py`, `db/reference/*.sql`, `vscode/vscode_download_sql_developer_vsix.sh` |
-| During setup | `docs/playground-quick-start.md`, `images/gendevrealms-modern.png`, `images/apex-app/` |
+| Installation folder | `compose.yml`, `env.playground`, `playground_env/db/init/*.sql`, `playground_env/vscode/*.sh` |
+| Installation folder | Save `docs/playground-readme.md` as `README.md` at the root. Preserve an existing `README.md`. |
+| Temporary setup folder | Under `skills/apex-gen-dev-ecosystem/` fetch `env/*.sh` except `env_reset_playground.sh`, and `env/*.py` |
+| Temporary setup folder | Under `skills/apex-gen-dev-ecosystem/` fetch `apex/*.py`, `apex/*.sql`, `apex/apex_import_application.sh` |
+| Temporary setup folder | Under `skills/apex-gen-dev-ecosystem/` fetch `db/*.sql`, `db/db_download_onnx_model.sh`, `db/ords/*.sql`, `db/ords/*.py`, `db/seed/*.py`, `db/reference/*.sql`, `vscode/vscode_download_sql_developer_vsix.sh` |
+| Temporary setup folder | `docs/playground-quick-start.md`, `images/gendevrealms-modern.png`, `images/apex-app/apex-gendev-ecosystem-logo.png`, `images/apex-app/icons/*.png` |
 
-After the installer reports **Ready for local use**, remove the temporary
-setup files and directories created by this run. Keep `workdir/` and the
-Compose files listed above. Record the credential-free repository URL and
-resolved commit in `workdir/no-clone-source.txt`, one value per line. If a
-record already exists, keep it and verify that it describes this setup.
-Start and stop the existing containers in Podman
-Desktop using their local files and volumes. For reset, reinstall, or other
-maintenance, retrieve the applicable skill scripts and their dependencies
-from the repository again. Use the installed revision for maintenance unless
-the user requests an update. Preserve all pre-existing files.
+Create the temporary setup folder separately, for example with
+`mktemp -d "${TMPDIR:-/tmp}/gendev-setup.XXXXXX"`. It must be outside the
+installation folder. Before running the installer, record the credential-free
+repository URL and resolved commit in the installation's
+`workdir/no-clone-source.txt`, one value per line. If a record already exists,
+keep it and verify that it describes this setup.
 
 Create a unique directory under `/tmp/GenDev/` for each fresh setup, for example
 with `mktemp -d /tmp/GenDev/playground.XXXXXX` after creating the parent.
@@ -67,13 +66,23 @@ the folder, report the mount limitation and use another shared path only when
 the user selects it.
 
 Keep GitHub credentials in the user's existing authentication mechanism.
-Once all files are present, run
-`sh skills/apex-gen-dev-ecosystem/env/env_install_playground.sh` from the
-downloaded project's root. The installer creates `workdir/` and builds App 100
-there. The story video, historical screenshots, Git history, and files from
-another installation are outside this download. Temporary folder cleanup by
-the host can remove these files. Use a persistent shared path if the user
-chooses to retain the workspace across cleanups.
+Once all files are present, run the existing installer with the two
+absolute paths selected above:
+
+```sh
+APEX_GENDEV_INSTALL_ROOT="$INSTALL_DIR" \
+  sh "$SETUP_DIR/skills/apex-gen-dev-ecosystem/env/env_install_playground.sh"
+```
+
+After the attempt ends, remove only the temporary setup folder created for
+the attempt, including on failure. Keep the installation files and logs for
+diagnosis or retry. The installation folder holds the Compose files and
+`workdir/`, where the installer builds App 100. Podman Desktop can start and
+stop the existing containers using those local files and volumes. For reset,
+reinstall, or other maintenance, retrieve the applicable helpers from the
+installed revision unless the user requests an update. Preserve all
+pre-existing files. The host may clean up installations under `/tmp`.
+Use a persistent shared path if the user chooses to keep the workspace.
 
 ## Installation and diagnosis
 
@@ -113,12 +122,15 @@ Use this list in order, with one bullet per line. Fill in the paths and URLs
 from the current run and localize the labels to the user's language. Send
 users directly to the APEX app or the browser-based VS Code workspace.
 Keep the host installation directory for maintenance.
+Include the fixed playground demo password in the successful local setup
+reply. Keep installation logs and progress updates redacted.
 
 ```markdown
 - **APEX app:** <app URL>
 - **APEX Builder:** <builder URL>
-- **VS Code:** <workspace URL printed by the installer>
-- **Sign-in:** Workspace and user `GENDEV`. See the [Playground Quick Start](<local guide path>) for credentials.
+- **APEX Builder sign-in** — Open the Builder link, enter workspace `GENDEV`, username `GENDEV`, and password `ChangeMe_VSCode_12345`, then select **Sign In**.
+- **VS Code:** <workspace URL printed by the installer>. Sign in with password `ChangeMe_VSCode_12345`.
+- **Playground Quick Start:** <local guide link>
 - **Installation folder:** `<absolute host path>`
 - **Installation log:** `<log path>`
 ```

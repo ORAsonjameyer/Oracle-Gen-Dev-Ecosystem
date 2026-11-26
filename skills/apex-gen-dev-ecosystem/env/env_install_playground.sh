@@ -2,7 +2,7 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
-REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd -P)
+REPO_ROOT=$(CDPATH= cd -- "${APEX_GENDEV_INSTALL_ROOT:-$SCRIPT_DIR/../../..}" && pwd -P)
 LOG_HELPER="$SCRIPT_DIR/env_log_event.sh"
 READINESS_HELPER="$SCRIPT_DIR/env_wait_readiness.sh"
 ENV_FILE="$REPO_ROOT/env.playground"

@@ -7,18 +7,18 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'env'))
-from env_runtime import APP, PROJECTS, ROOT, SKILL_DIR, Runtime, container_path
+from env_runtime import APP, PROJECTS, SKILL_DIR, SOURCE_ROOT, Runtime, container_path
 from apex_prepare_local_ai_service import service_source
 
 
 def generation_resources():
     """Locate the checked-in inputs needed to generate the canonical app."""
-    icons = [ROOT / 'images/apex-app/icons' / name for name in (
+    icons = [SOURCE_ROOT / 'images/apex-app/icons' / name for name in (
         'app-icon-144-rounded.png', 'app-icon-192.png',
         'app-icon-256-rounded.png', 'app-icon-32.png', 'app-icon-512.png')]
     resources = {'supporting_sql': SKILL_DIR / 'db/apex_supporting_objects.sql',
-                 'artwork': ROOT / 'images/gendevrealms-modern.png',
-                 'logo': ROOT / 'images/apex-app/apex-gendev-ecosystem-logo.png',
+                 'artwork': SOURCE_ROOT / 'images/gendevrealms-modern.png',
+                 'logo': SOURCE_ROOT / 'images/apex-app/apex-gendev-ecosystem-logo.png',
                  'icons': icons}
     for path in [resources['supporting_sql'], resources['artwork'], resources['logo'], *icons]:
         if not path.is_file():

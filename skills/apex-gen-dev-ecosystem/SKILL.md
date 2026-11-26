@@ -40,8 +40,9 @@ scripts for setup, operation, and App 100.
 
 `Please install APEX Gen Dev without Cloning` starts the
 [no-clone workflow](references/install-and-operate.md#install-without-cloning).
-Fetch the required files into a new folder under `/tmp/GenDev/` before
-running the installer.
+Put the Compose files in a new installation folder under `/tmp/GenDev/`.
+Fetch the setup helpers and inputs into a separate temporary folder outside
+the installation and run the installer against the installation path.
 
 `Please install APEX Gen Dev` is a complete installation request. Read the
 [operations reference](references/install-and-operate.md), then run from the

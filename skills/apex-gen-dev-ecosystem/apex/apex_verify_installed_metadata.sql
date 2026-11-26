@@ -198,7 +198,7 @@ BEGIN
   SELECT COUNT(*) INTO n
   FROM apex_appl_ai_agent_tools
   WHERE application_id=100
-    AND agent_name='RAG example'
+    AND agent_name='Knowledge Base Agent'
     AND tool_static_id='retrieval'
     AND tool_type_code='NATIVE_RETRIEVE_DATA'
     AND execution_point_code='ON_DEMAND';
@@ -218,7 +218,7 @@ BEGIN
   WHERE application_id=100
     AND page_id=7
     AND action_code='NATIVE_OPEN_AI_ASSISTANT'
-    AND ai_agent_name='RAG example'
+    AND ai_agent_name='Knowledge Base Agent'
     AND JSON_VALUE(attributes,'$.display_as')='INLINE'
     AND JSON_VALUE(attributes,'$.container_selector')='.rag-chat-container';
   expect(n, 1, 'inline agent action');
