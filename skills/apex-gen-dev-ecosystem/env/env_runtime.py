@@ -4,8 +4,8 @@ import re
 import subprocess
 import shutil
 
-SKILL = Path(__file__).resolve().parents[1]
-ROOT = SKILL.parents[1]
+SKILL_DIR = Path(__file__).resolve().parents[1]
+ROOT = SKILL_DIR.parent.parent
 PROJECTS = ROOT / 'workdir/projects'
 APP = PROJECTS / 'apex-gendev-ecosystem'
 MODEL = 'ibm-granite/granite-4.1-3b-GGUF:Q4_K_M'
@@ -13,7 +13,7 @@ MODEL = 'ibm-granite/granite-4.1-3b-GGUF:Q4_K_M'
 
 def read_env():
     values = {}
-    for line in (SKILL / 'env/env.playground').read_text().splitlines():
+    for line in (ROOT / 'env.playground').read_text().splitlines():
         if line.strip() and not line.lstrip().startswith('#') and '=' in line:
             key, value = line.split('=', 1)
             values[key.strip()] = value.strip().strip('\"\'')
@@ -30,7 +30,7 @@ class Runtime:
         self._sqlcl = None
 
     def compose(self, *args, timeout=180):
-        result = subprocess.run(['sh', str(SKILL / 'env/env_run_compose.sh'), *args],
+        result = subprocess.run(['sh', str(SKILL_DIR / 'env/env_run_compose.sh'), *args],
                                 cwd=ROOT, capture_output=True, text=True, timeout=timeout)
         if result.returncode:
             raise RuntimeError('Project Compose command failed: ' + result.stderr.strip()[:800])
@@ -39,7 +39,7 @@ class Runtime:
     def event(self, message):
         print(message, flush=True)
         if self.log:
-            subprocess.run(['sh', str(SKILL / 'env/env_log_event.sh'), 'append', str(self.log), message],
+            subprocess.run(['sh', str(SKILL_DIR / 'env/env_log_event.sh'), 'append', str(self.log), message],
                            cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
 
     def sql(self, script, marker=None):
@@ -49,7 +49,7 @@ class Runtime:
                   'SET DEFINE OFF\nSET SQLBLANKLINES ON\nSET SERVEROUTPUT ON\n'
                   'SET FEEDBACK OFF\nSET HEADING OFF\nSET PAGESIZE 0\nSET LINESIZE 32767\n')
         result = subprocess.run(
-            ['sh', str(SKILL / 'env/env_run_compose.sh'), 'exec', '-T', 'vscode', self._sqlcl,
+            ['sh', str(SKILL_DIR / 'env/env_run_compose.sh'), 'exec', '-T', 'vscode', self._sqlcl,
              '-L', '-S', '-name', 'GENDEV Playground'], cwd=ROOT, input=prefix + script + '\nEXIT\n',
             text=True, capture_output=True, timeout=600)
         output = result.stdout + result.stderr

@@ -4,7 +4,7 @@ set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd -P)
 COMPOSE_FILE="$REPO_ROOT/compose.yml"
-ENV_FILE="$SCRIPT_DIR/env.playground"
+ENV_FILE="$REPO_ROOT/env.playground"
 WORKDIR="$REPO_ROOT/workdir"
 DOWNLOAD_DIR="$WORKDIR/downloads"
 LOG_DIR="$WORKDIR/logs"

@@ -62,7 +62,7 @@ generated APEXlang files live under Git-ignored `workdir/`.
 ## Database and supporting objects
 
 The exact fresh-schema DDL and PL/SQL contract is
-[`../db/apex_supporting_objects.sql`](../db/apex_supporting_objects.sql).
+[`skills/apex-gen-dev-ecosystem/db/apex_supporting_objects.sql`](../db/apex_supporting_objects.sql).
 Install its contents as `GENDEV` into the application's Supporting Objects as
 an install script at sequence 10, and use the same DDL for a fresh schema. It
 creates only `DOCUMENTATION_TAB`, `DOC_CHUNKS`, their listed primary, unique and

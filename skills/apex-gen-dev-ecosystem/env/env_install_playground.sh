@@ -5,7 +5,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd -P)
 LOG_HELPER="$SCRIPT_DIR/env_log_event.sh"
 READINESS_HELPER="$SCRIPT_DIR/env_wait_readiness.sh"
-ENV_FILE="$SCRIPT_DIR/env.playground"
+ENV_FILE="$REPO_ROOT/env.playground"
 LOG_FILE=
 STAGE=preflight
 
@@ -227,7 +227,7 @@ printf '%s\n' "$VECTOR_CHECK" | grep -q 'CDB_VECTOR_MEMORY_SIZE=134217728'
 printf '%s\n' "$VECTOR_CHECK" | grep -q 'PDB_VECTOR_MEMORY_SIZE=134217728'
 printf '%s\n' "$VECTOR_CHECK" | grep -q 'GENDEV_SCHEMA=GENDEV:OPEN'
 log_event "vector-pool-verified | active CDB/PDB size=128M | GENDEV=OPEN"
-compose exec -T oraclefree sqlplus -s / as sysdba < "$SCRIPT_DIR/../db/init/099_db_validation.sql"
+compose exec -T oraclefree sqlplus -s / as sysdba < "$SCRIPT_DIR/../db/099_db_validation.sql"
 log_event "database-validation-complete | ONNX model validation passed"
 
 STAGE=ords-start
@@ -355,4 +355,4 @@ echo "Full acceptance and official export are pending."
 echo "Installation log: $LOG_FILE"
 echo "APEX application URL: $APP_URL"
 echo "APEX Builder URL: $BUILDER_URL"
-echo "VS Code URL: $VSCODE_URL"
+echo "VS Code URL: ${VSCODE_URL}?folder=/home/coder/project"

@@ -19,7 +19,8 @@ Use one of these prompts in your local AI agent.
 For installation without cloning, give your agent the
 [GitHub repository URL](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem).
 The agent creates a fresh folder such as `/tmp/GenDev/playground.A1b2C3`.
-The local container runtime must be able to mount that folder.
+It reads the skill instructions from GitHub and saves the runtime files
+locally. The local container runtime must be able to mount that folder.
 
 [▶️ Open `gendevrealms.mp4`](videos/gendevrealms.mp4)
 
@@ -44,8 +45,9 @@ Both demos use the sample documents. You can try them without uploading a file.
 
 ## 🛠️ What the installer does
 
-An installed, working Podman or Docker environment with Compose is required.
-The playground supplies browser-based VS Code and its bundled SQLcl.
+Both installation paths use the same installer. They require `python3` on the
+host and a working Podman or Docker environment with Compose. The playground
+supplies browser-based VS Code and its bundled SQLcl.
 
 The installer starts and verifies each service in order: Oracle Database,
 ORDS with APEX 26.2, VS Code with bundled SQLcl, then local Granite. Once
@@ -56,14 +58,14 @@ Full acceptance, including browser
 checks, and the official export are separate. The redacted installation log
 is under `workdir/logs/`.
 
-The scripts live under [`skills/apex-gen-dev-ecosystem/`](skills/apex-gen-dev-ecosystem/):
+The setup and maintenance scripts live under [`skills/apex-gen-dev-ecosystem/`](skills/apex-gen-dev-ecosystem/).
 
 | Directory | Responsibility | Entry point or contract |
 | --- | --- | --- |
 | `env/` | Install and reset the complete environment | `env_install_playground.sh`, `env_reset_playground.sh` |
 | `apex/` | Generate, validate, import and export the application | `apex_import_application.sh`, `apex_application_spec.md` |
-| `db/` | Database initialization, ONNX model and optional ORDS API | `init/`, `db_download_onnx_model.sh` |
-| `vscode/` | Editor startup, SQL Developer download and bundled SQLcl | `vscode_download_sql_developer_vsix.sh` |
+| `db/` | ONNX download and verification, sample data and ORDS | `db_download_onnx_model.sh` |
+| `vscode/` | Download and inspect SQL Developer and its bundled SQLcl | `vscode_download_sql_developer_vsix.sh` |
 
 Maintainers can keep development tests in the Git-ignored
 `workdir/development-tests/` directory. Those tests are not distributed with
@@ -123,13 +125,13 @@ separately through My Oracle Support.
 
 The installer starts [code-server](https://github.com/coder/code-server) and
 sets up Oracle SQL Developer for VS Code. Once setup succeeds, open
-<http://127.0.0.1:28443> or use the URL printed by the installer. The
-**GENDEV Playground** connection and the bundled `sql` command are already
+<http://127.0.0.1:28443/?folder=/home/coder/project> or use the workspace URL
+printed by the installer. The **GENDEV Playground** connection and bundled `sql` command are
 available in the editor. See the [Playground Quick Start](docs/playground-quick-start.md)
 for sign-in details and example commands.
 
 VS Code and the other Compose services share the same
-[`env.playground`](skills/apex-gen-dev-ecosystem/env/env.playground) configuration.
+[`env.playground`](env.playground) configuration beside `compose.yml`.
 
 The editor opens `workdir/projects/` at `/home/coder/project`. The repository
 root and its Git metadata are outside that mount. Editor configuration,
@@ -218,8 +220,8 @@ their own source directories or repositories.
 ## 📚 Documentation
 
 - [🧑‍💻 How to Work with the Playground](docs/playground-quick-start.md) – service sign-ins, database connections, SQL, and APEXlang starter commands
-- [🗄️ Demo database scripts](skills/apex-gen-dev-ecosystem/db/) – database initialization and ONNX setup
-- [📱 APEX GenDev app setup](skills/apex-gen-dev-ecosystem/apex/) – APEXlang validation/import scripts and application guidance; the local app source is kept only in `workdir/projects/apex-gendev-ecosystem/`
+- [🗄️ Demo database scripts](skills/apex-gen-dev-ecosystem/db/) – ONNX setup, demo data, and ORDS
+- [📱 APEX GenDev app setup](skills/apex-gen-dev-ecosystem/apex/SKILL.md) – application guidance and links to the APEXlang scripts
 
 This README covers installation and reset, the how-to covers daily use, and the
 project skills define the required installation and verification workflow.
@@ -256,23 +258,24 @@ Press Enter to keep that category. After all three answers, the reset removes on
 
 ## 📁 Repository structure
 
-Start with `SKILL.md` for the workflow and `env/` for the installer.
+Start with the [project skill](skills/apex-gen-dev-ecosystem/SKILL.md) for the
+workflow and [installer](skills/apex-gen-dev-ecosystem/env/env_install_playground.sh).
+After a no-clone setup, the local installation contains `compose.yml`,
+`env.playground`, the Compose-mounted files in `playground_env/`, and
+`workdir/`. The agent downloads setup scripts temporarily and removes them
+once the installer reports readiness. Start or stop the existing containers
+in Podman Desktop. In VS Code, users work under `workdir/projects/`.
 
 ```text
 .
+├── compose.yml
 ├── docs/
+├── env.playground
 ├── images/
-├── skills/
-│   └── apex-gen-dev-ecosystem/
-│       ├── agents/
-│       ├── apex/
-│       ├── db/
-│       │   ├── init/        # Fresh database initialization
-│       │   ├── seed/        # Business and knowledge examples
-│       │   ├── ords/        # Protected retrieval endpoint
-│       │   └── reference/   # Historical sample inputs
-│       ├── env/
-│       └── vscode/
+├── playground_env/
+│   ├── db/init/    # Compose database initialization
+│   └── vscode/     # Compose editor and SQLcl startup
+├── skills/         # Instructions, App 100 specification, setup and maintenance
 └── videos/
 ```
 

@@ -7,10 +7,8 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'env'))
-from env_runtime import APP, PROJECTS, ROOT, Runtime, container_path
+from env_runtime import APP, PROJECTS, ROOT, SKILL_DIR, Runtime, container_path
 from apex_prepare_local_ai_service import service_source
-
-SPEC = Path(__file__).with_name('apex_application_spec.md')
 
 
 def generation_resources():
@@ -18,7 +16,7 @@ def generation_resources():
     icons = [ROOT / 'images/apex-app/icons' / name for name in (
         'app-icon-144-rounded.png', 'app-icon-192.png',
         'app-icon-256-rounded.png', 'app-icon-32.png', 'app-icon-512.png')]
-    resources = {'supporting_sql': SPEC.parent.parent / 'db/apex_supporting_objects.sql',
+    resources = {'supporting_sql': SKILL_DIR / 'db/apex_supporting_objects.sql',
                  'artwork': ROOT / 'images/gendevrealms-modern.png',
                  'logo': ROOT / 'images/apex-app/apex-gendev-ecosystem-logo.png',
                  'icons': icons}

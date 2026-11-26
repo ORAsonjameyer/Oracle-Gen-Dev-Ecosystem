@@ -3,7 +3,7 @@
 ## Packages and paths
 
 - Keep image references and versions aligned in [README](../../../README.md),
-  [Compose](../../../compose.yml), and [environment settings](../env/env.playground).
+  [Compose](../../../compose.yml), and [environment settings](../../../env.playground).
   Keep the project's supported version matrix and document changes using
   authoritative Oracle or upstream sources. Do not silently upgrade the image
   backing an existing project database volume.

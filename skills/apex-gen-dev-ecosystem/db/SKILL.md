@@ -13,7 +13,8 @@ document and chunk data. Inspect the target and dependencies before changes.
 
 | Path | Role |
 | --- | --- |
-| `init/` | Database initialization and ONNX model loading. |
+| [Compose database initialization](../../../playground_env/db/init/) | Configure the vector pool and load the ONNX model when initializing a fresh database. |
+| `099_db_validation.sql` | Verify the installed ONNX model during setup. |
 | `seed/` | Provision the business and knowledge examples during app import. Preserve existing user data. |
 | `ords/` | Define and provision the authenticated retrieval endpoint after the schema and sample data are available. |
 | `reference/` | Inputs from the previous demo. The seed helpers read these files; do not execute the historical SQL unchanged. |

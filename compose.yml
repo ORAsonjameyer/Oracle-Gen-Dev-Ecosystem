@@ -5,7 +5,7 @@ services:
       - "${DB_HOST_PORT:-1521}:1521"
     volumes:
       - ora_db_vol26ai:/opt/oracle/oradata
-      - "./skills/apex-gen-dev-ecosystem/db/init:/container-entrypoint-initdb.d:ro"
+      - "./playground_env/db/init:/container-entrypoint-initdb.d:ro"
       - "${ONNX_HOST_DIR:-./workdir/downloads/onnx}:/opt/oracle/onnx:ro"
     networks:
       - ora_app_network
@@ -53,9 +53,9 @@ services:
       - vscode_dbtools:/home/coder/.dbtools
       - "${VSCODE_WORKSPACE_DIR:-./workdir/projects}:/home/coder/project"
       - "${SQLDEV_VSIX_DIR:-./workdir/downloads/vscode}:/opt/oracle/vsix:ro"
-      - "./skills/apex-gen-dev-ecosystem/vscode/vscode_start_with_sql_developer.sh:/usr/local/bin/install-sql-developer-extension.sh:ro"
-      - "./skills/apex-gen-dev-ecosystem/vscode/vscode_ensure_database_connection.sh:/usr/local/bin/ensure-default-connection.sh:ro"
-      - "./skills/apex-gen-dev-ecosystem/vscode/vscode_resolve_bundled_sqlcl.sh:/usr/local/bin/resolve_sqlcl.sh:ro"
+      - "./playground_env/vscode/vscode_start_with_sql_developer.sh:/usr/local/bin/install-sql-developer-extension.sh:ro"
+      - "./playground_env/vscode/vscode_ensure_database_connection.sh:/usr/local/bin/ensure-default-connection.sh:ro"
+      - "./playground_env/vscode/vscode_resolve_bundled_sqlcl.sh:/usr/local/bin/resolve_sqlcl.sh:ro"
     depends_on:
       oraclefree:
         condition: service_healthy

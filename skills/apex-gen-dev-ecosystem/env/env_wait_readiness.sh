@@ -29,7 +29,7 @@ if [ "$LOG_PARENT" != "$REPO_ROOT/workdir/logs" ] || [ -L "$LOG_FILE" ]; then
   exit 1
 fi
 
-compose() { sh "$REPO_ROOT/skills/apex-gen-dev-ecosystem/env/env_run_compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
+compose() { sh "$SCRIPT_DIR/env_run_compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
 
 if [ ! -f "$LOG_FILE" ]; then
   echo "The designated install log does not exist: $LOG_FILE" >&2

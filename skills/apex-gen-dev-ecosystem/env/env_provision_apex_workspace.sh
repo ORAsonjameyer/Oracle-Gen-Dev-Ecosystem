@@ -3,7 +3,7 @@ set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd -P)
-ENV_FILE="$SCRIPT_DIR/env.playground"
+ENV_FILE="$REPO_ROOT/env.playground"
 PROJECTS_DIR="$REPO_ROOT/workdir/projects"
 SQL_FILE="$PROJECTS_DIR/.provision-apex-workspace.sql"
 APEX_HOST_DIR=$(sh "$SCRIPT_DIR/env_resolve_apex_runtime_dir.sh")

@@ -11,8 +11,8 @@
   conflicts, a credential or terms prompt, or a genuine blocker. Platform
   approvals still apply. Group project runtime actions and follow-up checks
   into as few requests as possible.
-- Inspect the README, Git status, Compose file, and `env/env.playground`
-  from this repository. Detect the host platform and architecture. Use the
+- Inspect the README, `compose.yml`, and `env.playground` at the project root. Check Git status
+  when working in a checkout. Detect the host platform and architecture. Use the
   active Podman setup and installed Compose provider. Fall back to an
   installed Docker Compose environment if Podman Compose is unavailable.
   If neither is usable, ask the user to make a runtime available. Never
@@ -33,18 +33,27 @@ prompt. Once authorized, resume background file retrieval through the
 connection. The sign-in window is for the user only. Keep repository
 navigation, reading the guide, and installation out of the browser.
 
-Resolve the requested branch, tag, or commit once, using the
-default branch if the user gave no ref. Read `AGENTS.md` and
-`skills/apex-gen-dev-ecosystem/SKILL.md` directly from that commit. Limit the
-bootstrap to the paths below. Fetch them from the same commit and preserve
-paths relative to the repository root.
+Resolve the requested branch, tag, or commit once, using the default branch
+when none is specified. Read `AGENTS.md`, the project and application skills,
+and their referenced instructions directly from that commit on GitHub.
+Keep these instructions in the agent's context. Fetch only the files below,
+preserving their paths relative to the repository root.
 
-| Path | Include |
+| Keep after setup | Path |
 | --- | --- |
-| `AGENTS.md`, `README.md`, `compose.yml` | Project instructions, entry point, and service definitions |
-| `skills/apex-gen-dev-ecosystem/` | The full skill and its setup, reset, database and application files |
-| `docs/playground-quick-start.md` | The template for the guide inside VS Code |
-| `images/gendevrealms-modern.png`, `images/apex-app/` | The illustration, logos, and icons used by the app generator |
+| Yes | `compose.yml`, `env.playground`, `playground_env/` |
+| During setup | `skills/apex-gen-dev-ecosystem/env/` except `env_reset_playground.sh` |
+| During setup | Under `skills/apex-gen-dev-ecosystem/` fetch `apex/*.py`, `apex/*.sql`, `apex/apex_import_application.sh` |
+| During setup | Under `skills/apex-gen-dev-ecosystem/` fetch `db/*.sql`, `db/db_download_onnx_model.sh`, `db/ords/*.sql`, `db/ords/*.py`, `db/seed/*.py`, `db/reference/*.sql`, `vscode/vscode_download_sql_developer_vsix.sh` |
+| During setup | `docs/playground-quick-start.md`, `images/gendevrealms-modern.png`, `images/apex-app/` |
+
+After the installer reports **Ready for local use**, remove the temporary
+setup files and directories created by this run. Keep `workdir/` and the
+Compose files listed above. Start and stop the existing containers in Podman
+Desktop using their local files and volumes. For reset, reinstall, or other
+maintenance, retrieve the applicable skill scripts and their dependencies
+from the repository again. Use the installed revision for maintenance unless
+the user requests an update. Preserve all pre-existing files.
 
 Create a unique directory under `/tmp/GenDev/` for each fresh setup, for example
 with `mktemp -d /tmp/GenDev/playground.XXXXXX` after creating the parent.
@@ -98,19 +107,26 @@ stale stage. Verify any new health command exists in the image.
 ## Installation summary
 
 Use this list in order, with one bullet per line. Fill in the paths and URLs
-from the current run and localize the labels to the user's language.
+from the current run and localize the labels to the user's language. Send
+users directly to the APEX app or the browser-based VS Code workspace.
+Keep the host installation directory for maintenance.
 
 ```markdown
-- **Working directory:** `<playground root>`
 - **APEX app:** <app URL>
 - **APEX Builder:** <builder URL>
-- **VS Code:** <editor URL>
+- **VS Code:** <workspace URL printed by the installer>
 - **Sign-in:** Workspace and user `GENDEV`. See the [Playground Quick Start](<local guide path>) for credentials.
 - **Installation log:** `<log path>`
 ```
 
 Below the list, summarize the checks that passed. Report full acceptance
 and the official export separately if they are still pending.
+
+End a successful installation summary with this optional next step in the
+user's language:
+
+> To build your own APEX apps after setup, you can download and use the
+> public Oracle APEXlang skill.
 
 ## Reset
 

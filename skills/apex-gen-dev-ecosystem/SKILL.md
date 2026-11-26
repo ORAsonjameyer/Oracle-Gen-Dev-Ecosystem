@@ -15,13 +15,13 @@ scripts for setup, operation, and App 100.
 | Install, diagnose, or reset | [Install and operate](references/install-and-operate.md) | [Installer](env/env_install_playground.sh), [Compose wrapper](env/env_run_compose.sh), [reset](env/env_reset_playground.sh) |
 | Generate, validate, import, or export App 100 | [APEX skill](apex/SKILL.md) and [app specification](apex/apex_application_spec.md) | [Generator](apex/apex_generate_application.py), [validator](apex/apex_validate_application.sh), [importer](apex/apex_import_application.sh), [exporter](apex/apex_export_application.sh) |
 | Change the database, examples, or ORDS | [Database skill](db/SKILL.md) | [Database scripts](db/) |
-| Change Compose, packages, or docs | [Maintain the playground](references/maintain-playground.md) | [Compose](../../compose.yml), [environment settings](env/env.playground), [README](../../README.md) |
+| Change Compose, packages, or docs | [Maintain the playground](references/maintain-playground.md) | [Compose](../../compose.yml), [environment settings](../../env.playground), [README](../../README.md) |
 
 ## Rules for every workflow
 
 - Scope runtime actions to this repository's services in the existing active
-  Podman or Docker environment. Use `env/env_run_compose.sh` with the project
-  Compose file and `env/env.playground`. Ignore the root `.env`. Never
+  Podman or Docker environment. Use `skills/apex-gen-dev-ecosystem/env/env_run_compose.sh` with the project
+  Compose file and `env.playground` at the repository root. Ignore `.env`. Never
   inspect or change unrelated resources, Podman machines, or global settings.
 - Keep downloads, logs, and generated files under Git-ignored `workdir/`.
   Preserve existing files, credentials, and volumes. Use an unused local path

@@ -127,12 +127,9 @@ The `sql` command connects to the database directly. Enter `apex generate`, `ape
 
 ## Use the local AI service
 
-The `llama` service is part of the main Compose setup. From the repository root, start it or check its output with:
-
-```bash
-sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh up -d llama
-sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh logs --follow llama
-```
+The `llama` service is part of the main Compose setup. In Podman Desktop,
+open the playground's Compose group to start or stop the existing containers
+or view the `llama` logs.
 
 The service is for lightweight local experiments. The database's ONNX embeddings and Vector Search work without an external AI API key. To configure another provider, use APEX **Workspace Utilities → Generative AI Services** and enter credentials only in APEX.
 
