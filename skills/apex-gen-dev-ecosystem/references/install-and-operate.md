@@ -25,7 +25,11 @@
 
 Start in a local agent session with shell access to `/tmp/GenDev/`, an active
 Compose runtime, and read access to the GitHub repository. Retrieve instructions
-and files in the background through the agent's existing GitHub connection.
+and individual files in the background. Use public HTTPS for a public
+repository or an existing authenticated GitHub connection for a private one.
+Do not run `gh repo clone` or `git clone`, even into a temporary or sparse
+checkout. GitHub CLI installation is unnecessary. If individual file reads
+are unavailable, report the access blocker instead of falling back to a clone.
 For a private repository, confirm the connection can read its files. If GitHub
 returns 404, verify the account's access and the requested ref. If the
 connection needs authorization, let the user complete GitHub's sign-in
@@ -121,6 +125,10 @@ Use a persistent shared path if the user chooses to keep the workspace.
    automated checks pass. Use the [installation summary](#installation-summary).
 
 Show a ten-cell progress bar with stage and percentage in user-facing updates.
+Stay with the installer until it succeeds or fails. At 56%, the ORDS endpoint
+has responded. At 57%, both endpoints have responded and the installer checks
+the APEX registry status. During long waits, show the elapsed time and latest
+verified milestone in chat.
 Use the host language if known. Keep timeouts, retry progress, download
 versions and checksums, image digests, and redacted results in a unique,
 append-only log under `workdir/logs/` via [the log helper](../env/env_log_event.sh).

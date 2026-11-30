@@ -41,6 +41,7 @@ RETRY=0
 LAST_LOG_CHECK=-30
 APEX_READY=no
 ORDS_READY=no
+ORDS_HTTP_REPORTED=no
 VSCODE_EXTENSION_READY=no
 LAST_SIGNAL=not-checked
 
@@ -69,7 +70,14 @@ while :; do
   # Current endpoints and the installed extension are authoritative. Startup
   # log lines are useful diagnostics but may have aged out of container logs.
   if [ "$SERVICE" = ords ]; then
-    if is_http_ready "$PRIMARY_CODE"; then ORDS_READY=yes; fi
+    if is_http_ready "$PRIMARY_CODE"; then
+      ORDS_READY=yes
+      if [ "$ORDS_HTTP_REPORTED" = no ]; then
+        echo "Installation progress [██████░░░░] 6/11 · 56% · ORDS is responding. Checking APEX Builder."
+        log_event "progress=56 | ORDS endpoint responded with HTTP $PRIMARY_CODE"
+        ORDS_HTTP_REPORTED=yes
+      fi
+    fi
     if is_http_ready "$SECONDARY_CODE"; then APEX_READY=yes; fi
   elif [ "$SERVICE" = vscode ]; then
     EXTENSION_LIST=$(compose exec -T vscode code-server --list-extensions --show-versions 2>/dev/null || true)

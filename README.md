@@ -8,12 +8,17 @@ Modular GitHub documentation and executable building blocks for a local Oracle A
 
 ## 🧭 Choose how to start
 
+Plan for **10 GB of free disk space** for a fresh installation. Actual usage
+varies with container image versions, cached downloads, and the data you add.
+If Podman or Docker runs in a VM, also check its available disk space for the
+container images, database files, and local Granite model.
+
 Use one of these prompts in your local AI agent.
 
 | Prompt | When to use it |
 | --- | --- |
 | `Please install APEX Gen Dev` | Open an existing local copy of this project in your agent first. [Installation instructions](skills/apex-gen-dev-ecosystem/SKILL.md#when-asked-to-install). |
-| `Please install APEX Gen Dev without Cloning` | Install into a new folder under `/tmp/GenDev/`. A private repository requires authenticated read access. [No-clone instructions](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#install-without-cloning).<br><br>**Example prompt**<br>*Please install APEX Gen Dev without Cloning.<br>Follow the setup instructions on the `main` branch of `https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem` using your authenticated GitHub connection. Run the setup in the background without opening a browser.* |
+| `Please install APEX Gen Dev without Cloning` | Install into a new folder under `/tmp/GenDev/`. A private repository requires authenticated read access. [No-clone instructions](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#install-without-cloning).<br><br>**Example prompt**<br>*Please install APEX Gen Dev without Cloning.<br>Follow the setup instructions on the `main` branch of `https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem`. Fetch only the required files in the background without opening a browser. Do not use `git clone` or `gh repo clone`, even in a temporary folder. Show progress in this chat until setup succeeds or fails.* |
 | `Please reset APEX Gen Dev` | Reset an existing playground. For a no-clone setup, use the setup session or pass the installation folder shown after setup. In a new session, also provide the repository URL so the agent can read the reset instructions. The reset removes the project's database and model volumes after you answer the cleanup questions. [Reset instructions](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#reset). |
 
 For installation without cloning, give your agent the

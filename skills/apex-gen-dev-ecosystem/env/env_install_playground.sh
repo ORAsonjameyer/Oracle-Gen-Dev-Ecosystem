@@ -259,6 +259,8 @@ VSCODE_URL="http://127.0.0.1:${VSCODE_HOST_PORT}/"
 STAGE=ords-readiness
 echo "Installation progress [██████░░░░] 6/11 · 55% · Waiting for ORDS and APEX"
 sh "$READINESS_HELPER" ords "$ORDS_URL" "$BUILDER_URL" "$LOG_FILE" 3600
+echo "Installation progress [██████░░░░] 6/11 · 57% · APEX Builder is responding. Verifying APEX in the database."
+log_event "progress=57 | APEX Builder responded | checking APEX registry status"
 APEX_STATUS=$(compose exec -T oraclefree sqlplus -s / as sysdba <<'SQL'
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 SET PAGESIZE 0 FEEDBACK OFF HEADING OFF
