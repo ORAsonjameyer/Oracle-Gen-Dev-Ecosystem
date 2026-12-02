@@ -13,12 +13,14 @@ varies with container image versions, cached downloads, and the data you add.
 If Podman or Docker runs in a VM, also check its available disk space for the
 container images, database files, and local Granite model.
 
-Use one of these prompts in your local AI agent.
+Choose an installation path below. The commands in backticks are prompts for
+your local AI agent.
 
-| Prompt | When to use it |
+| Option | When to use it |
 | --- | --- |
 | `Please install APEX Gen Dev` | Open an existing local copy of this project in your agent first. [Installation instructions](skills/apex-gen-dev-ecosystem/SKILL.md#when-asked-to-install). |
 | `Please install APEX Gen Dev without Cloning` | Install into a new folder under `/tmp/GenDev/`. A private repository requires authenticated read access. [No-clone instructions](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#install-without-cloning).<br><br>**Example prompt**<br>*Please install APEX Gen Dev without Cloning.<br>Follow the setup instructions on the `main` branch of `https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem`. Fetch only the required files in the background without opening a browser. Do not use `git clone` or `gh repo clone`, even in a temporary folder. Show progress in this chat until setup succeeds or fails.* |
+| **GitHub Codespaces (pilot)** | Run your own playground in the browser with a GitHub account and available Codespaces quota. Podman or Docker is unnecessary on your computer. [Codespaces setup and live test](docs/playground-codespaces.md). |
 | `Please reset APEX Gen Dev` | Reset an existing playground. For a no-clone setup, use the setup session or pass the installation folder shown after setup. In a new session, also provide the repository URL so the agent can read the reset instructions. The reset removes the project's database and model volumes after you answer the cleanup questions. [Reset instructions](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#reset). |
 
 For installation without cloning, give your agent the
@@ -47,6 +49,17 @@ Once setup is ready, use the app link from the installer:
    should be traceable in a knowledge base?*
 
 Both demos use the sample documents. You can try them without uploading a file.
+
+### 💬 Optional setup feedback
+
+After trying any setup path, you can share your choice and whether the demo
+opened via the [playground feedback form](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem/issues/new?template=playground-feedback.yml).
+Submitting the form creates a GitHub issue visible to anyone with access to
+the repository's issues. The installer sends no feedback automatically.
+
+To review responses, search Issues for `is:issue "Playground setup feedback" in:title`
+and count the results by setup path and outcome. These counts cover voluntary
+responses.
 
 ## 🛠️ What the installer does
 
