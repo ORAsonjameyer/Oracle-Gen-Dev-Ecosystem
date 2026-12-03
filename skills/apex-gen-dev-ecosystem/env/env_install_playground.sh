@@ -61,14 +61,30 @@ if [ "$APEX_VERSION" != "26.2" ] || [ "$APEX_HOST_DIR" != "./workdir/downloads/a
   exit 1
 fi
 APEX_ARCHIVE="$REPO_ROOT/workdir/downloads/apex/apex_${APEX_VERSION}_en.zip"
+APEX_DOWNLOAD_ID=
+
+apex_archive_identity() {
+  stat -c '%d:%i:%s:%y' -- "$1" 2>/dev/null || stat -f '%d:%i:%z:%m' "$1" 2>/dev/null
+}
+
 [ ! -L "$APEX_ARCHIVE" ] || { echo "Refusing a symlinked APEX archive." >&2; exit 1; }
 if [ ! -s "$APEX_ARCHIVE" ]; then
   mkdir -p "$REPO_ROOT/workdir/downloads/apex"
   APEX_DOWNLOAD=$(mktemp "$REPO_ROOT/workdir/downloads/apex/.apex-download.XXXXXX")
-  curl -fL --retry 3 --connect-timeout 30 \
-    "https://download.oracle.com/otn_software/apex/apex_${APEX_VERSION}_en.zip" -o "$APEX_DOWNLOAD"
-  unzip -tq "$APEX_DOWNLOAD"
-  [ ! -e "$APEX_ARCHIVE" ] || { echo "APEX archive appeared during download; preserved both files." >&2; exit 1; }
+  if ! curl -fL --retry 3 --connect-timeout 30 \
+    "https://download.oracle.com/otn_software/apex/apex_${APEX_VERSION}_en.zip" -o "$APEX_DOWNLOAD" \
+    || ! unzip -tq "$APEX_DOWNLOAD"; then
+    rm -f -- "$APEX_DOWNLOAD"
+    echo "Could not download and verify the APEX ZIP." >&2
+    exit 1
+  fi
+  if [ -e "$APEX_ARCHIVE" ] || [ -L "$APEX_ARCHIVE" ]; then
+    echo "APEX archive appeared during download; preserved both files." >&2
+    exit 1
+  fi
+  if [ "${CODESPACES:-}" = true ] || [ -n "${APEX_GENDEV_INSTALL_ROOT:-}" ]; then
+    APEX_DOWNLOAD_ID=$(apex_archive_identity "$APEX_DOWNLOAD" || true)
+  fi
   mv "$APEX_DOWNLOAD" "$APEX_ARCHIVE"
   log_event "apex-download-complete | official pinned APEX archive downloaded and ZIP integrity verified"
 fi
@@ -259,6 +275,8 @@ VSCODE_URL="http://127.0.0.1:${VSCODE_HOST_PORT}/"
 STAGE=ords-readiness
 echo "Installation progress [██████░░░░] 6/11 · 55% · Waiting for ORDS and APEX"
 sh "$READINESS_HELPER" ords "$ORDS_URL" "$BUILDER_URL" "$LOG_FILE" 3600
+echo "Installation progress [██████░░░░] 6/11 · 57% · APEX Builder is responding. Verifying APEX in the database."
+log_event "progress=57 | APEX Builder responded | checking APEX registry status"
 APEX_STATUS=$(compose exec -T oraclefree sqlplus -s / as sysdba <<'SQL'
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 SET PAGESIZE 0 FEEDBACK OFF HEADING OFF
@@ -360,6 +378,16 @@ wait_db_healthy oraclefree
 APP_URL="http://127.0.0.1:${HOST_PORT:-8181}/ords/r/gendev/apex-gendev-ecosystem/home"
 APP_HTTP_CODE=$(curl --noproxy 127.0.0.1 -sS -o /dev/null -w '%{http_code}' --max-time 20 "$APP_URL")
 case "$APP_HTTP_CODE" in 200|302) ;; *) echo "APEX application endpoint returned HTTP $APP_HTTP_CODE." >&2; exit 1 ;; esac
+if [ -n "$APEX_DOWNLOAD_ID" ] && [ -f "$APEX_ARCHIVE" ] && [ ! -L "$APEX_ARCHIVE" ] \
+  && [ "$(cd -P -- "${APEX_ARCHIVE%/*}" && pwd -P)" = "${APEX_ARCHIVE%/*}" ] \
+  && [ "$(apex_archive_identity "$APEX_ARCHIVE")" = "$APEX_DOWNLOAD_ID" ]; then
+  if rm -f -- "$APEX_ARCHIVE"; then
+    log_event "apex-archive-removed | removed this run's downloaded ZIP after verification"
+  else
+    echo "Could not remove the downloaded APEX ZIP. The playground is ready to use." >&2
+    log_event "apex-archive-cleanup-failed | downloaded ZIP retained"
+  fi
+fi
 log_event "install-ready | app_http=$APP_HTTP_CODE | automated readiness checks passed | full acceptance and official export pending"
 STAGE=complete
 trap - EXIT

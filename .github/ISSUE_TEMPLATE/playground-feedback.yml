@@ -1,0 +1,27 @@
+name: Playground setup feedback
+description: Optionally share which setup path you tried and whether it worked.
+title: "Playground setup feedback"
+body:
+  - type: markdown
+    attributes:
+      value: This optional feedback is visible to anyone who can read the repository's issues. Share only your setup choice and outcome.
+  - type: dropdown
+    id: setup-path
+    attributes:
+      label: Which setup path did you try?
+      options:
+        - Local installation with a clone
+        - Local installation without cloning
+        - GitHub Codespaces
+    validations:
+      required: true
+  - type: dropdown
+    id: setup-result
+    attributes:
+      label: Did the playground start?
+      options:
+        - Yes, I opened the demo app
+        - Setup failed
+        - I stopped before setup finished
+    validations:
+      required: true
