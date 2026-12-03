@@ -93,9 +93,11 @@ APEX_GENDEV_INSTALL_ROOT="$INSTALL_DIR" \
   sh "$SETUP_DIR/skills/apex-gen-dev-ecosystem/env/env_install_playground.sh"
 ```
 
-After the attempt ends, remove only the temporary setup folder created for
-the attempt, including on failure. Keep the installation files and logs for
-diagnosis or retry. The installation folder holds the Compose files and
+Remove the temporary setup folder created for this attempt as soon as the
+installer exits, including on failure. After successful verification, the
+installer also removes the APEX ZIP if it downloaded it during this run.
+Keep the extracted package, other runtime files, and logs for use or retry.
+The installation folder holds the Compose files and
 `workdir/`, where the installer builds App 100. Podman Desktop can start and
 stop the existing containers using those local files and volumes. For reset,
 reinstall, or other maintenance, retrieve the applicable helpers from the
@@ -138,6 +140,31 @@ Use `env_run_compose.sh ps` and scoped `logs <service>` for diagnostics.
 For SQL Developer and bundled SQLcl, use [the inspector](../vscode/vscode_inspect_sql_developer.sh).
 Reuse checks that passed in the current attempt and retry only the failed or
 stale stage. Verify any new health command exists in the image.
+
+### VPN and proxy troubleshooting
+
+If a repository file, package, container image, or model fails to download,
+check the failing host and error in the environment making the request. This
+may be the local shell, the container runtime, a service container, or the
+Codespace. Check repository permissions first for a private GitHub `404`.
+Treat a `403` by itself as inconclusive. A proxy block page, proxy
+authentication error, or a recurring DNS, timeout, or TLS error can justify
+asking about network access after checking for simpler causes.
+
+If a local download is still blocked or unreachable and a VPN or proxy could
+explain the error, ask once in the user's language. Include the hostname and
+the observed error. Only say the VPN caused the failure if the evidence
+confirms it. For example:
+
+> I couldn't download the package from `<host>` (`<error>`). Are you connected
+> to a corporate VPN or proxy? If so, is there an approved proxy or network
+> configuration that lets this environment reach `<host>`?
+
+YubiKey authentication and download connectivity are separate checks. In
+Codespaces, investigate the Codespace network for downloads made there. The
+user's local VPN is relevant to reaching the Codespace from their machine.
+Use the approved network configuration and retry the failed step. Keep TLS
+verification enabled and leave VPN and proxy settings under the user's control.
 
 ## Installation summary
 

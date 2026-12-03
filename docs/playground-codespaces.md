@@ -134,9 +134,12 @@ du -sh workdir/downloads
 docker system df -v
 ```
 
-Setup removes temporary extraction files. The container images, database
-volume, Granite model, and cached downloads stay on disk. A no-clone install
-would still need those files.
+After the automated checks pass, the installer removes the APEX ZIP if that
+run downloaded it. A pre-existing ZIP or a verified ZIP from a failed setup
+stays available for reuse. In a no-clone setup, the agent removes its temporary
+setup folder when the installer exits. ORDS still needs the extracted APEX
+package, and the editor still needs the VSIX at startup. The ONNX model is
+used to initialize a fresh database. Container images and volumes stay on disk.
 
 In the 32 GiB repository-checkout pilot, `/workspaces` was 92% full after setup,
 with 2.5 GiB free. Docker reported about 8.7 GB of playground images and

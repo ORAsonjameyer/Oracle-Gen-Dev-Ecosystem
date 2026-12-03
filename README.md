@@ -139,6 +139,9 @@ Upgrading APEX to a new release requires updating the app specification and
 validating a fresh APEXlang build. Oracle distributes APEX patch bundles
 separately through My Oracle Support.
 
+If a download stalls or fails on a corporate network, check the failing host
+and error first. [VPN and proxy troubleshooting](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#vpn-and-proxy-troubleshooting).
+
 ## 🧑‍💻 Browser-based VS Code
 
 The installer starts [code-server](https://github.com/coder/code-server) and
