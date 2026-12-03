@@ -1,5 +1,10 @@
 # APEX Gen Dev in GitHub Codespaces
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem?devcontainer_path=.devcontainer%2Fgendev%2Fdevcontainer.json)
+
+Select **64 GB of storage** if available and confirm **Create codespace**.
+GitHub checks out the default branch and starts the GenDev installer automatically.
+
 This pilot runs the playground inside a Codespace under your GitHub account.
 You need a browser, access to the repository, and available Codespaces quota.
 Check your [Codespaces quota and billing](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces)
@@ -50,16 +55,13 @@ Public repository files can be fetched over HTTPS without credentials.
 
 ## Set up from a repository checkout
 
-Use the **Open in GitHub Codespaces** button in the [README](../README.md) to
-test automatic setup on `codex-app-testing`. The button selects the
-**APEX Gen Dev Playground (pilot)** configuration. You can also select it
-through **Code → Codespaces → … → New with options** on the test branch.
+The button above selects the **APEX Gen Dev Playground (pilot)** configuration.
+You can also select it through **Code → Codespaces → … → New with options** on GitHub.
 
-1. Select **64 GB of storage** if offered and confirm **Create codespace**.
-2. The dev container starts the installer on creation. Check the creation
+1. Check the creation
    log or the latest `workdir/logs/install-*.log` for progress. Wait for
    **Ready for local use** before opening the playground.
-3. If setup fails, inspect the log and retry from the repository root once
+2. If setup fails, inspect the log and retry from the repository root once
    the original installer has exited.
 
    ```sh
