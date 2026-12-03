@@ -18,9 +18,9 @@ your local AI agent.
 
 | Option | When to use it |
 | --- | --- |
-| `Please install APEX Gen Dev` | Open an existing local copy of this project in your agent first. [Installation instructions](skills/apex-gen-dev-ecosystem/SKILL.md#when-asked-to-install). |
+| `Please install APEX Gen Dev` | Use this when you already have a copy of this repository on your computer. Open the repository folder in your AI agent and make sure Podman or Docker is running. The installer sets up Oracle Database, APEX, browser-based VS Code, and the local AI model. The demo app comes with sample documents so you can try search and ask questions right away. [Installation instructions](skills/apex-gen-dev-ecosystem/SKILL.md#when-asked-to-install).<br><br>**Example prompt**<br>*Please install APEX Gen Dev.<br>Use the project in this workspace and follow its setup instructions. Show progress in this chat until setup succeeds or fails. When the playground is ready, show me how to open the APEX app, APEX Builder, and VS Code.* |
 | `Please install APEX Gen Dev without Cloning` | Install into a new folder under `/tmp/GenDev/`. A private repository requires authenticated read access. [No-clone instructions](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#install-without-cloning).<br><br>**Example prompt**<br>*Please install APEX Gen Dev without Cloning.<br>Follow the setup instructions on the `main` branch of `https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem`. Fetch only the required files in the background without opening a browser. Do not use `git clone` or `gh repo clone`, even in a temporary folder. Show progress in this chat until setup succeeds or fails.* |
-| **GitHub Codespaces (pilot)** | For a browser-only playground, start from GitHub’s **Blank** template and use `Please install APEX Gen Dev without Cloning`. This keeps the workspace focused on using the playground. A private repository requires authenticated read access from the Codespace. GitHub Free personal accounts include **120 core-hours per month**, or up to **30 hours on a 4-core machine**, subject to available storage quota. [Codespaces setup and live test](docs/playground-codespaces.md). |
+| **GitHub Codespaces (pilot)** | [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem/tree/codex-app-testing?devcontainer_path=.devcontainer%2Fgendev%2Fdevcontainer.json)<br><br>**Automatic setup.** Select **64 GB of storage** if available and confirm **Create codespace**. GitHub checks out the test branch and starts the installer.<br><br>**No-clone setup.** Start from GitHub’s **Blank** template and use `Please install APEX Gen Dev without Cloning`. A private repository requires authenticated read access from the Codespace. [Codespaces setup and live test](docs/playground-codespaces.md).<br><br>GitHub Free personal accounts include **120 core-hours per month**, or up to **30 hours on a 4-core machine**, subject to available storage quota. |
 | `Please reset APEX Gen Dev` | Reset an existing playground. For a no-clone setup, use the setup session or pass the installation folder shown after setup. In a new session, also provide the repository URL so the agent can read the reset instructions. The reset removes the project's database and model volumes after you answer the cleanup questions. [Reset instructions](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#reset). |
 
 For installation without cloning, give your agent the
@@ -28,8 +28,6 @@ For installation without cloning, give your agent the
 The agent creates a fresh folder such as `/tmp/GenDev/playground.A1b2C3`.
 It reads the skill instructions from GitHub and saves the runtime files
 locally. The local container runtime must be able to mount that folder.
-
-[▶️ Open `gendevrealms.mp4`](videos/gendevrealms.mp4)
 
 ## 📦 What you get
 

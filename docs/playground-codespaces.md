@@ -50,14 +50,17 @@ Public repository files can be fetched over HTTPS without credentials.
 
 ## Set up from a repository checkout
 
-Use this option when you want to work on the repository itself or use its
-preconfigured dev container.
+Use the **Open in GitHub Codespaces** button in the [README](../README.md) to
+test automatic setup on `codex-app-testing`. The button selects the
+**APEX Gen Dev Playground (pilot)** configuration. You can also select it
+through **Code → Codespaces → … → New with options** on the test branch.
 
-1. In GitHub, open **Code → Codespaces → … → New with options**. Choose the
-   branch containing this guide and the **APEX Gen Dev Playground (pilot)**
-   configuration. Create the Codespace and wait for its editor to open.
-2. Open the terminal in the Codespace's repository root and run the existing
-   installer. Its progress appears in the terminal.
+1. Select **64 GB of storage** if offered and confirm **Create codespace**.
+2. The dev container starts the installer on creation. Check the creation
+   log or the latest `workdir/logs/install-*.log` for progress. Wait for
+   **Ready for local use** before opening the playground.
+3. If setup fails, inspect the log and retry from the repository root once
+   the original installer has exited.
 
    ```sh
    sh skills/apex-gen-dev-ecosystem/env/env_install_playground.sh
