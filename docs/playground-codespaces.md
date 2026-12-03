@@ -1,65 +1,43 @@
 # APEX Gen Dev in GitHub Codespaces
 
+## Automatic no-clone setup
+
+The [starter files](../codespaces-starter/) require **8 GB RAM and 64 GB disk
+as minimums**. GitHub selects from the machine types available to your account.
+The starter fetches only the GenDev files required for setup, runs the regular
+installer, and removes its temporary files when the installer exits.
+The Codespaces editor opens a short quick start and hides the starter and
+runtime configuration files from the Explorer.
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/ORAsonjameyer/gendev-codespace-starter)
+
+Click the button and confirm **Create codespace**. The installer starts
+automatically. Wait for
+**Ready for local use**, then follow [Open the playground](#open-the-playground).
+
 This pilot runs the playground inside a Codespace under your GitHub account.
 You need a browser, access to the repository, and available Codespaces quota.
 Check your [Codespaces quota and billing](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces)
-before creating one. The repository-based configuration requires at least
-4 cores, 16 GB of RAM, and 32 GB of storage.
+before creating one.
 
 Personal GitHub Free accounts include **120 core-hours and 15 GB-months of
 storage per month**. A 4-core Codespace uses 4 core-hours per hour, including
 setup time. The full compute quota covers 30 hours on that machine if you
 have no other Codespaces usage and enough storage quota.
 
-## Recommended for playground users
+## Maintainer setup and checkout test
 
-Start from GitHub's **Blank** template so the Codespace opens with an empty
-project folder. The no-clone setup fetches the files it needs and creates
-the app, sample data, and quick start guide inside the installation folder.
+When updating the starter, publish the contents of `codespaces-starter/` at
+the root of `ORAsonjameyer/gendev-codespace-starter`.
 
-1. Open **Codespaces → Templates → Blank → Use this template**.
-   [GitHub's template instructions](https://docs.github.com/en/codespaces/developing-in-a-codespace/creating-a-codespace-from-a-template).
-2. Verify Docker and check the available storage in the Codespace terminal.
+Select **APEX Gen Dev Playground (pilot)** through **Code → Codespaces → … →
+New with options** on GitHub to test with a full GenDev checkout. This
+configuration requires at least 4 cores, 16 GB of RAM, and 32 GB of storage.
 
-   ```sh
-   docker info --format '{{.ServerVersion}}'
-   docker compose version
-   df -h /workspaces
-   ```
-
-3. Give this prompt to an agent that can run commands in the Codespace.
-   Use the branch or commit you want to test in place of `main` if needed.
-
-   ```text
-   Please install APEX Gen Dev without Cloning.
-
-   Follow the setup instructions on the main branch of
-   https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem.
-   Use Docker Compose in this Codespace and install into a new folder
-   under /workspaces/codespaces-blank.
-   Fetch only the required files without opening a browser. Use authenticated
-   read access if the repository is private. Do not clone the repository or
-   download an archive. Show progress until setup succeeds or fails.
-   ```
-
-For a private repository, the connection used by the agent must have read
-access to that repository. The Blank Codespace does not automatically inherit
-access to GenDev from your GitHub sign-in or your computer's SSH key.
-[GitHub's Codespaces access documentation](https://docs.github.com/en/codespaces/managing-your-codespaces/managing-repository-access-for-your-codespaces).
-Public repository files can be fetched over HTTPS without credentials.
-
-## Set up from a repository checkout
-
-Use the **Open in GitHub Codespaces** button in the [README](../README.md) to
-test automatic setup on `codex-app-testing`. The button selects the
-**APEX Gen Dev Playground (pilot)** configuration. You can also select it
-through **Code → Codespaces → … → New with options** on the test branch.
-
-1. Select **64 GB of storage** if offered and confirm **Create codespace**.
-2. The dev container starts the installer on creation. Check the creation
+1. Check the creation
    log or the latest `workdir/logs/install-*.log` for progress. Wait for
    **Ready for local use** before opening the playground.
-3. If setup fails, inspect the log and retry from the repository root once
+2. If setup fails, inspect the log and retry from the repository root once
    the original installer has exited.
 
    ```sh
@@ -100,9 +78,8 @@ docker compose --env-file env.playground -f compose.yml ps
 
 ## First live test
 
-The repository-checkout pilot completed installation. The Blank Codespace
-confirmed Docker and Compose were available, and the no-clone test stopped
-at authentication for the private repository before the installer ran.
+The repository-checkout pilot completed installation. The automatic no-clone
+starter still needs a live test.
 
 - Confirm the installer reaches **Ready for local use**. If it stops early,
   record the stage and the latest log under `workdir/logs/`.

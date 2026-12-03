@@ -48,26 +48,33 @@ root within the designated destination.
 | Destination | Path |
 | --- | --- |
 | Installation folder | `compose.yml`, `env.playground`, `playground_env/db/init/*.sql`, `playground_env/vscode/*.sh` |
-| Installation folder | Use the repository's full `README.md` at the root. Adapt its links as described below. Preserve an existing `README.md`. |
+| Installation folder | Use the repository's `README.md` at the root, adapted as described below. Preserve an existing `README.md`. |
 | Temporary setup folder | Under `skills/apex-gen-dev-ecosystem/` fetch `env/*.sh` except `env_reset_playground.sh`, and `env/*.py` |
 | Temporary setup folder | Under `skills/apex-gen-dev-ecosystem/` fetch `apex/*.py`, `apex/*.sql`, `apex/apex_import_application.sh` |
 | Temporary setup folder | Under `skills/apex-gen-dev-ecosystem/` fetch `db/*.sql`, `db/db_download_onnx_model.sh`, `db/ords/*.sql`, `db/ords/*.py`, `db/seed/*.py`, `db/reference/*.sql`, `vscode/vscode_download_sql_developer_vsix.sh` |
 | Temporary setup folder | `docs/playground-quick-start.md`, `images/gendevrealms-modern.png`, `images/apex-app/apex-gendev-ecosystem-logo.png`, `images/apex-app/icons/*.png` |
 
-Keep the repository README's full text, headings, prompt table, and code
-blocks. Adapt only the link destinations for the no-clone layout:
+Fetch only the listed files and referenced setup instructions. Skip the
+`videos/` directory, including `videos/gendevrealms.mp4`.
+
+The [Codespaces starter](../../../codespaces-starter/.devcontainer/install.py)
+automates this staging workflow for the public repository. Update its file
+list when an installer dependency or a Compose bind mount changes.
+
+Keep the repository README's headings, prompt table, and code blocks.
+Adapt the copy for the no-clone layout:
 
 - Link `docs/playground-quick-start.md` to the generated local guide at
   `workdir/projects/howto_work_with_playground.md`.
-- Point the README image at `workdir/gendevrealms-modern.png`. The installer
-  copies the cover from the temporary setup folder and preserves any
-  existing cover file.
+- Remove the cover's video link and any standalone video links from the
+  installed README. Keep the image and point it at
+  `workdir/gendevrealms-modern.png`. The installer copies the cover from
+  the temporary setup folder and preserves any existing cover file.
 - Keep links to files present in the installation, including `env.playground`,
   and keep external URLs and page-local anchors as written. Point other
   repository-relative links to the source repository on GitHub at the
   resolved commit. Use `blob/<commit>/<path>` for files and
   `tree/<commit>/<path>` for directories, preserving heading fragments.
-  This includes the video, which stays on GitHub.
 
 Create the temporary setup folder separately, for example with
 `mktemp -d "${TMPDIR:-/tmp}/gendev-setup.XXXXXX"`. It must be outside the
