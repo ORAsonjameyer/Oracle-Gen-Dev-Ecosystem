@@ -86,7 +86,7 @@ export APEX_HOST_DIR
 
 compose() { sh "$SCRIPT_DIR/env/env_run_compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"; }
 
-SQLCL_BIN=$(compose exec -T vscode "$SQLCL_RESOLVER")
+SQLCL_BIN=$(compose exec -T vscode sh "$SQLCL_RESOLVER")
 compose exec -T vscode test -x "$SQLCL_BIN"
 
 if [ "$FILE_MODE" -eq 1 ]; then

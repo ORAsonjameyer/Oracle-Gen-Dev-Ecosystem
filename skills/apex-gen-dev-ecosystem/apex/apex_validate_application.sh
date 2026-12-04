@@ -12,7 +12,7 @@ APEX_HOST_DIR=$(sh "$SCRIPT_DIR/../env/env_resolve_apex_runtime_dir.sh")
 [[ -d "$SOURCE_DIR/workspace-components" ]] || { printf '%s\n' "The APEXlang workspace-components directory is missing: $SOURCE_DIR/workspace-components" >&2; exit 1; }
 
 compose() { sh "$COMPOSE_RUNNER" --apex-dir "$APEX_HOST_DIR" "$@"; }
-SQLCL_BIN="$(compose exec -T vscode /usr/local/bin/resolve_sqlcl.sh)"
+SQLCL_BIN="$(compose exec -T vscode sh /usr/local/bin/resolve_sqlcl.sh)"
 compose exec -T vscode test -x "$SQLCL_BIN"
 printf '%s\n' "Using playground SQLcl: $SQLCL_BIN"
 

@@ -46,7 +46,7 @@ class Runtime:
 
     def sql(self, script, marker=None):
         if self._sqlcl is None:
-            self._sqlcl = self.compose('exec', '-T', 'vscode', '/usr/local/bin/resolve_sqlcl.sh').strip()
+            self._sqlcl = self.compose('exec', '-T', 'vscode', 'sh', '/usr/local/bin/resolve_sqlcl.sh').strip()
         prefix = ('WHENEVER OSERROR EXIT FAILURE\nWHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK\n'
                   'SET DEFINE OFF\nSET SQLBLANKLINES ON\nSET SERVEROUTPUT ON\n'
                   'SET FEEDBACK OFF\nSET HEADING OFF\nSET PAGESIZE 0\nSET LINESIZE 32767\n')
