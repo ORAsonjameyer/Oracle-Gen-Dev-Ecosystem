@@ -141,7 +141,12 @@ if [ -e "$temp_file" ]; then
 fi
 
 echo "Downloading Oracle SQL Developer for VS Code $version ($package_arch) to $target_file" >&2
-curl -fL --retry 3 --connect-timeout 30 "$download_url" --output "$temp_file"
+curl -fL --retry 3 --connect-timeout 30 --speed-limit 1024 --speed-time 90 \
+  --max-time 1800 --retry-max-time 1800 "$download_url" --output "$temp_file" || {
+  status=$?
+  echo "SQL Developer VSIX download from download.oracle.com failed (curl exit $status)." >&2
+  exit "$status"
+}
 
 if ! verify_vsix "$temp_file"; then
   echo "The incomplete or invalid download was preserved at $temp_file" >&2

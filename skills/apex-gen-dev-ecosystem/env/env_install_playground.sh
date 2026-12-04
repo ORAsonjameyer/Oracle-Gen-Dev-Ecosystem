@@ -89,6 +89,7 @@ if [ ! -s "$APEX_ARCHIVE" ]; then
   log_event "apex-download-complete | official pinned APEX archive downloaded and ZIP integrity verified"
 fi
 STAGE=sql-developer-download
+log_event "sql-developer-download-start | checking Oracle's download page and VSIX cache"
 SQLDEV_VERSION=$(sh "$SCRIPT_DIR/../vscode/vscode_download_sql_developer_vsix.sh")
 log_event "sql-developer-package-verified | version=$SQLDEV_VERSION"
 STAGE=preflight
@@ -342,7 +343,8 @@ if ! vscode_has_selected_extension; then
   echo "VS Code did not load the verified SQL Developer extension $SQLDEV_VERSION." >&2
   exit 1
 fi
-SQLCL_BIN=$(compose exec -T vscode /usr/local/bin/resolve_sqlcl.sh)
+# A file downloaded without a Git checkout may lack the executable bit.
+SQLCL_BIN=$(compose exec -T vscode sh /usr/local/bin/resolve_sqlcl.sh)
 compose exec -T vscode test -x "$SQLCL_BIN"
 log_event "vscode-ready | code-server=$RUNNING_CODE_SERVER | SQL Developer=$SQLDEV_VERSION | bundled SQLcl executable"
 
