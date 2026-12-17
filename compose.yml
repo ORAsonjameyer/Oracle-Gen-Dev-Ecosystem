@@ -61,6 +61,7 @@ services:
         condition: service_healthy
     networks:
       - ora_app_network
+      - ora_editor_ai_network
 
   llama:
     image: ghcr.io/ggml-org/llama.cpp:server
@@ -72,13 +73,22 @@ services:
       - --port
       - "8080"
       - --ctx-size
-      - "4096"
+      - "32768"
+      - --parallel
+      - "1"
+      - --batch-size
+      - "128"
+      - --ubatch-size
+      - "128"
+      - --cache-type-k
+      - q8_0
     environment:
       LLAMA_CACHE: /models
     volumes:
       - granite_model_cache:/models
     networks:
       - ora_ai_network
+      - ora_editor_ai_network
     restart: unless-stopped
 
 volumes:
@@ -92,3 +102,5 @@ volumes:
 networks:
   ora_app_network:
   ora_ai_network:
+  ora_editor_ai_network:
+    internal: true

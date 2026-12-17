@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Refresh the VS Code how-to's local login block from playground settings."""
+"""Refresh the VS Code how-to's login block from playground settings."""
 
+import os
 from pathlib import Path
+import re
 import sys
 
 
@@ -41,6 +43,16 @@ def main() -> int:
 
     vscode_port = env.get("VSCODE_HOST_PORT", "8443")
     apex_port = env.get("HOST_PORT", "8181")
+    codespace = os.environ.get("CODESPACE_NAME", "")
+    forwarding_domain = os.environ.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "")
+    if (os.environ.get("CODESPACES") == "true"
+            and re.fullmatch(r"[a-z0-9-]+", codespace)
+            and re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+", forwarding_domain)):
+        vscode_url = f"https://{codespace}-{vscode_port}.{forwarding_domain}"
+        apex_url = f"https://{codespace}-{apex_port}.{forwarding_domain}"
+    else:
+        vscode_url = f"http://localhost:{vscode_port}"
+        apex_url = f"http://localhost:{apex_port}"
     db_port = env.get("DB_HOST_PORT", "1521")
     db_user = env.get("APP_USER", "GENDEV")
     playground_password = md(env.get("PLAYGROUND_PASSWORD", "ChangeMe_VSCode_12345"))
@@ -52,8 +64,8 @@ def main() -> int:
 
 | Service | User / workspace | Connection details | Password |
 |---|---|---|---|
-| VS Code | `coder` | <http://localhost:{vscode_port}/?folder=/home/coder/project> | `{playground_password}` |
-| APEX GenDev workspace and app | `GENDEV` in workspace `GENDEV` | Builder: <http://localhost:{apex_port}/ords/f?p=4550:1>; app: <http://localhost:{apex_port}/ords/r/gendev/apex-gendev-ecosystem/home> | `{playground_password}` |
+| VS Code | `coder` | <{vscode_url}/?folder=/home/coder/project> | `{playground_password}` |
+| APEX GenDev workspace and app | `GENDEV` in workspace `GENDEV` | Builder: <{apex_url}/ords/f?p=4550:1>; app: <{apex_url}/ords/r/gendev/apex-gendev-ecosystem/home> | `{playground_password}` |
 | Oracle SQL Developer | `{md(db_user)}` | `oraclefree:1521/FREEPDB1` inside VS Code; `127.0.0.1:{db_port}/FREEPDB1` from the host | `{playground_password}`; VS Code stores it in the protected DBTools store |
 | Oracle Database administrator | `SYS AS SYSDBA` | `oraclefree:1521/FREEPDB1` inside VS Code; `127.0.0.1:{db_port}/FREEPDB1` from the host | `{playground_password}` |
 

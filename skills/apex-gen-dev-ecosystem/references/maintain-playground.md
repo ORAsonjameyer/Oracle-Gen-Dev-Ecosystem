@@ -31,9 +31,11 @@
   It gates each service on the previous readiness check. The Compose file
   defines the services, storage, and networks.
 - Keep Database Free on the app and private AI networks. ORDS depends on
-  database health. Granite shares the AI network only with the database,
-  uses its named cache, and has no host mount or published port. The default
-  ONNX and Granite features need no external key. Keep any later provider
+  database health. Granite shares `ora_ai_network` with the database and
+  `ora_editor_ai_network` with browser-based VS Code. The editor network is
+  internal. Granite uses its named cache and has no host mount or published
+  port. Inside the editor container, the API is at `http://llama:8080/v1`.
+  The default ONNX and Granite features need no external key. Keep any later provider
   credentials in APEX Web Credentials.
 - Bind browser-based VS Code to localhost. Mount only `workdir/projects/` as
   the writable workspace plus individual read-only scripts and VSIX files.

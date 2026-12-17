@@ -1,5 +1,7 @@
 # APEX Gen Dev Playground: Quick Start
 
+**Using the local AI assistant? In Continue, check that Agent mode and Local Granite are selected. Agent mode lets the assistant request access to workspace files and propose changes. Review its actions and changes.**
+
 Use this page as a quick reference for the running playground. Installation and reset steps are in the [repository README](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem#readme).
 
 ## Open the playground
@@ -59,6 +61,30 @@ For SQL Developer running directly on the host, use user `GENDEV`, host `127.0.0
 ## Use Vector Search
 
 Open **Vector Search** in the APEX app, enter a phrase, and press Enter. The search uses the `Vector-Search` configuration and returns up to 10 results from `KNOWLEDGE_SEARCH`.
+
+## Try a local AI coding assistant
+
+Open the **Continue** panel and select **Local Granite**. In Chat mode, add
+`apex-gendev-ecosystem/application.apx` using **@Files** so the assistant can
+see its contents. Type `/gendev-rename` to select the example prompt, or enter:
+
+```text
+In the attached APEXlang application.apx, change the application name to
+APEX GenDev - Your Ecosystem. Show me the proposed change.
+```
+
+The example is available in the default configuration; an existing Continue
+configuration is preserved. Chat mode can suggest a change; it does not edit files. Continue's Agent mode
+can request file tools, but local Granite's reliability for editing and tool
+use has not yet been verified in this playground. Review any proposed change
+and validate the application before importing it. Editing the APEXlang source
+alone does not change the installed app.
+
+For application properties and new blank pages, `apexlang-references/` contains
+a small selection of official Oracle references matching APEX 26.2. Each
+snapshot records its source revision and checksums in `manifest.json`. Continue
+can read the relevant app or page reference on demand. This is not the full
+Oracle skill; other component types may need additional references.
 
 ## Create and validate an APEXlang project
 
@@ -135,7 +161,7 @@ The service is for lightweight local experiments. The database's ONNX embeddings
 
 ## Tips
 
-- If paste does not work in the VS Code terminal, allow **Clipboard** for `http://localhost:28443` in the browser's site permissions, then reload the page.
+- If paste does not work in the VS Code terminal, allow **Clipboard** for the playground's VS Code site in your browser permissions, then reload the page.
 - If `bash` says `apex: command not found`, run the direct `sql GENDEV/...` command above, then enter the APEX command at `SQL>`.
 - To run a workspace SQL script from SQLcl, use its full path, for example `@/home/coder/project/my_script.sql`.
 - To connect directly from this container as `GENDEV`, run `sql GENDEV/ChangeMe_VSCode_12345@//host.containers.internal:21521/FREEPDB1`. This playground publishes database port `21521`; replace it if the other Compose project uses a different host port.
