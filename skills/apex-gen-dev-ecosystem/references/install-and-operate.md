@@ -104,6 +104,11 @@ Remove the temporary setup folder created for this attempt as soon as the
 installer exits, including on failure. After successful verification, the
 installer also removes the APEX ZIP if it downloaded it during this run.
 Keep the extracted package, other runtime files, and logs for use or retry.
+The Oracle APEXlang basic references are downloaded separately into
+`workdir/projects/apexlang-references/`, not the temporary setup folder. Keep
+them after staging cleanup so Continue can read them through the VS Code
+workspace. The installed selection is version-matched and records its source
+revision; it is not the complete Oracle skill.
 The installation folder holds the Compose files and
 `workdir/`, where the installer builds App 100. Podman Desktop can start and
 stop the existing containers using those local files and volumes. For reset,

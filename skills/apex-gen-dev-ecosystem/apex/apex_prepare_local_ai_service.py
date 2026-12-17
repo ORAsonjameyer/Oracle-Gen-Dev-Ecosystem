@@ -2,6 +2,7 @@
 from pathlib import Path
 import argparse
 import json
+import re
 import sys
 import time
 
@@ -48,21 +49,33 @@ def wait_model(runtime, timeout=1800):
     started = time.monotonic()
     last_log = -30
     while True:
+        route = '/health'
         try:
-            probe = ('exec', '-T', 'oraclefree', 'curl', '-fsS', '--max-time', '15')
-            runtime.compose(*probe, 'http://llama:8080/health')
-            data = json.loads(runtime.compose(*probe, 'http://llama:8080/v1/models'))
+            probe = ('exec', '-T', 'oraclefree', 'curl', '--noproxy', 'llama', '-fsS', '--max-time', '15')
+            runtime.compose(*probe, f'http://llama:8080{route}')
+            route = '/v1/models'
+            data = json.loads(runtime.compose(*probe, f'http://llama:8080{route}'))
             if MODEL in [item.get('id') for item in data.get('data', [])]:
                 runtime.event('granite-ready | configured model API verified from database container')
                 return
-        except (RuntimeError, ValueError):
-            pass
+            state = f'{route} did not list the configured model'
+        except RuntimeError as error:
+            http_error = re.search(r'returned error: (\d{3})\b', str(error))
+            curl_error = re.search(r'curl: \((\d+)\)', str(error))
+            if http_error:
+                state = f'{route} returned HTTP {http_error[1]}'
+            elif curl_error:
+                state = f'{route} probe failed with curl exit {curl_error[1]}'
+            else:
+                state = f'{route} probe failed in Compose'
+        except ValueError:
+            state = f'{route} returned invalid JSON'
         elapsed = int(time.monotonic() - started)
         if elapsed - last_log >= 30:
-            runtime.event(f'granite-wait | elapsed={elapsed}s | model loading or downloading')
+            runtime.event(f'granite-wait | elapsed={elapsed}s | {state}')
             last_log = elapsed
         if elapsed >= timeout:
-            raise RuntimeError('Granite model API did not become ready before timeout')
+            raise RuntimeError(f'Granite model API did not become ready before timeout ({state})')
         time.sleep(10)
 
 

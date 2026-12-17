@@ -49,6 +49,7 @@ db/seed/db_seed_knowledge.py
 env/env_install_playground.sh
 env/env_log_event.sh
 env/env_provision_apex_workspace.sh
+env/env_prepare_apexlang_references.py
 env/env_render_playground_guide.py
 env/env_resolve_apex_runtime_dir.sh
 env/env_run_compose.sh

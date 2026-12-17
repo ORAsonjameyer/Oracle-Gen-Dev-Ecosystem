@@ -217,9 +217,10 @@ sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh up -d llama
 sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh logs --follow llama
 ```
 
-The model and its cache stay inside Compose. The database reaches the model on
-a private network; VS Code is outside that network, and the model has no
-published host port. The APEX workspace service `LOCAL_GRANITE` uses the
+The model and its cache stay inside Compose. The database reaches Granite on
+the private AI network. GenDev VS Code reaches Granite on a separate internal
+network. The model has no published host port. The APEX workspace service
+`LOCAL_GRANITE` uses the
 Responses API at `http://llama:8080/v1`. For details, see
 [Oracle's APEX 26.2 configuration guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html)
 and the [official llama.cpp container documentation](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md).

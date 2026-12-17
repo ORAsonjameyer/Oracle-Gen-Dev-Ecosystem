@@ -149,6 +149,11 @@ test "$(sed -n 's/^[[:space:]]*Oracle APEX Version:[[:space:]]*//p' "$APEX_TARGE
 compose config --quiet
 echo "Installation progress [█░░░░░░░░░] 1/11 · 9% · Preflight complete"
 log_event "preflight-complete | existing ONNX, pinned APEX 26.2, and SQL Developer package verified; Compose config valid"
+STAGE=apexlang-references
+echo "Preparing the current Oracle APEXlang basic references for APEX $APEX_VERSION."
+REFERENCE_INFO=$(python3 "$SCRIPT_DIR/env_prepare_apexlang_references.py" "$REPO_ROOT" "$APEX_VERSION")
+echo "$REFERENCE_INFO"
+log_event "apexlang-references-ready | $REFERENCE_INFO"
 
 STAGE=image-pull
 echo "Installation progress [██░░░░░░░░] 2/11 · 18% · Pulling configured project images"
@@ -353,6 +358,14 @@ echo "Installation progress [█████████░] 9/11 · 82% · Star
 log_event "granite-start | service=llama"
 compose up -d llama
 python3 "$SCRIPT_DIR/../apex/apex_prepare_local_ai_service.py" --wait-only --log "$LOG_FILE"
+STAGE=vscode-granite-chat
+echo "Checking the local Granite chat endpoint from VS Code."
+compose exec -T vscode sh -c 'code-server --list-extensions | grep -iq "^continue\\.continue$"'
+compose exec -T vscode curl --noproxy llama -fsS --max-time 180 \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"ibm-granite/granite-4.1-3b-GGUF:Q4_K_M","messages":[{"role":"user","content":"Reply hello."}],"max_tokens":16}' \
+  http://llama:8080/v1/chat/completions | grep -q '"content"'
+log_event "vscode-granite-chat-api-ready | local chat completion returned; Continue UI not tested"
 log_event "runtime-ready | Database, ORDS/APEX, VS Code/SQLcl, and Granite verified"
 
 STAGE=apex-workspace

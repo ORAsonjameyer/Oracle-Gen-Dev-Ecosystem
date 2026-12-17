@@ -60,6 +60,23 @@ GenDev VS Code with its preconfigured SQL Developer and SQLcl.
 The generated guide in `workdir/projects/howto_work_with_playground.md`
 has the sign-in details. Use the forwarded addresses for browser access.
 
+### Work in VS Code Desktop
+
+If the forwarded editor shows a WebSocket error (`1006`), or if you prefer
+the desktop editor, open the same Codespace in your installed VS Code:
+
+1. In the Codespace browser editor, open the top-left menu and select
+   **Open in VS Code Desktop**. Confirm **Open Visual Studio Code** in your
+   browser. If prompted, install the **GitHub Codespaces** extension and sign
+   in with the GitHub account that owns the Codespace. [GitHub opening guide](https://docs.github.com/en/codespaces/developing-in-a-codespace/opening-an-existing-codespace)
+2. In the connected VS Code window, open the app source in the Explorer at
+   `playground/workdir/projects/apex-gendev-ecosystem` for a no-clone setup.
+   Your files and running services are already in the Codespace.
+3. To open APEX from your computer, use **Ports**, right-click
+   **APEX and ORDS (28181)**, and select **Copy Local Address**. Open that
+   address in your browser and append the app or Builder path from the
+   table above. Keep the port **Private**. [GitHub port forwarding guide](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace)
+
 ## View containers in Codespaces
 
 The Codespace runs Docker Compose. Use Microsoft's **Container Tools** view
@@ -78,8 +95,10 @@ docker compose --env-file env.playground -f compose.yml ps
 
 ## First live test
 
-The repository-checkout pilot completed installation. The automatic no-clone
-starter still needs a live test.
+The repository-checkout pilot completed installation. The no-clone starter
+reached **Ready for local use** after a retry, and opening the running
+Codespace in VS Code Desktop worked. A fresh no-clone run from the button
+through installation still needs verification.
 
 - Confirm the installer reaches **Ready for local use**. If it stops early,
   record the stage and the latest log under `workdir/logs/`.
