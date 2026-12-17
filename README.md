@@ -28,6 +28,7 @@ For installation without cloning, give your agent the
 The agent creates a fresh folder such as `/tmp/GenDev/playground.A1b2C3`.
 It reads the skill instructions from GitHub and saves the runtime files
 locally. The local container runtime must be able to mount that folder.
+The password for starting the env is: `ChangeMe_VSCode_12345`
 
 ## 📦 What you get
 
