@@ -2,6 +2,12 @@
 
 **Using the local AI assistant? In Continue, check that Agent mode and Local Granite are selected. Agent mode lets the assistant request access to workspace files and propose changes. Review its actions and changes.**
 
+**Evaluating Cline:** The playground also installs the Cline extension. Open
+its panel in VS Code and configure a model before using it. Cline is an
+experimental alternative; its configuration and credentials are separate
+from APEX and Continue. The installer does not yet configure external providers
+or skip Granite. Review proposed edits before applying them.
+
 Use this page as a quick reference for the running playground. Installation and reset steps are in the [repository README](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem#readme).
 
 ## Open the playground

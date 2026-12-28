@@ -13,3 +13,6 @@
 
 # Python helper bytecode
 __pycache__/
+
+# doc not ready
+/docs/apex-gendev-playground-article-draft.md

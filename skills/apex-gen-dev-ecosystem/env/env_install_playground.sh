@@ -361,11 +361,12 @@ python3 "$SCRIPT_DIR/../apex/apex_prepare_local_ai_service.py" --wait-only --log
 STAGE=vscode-granite-chat
 echo "Checking the local Granite chat endpoint from VS Code."
 compose exec -T vscode sh -c 'code-server --list-extensions | grep -iq "^continue\\.continue$"'
+compose exec -T vscode sh -c 'code-server --list-extensions | grep -iq "^saoudrizwan\\.claude-dev$"'
 compose exec -T vscode curl --noproxy llama -fsS --max-time 180 \
   -H 'Content-Type: application/json' \
   -d '{"model":"ibm-granite/granite-4.1-3b-GGUF:Q4_K_M","messages":[{"role":"user","content":"Reply hello."}],"max_tokens":16}' \
   http://llama:8080/v1/chat/completions | grep -q '"content"'
-log_event "vscode-granite-chat-api-ready | local chat completion returned; Continue UI not tested"
+log_event "vscode-granite-chat-api-ready | local chat completion returned; Continue and Cline UI not tested"
 log_event "runtime-ready | Database, ORDS/APEX, VS Code/SQLcl, and Granite verified"
 
 STAGE=apex-workspace

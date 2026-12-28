@@ -91,6 +91,12 @@ if ! code-server --list-extensions 2>/dev/null | grep -iq '^continue\.continue$'
   code-server --install-extension continue.continue
 fi
 
+# Keep Cline alongside Continue so users can evaluate either assistant.
+if ! code-server --list-extensions 2>/dev/null | grep -iq '^saoudrizwan\.claude-dev$'; then
+  echo "Installing the Cline assistant for evaluation."
+  code-server --install-extension saoudrizwan.claude-dev
+fi
+
 project_root=/home/coder/project
 # Give the local assistant workspace-relative search guidance without replacing
 # any rules already created by the user.
