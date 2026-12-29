@@ -353,28 +353,56 @@ SQLCL_BIN=$(compose exec -T vscode sh /usr/local/bin/resolve_sqlcl.sh)
 compose exec -T vscode test -x "$SQLCL_BIN"
 log_event "vscode-ready | code-server=$RUNNING_CODE_SERVER | SQL Developer=$SQLDEV_VERSION | bundled SQLcl executable"
 
-STAGE=granite-readiness
-echo "Installation progress [█████████░] 9/11 · 82% · Starting local Granite and waiting for the model"
-log_event "granite-start | service=llama"
+STAGE=qwen-readiness
+echo "Installation progress [█████████░] 9/11 · 82% · Starting local Qwen and waiting for the model"
+log_event "qwen-start | service=llama"
+# Do not fill the container-runtime filesystem while the database is running.
+# An already complete cached model can be reused without allocating it again.
+if ! compose run --rm -T --no-deps --entrypoint sh llama -c '
+  cached=$(find -L /models/models--Qwen--Qwen3-8B-GGUF/snapshots -type f -name "*Q4_K_M.gguf" -size +4700M -print -quit 2>/dev/null || true)
+  if [ -n "$cached" ]; then
+    echo "Qwen model cache is present."
+    exit 0
+  fi
+  available=$(df -Pk /models | awk "NR == 2 { print \$4 }")
+  case "$available" in ""|*[!0-9]*) echo "Unable to determine local model storage." >&2; exit 1;; esac
+  if [ "$available" -lt 7340032 ]; then
+    echo "At least 7 GiB of free container-runtime storage is required to download Qwen 8B with a safety margin." >&2
+    exit 1
+  fi
+'; then
+  echo "Local Qwen storage preflight failed. Existing data and model caches were preserved." >&2
+  exit 1
+fi
 compose up -d llama
 python3 "$SCRIPT_DIR/../apex/apex_prepare_local_ai_service.py" --wait-only --log "$LOG_FILE"
-STAGE=vscode-granite-chat
-echo "Checking the local Granite chat endpoint from VS Code."
-compose exec -T vscode sh -c 'code-server --list-extensions | grep -iq "^continue\\.continue$"'
+STAGE=vscode-qwen-chat
+echo "Checking the local Qwen chat endpoint from VS Code."
 compose exec -T vscode sh -c 'code-server --list-extensions | grep -iq "^saoudrizwan\\.claude-dev$"'
-compose exec -T vscode curl --noproxy llama -fsS --max-time 180 \
+MODEL_PROBE=$(compose exec -T vscode curl --noproxy llama -fsS --max-time 180 \
   -H 'Content-Type: application/json' \
-  -d '{"model":"ibm-granite/granite-4.1-3b-GGUF:Q4_K_M","messages":[{"role":"user","content":"Reply hello."}],"max_tokens":16}' \
-  http://llama:8080/v1/chat/completions | grep -q '"content"'
-log_event "vscode-granite-chat-api-ready | local chat completion returned; Continue and Cline UI not tested"
-log_event "runtime-ready | Database, ORDS/APEX, VS Code/SQLcl, and Granite verified"
+  -d '{"model":"Qwen/Qwen3-8B-GGUF:Q4_K_M","messages":[{"role":"user","content":"Reply hello."}],"max_tokens":64}' \
+  http://llama:8080/v1/chat/completions)
+printf '%s' "$MODEL_PROBE" | python3 -c '
+import json, sys
+try:
+    response = json.load(sys.stdin)
+    text = response["choices"][0]["message"]["content"]
+    if response.get("model") != "Qwen/Qwen3-8B-GGUF:Q4_K_M" or not isinstance(text, str) or not text.strip():
+        raise ValueError("unexpected model or empty content")
+except (ValueError, KeyError, IndexError, TypeError) as error:
+    print("The local Qwen chat probe returned an invalid response: " + str(error), file=sys.stderr)
+    sys.exit(1)
+'
+log_event "vscode-qwen-chat-api-ready | local chat completion returned; Cline configuration and UI not tested"
+log_event "runtime-ready | Database, ORDS/APEX, VS Code/SQLcl, and Qwen verified"
 
 STAGE=apex-workspace
 echo "Installation progress [██████████] 10/11 · 91% · Preparing GENDEV, the data model, and App 100"
 sh "$SCRIPT_DIR/env_provision_apex_workspace.sh"
 log_event "apex-workspace-ready | workspace=GENDEV | parsing-schema=GENDEV | local how-to refreshed"
 
-STAGE=granite-service-and-app-source
+STAGE=qwen-service-and-app-source
 python3 "$SCRIPT_DIR/../apex/apex_prepare_local_ai_service.py" --log "$LOG_FILE"
 python3 "$SCRIPT_DIR/../apex/apex_generate_application.py" --log "$LOG_FILE"
 

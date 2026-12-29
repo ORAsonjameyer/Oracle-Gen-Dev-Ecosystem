@@ -70,10 +70,10 @@ END;"""
         'appearance':{'template':'@/title-bar','templateOptions':['#DEFAULT#','t-BreadcrumbRegion--useBreadcrumbTitle']},
         'componentAppearance':{'breadcrumbTemplate':'@/breadcrumb','templateOptions':'#DEFAULT#'}})
     intro = C('region','ords-rag-overview',{'name':'ORDS RAG','title':'How ORDS RAG works','type':'staticContent',
-        'source':{'htmlCode':Html("""<p>Ask a question about the sample documents. ORDS is the service that retrieves relevant passages from the database. Granite, the local AI model, uses those passages to draft an answer.</p>
+        'source':{'htmlCode':Html("""<p>Ask a question about the sample documents. ORDS is the service that retrieves relevant passages from the database. Qwen, the local AI model, uses those passages to draft an answer.</p>
 <ol class="ords-rag-steps">
   <li><strong>1. Retrieve</strong><span>The protected ORDS API uses vector search to find relevant passages.</span></li>
-  <li><strong>2. Generate</strong><span>Local Granite uses up to five passages to answer your question.</span></li>
+  <li><strong>2. Generate</strong><span>Local Qwen uses up to five passages to answer your question.</span></li>
   <li><strong>3. Check</strong><span>Compare the answer with the source titles and distances below.</span></li>
 </ol>""")},
         'layout':{'sequence':20,'slot':'body'},'appearance':{'template':'@/standard','templateOptions':'#DEFAULT#','cssClasses':'ords-rag-panel'}})
@@ -198,7 +198,7 @@ def build_source(root, component, Object, Html, Css, Plsql, resources, service_s
         'navigationBar':{'list':'@navigation-bar','listTemplate':'@/navigation-bar','templateOptions':'#DEFAULT#'},
         'userInterface':{'currentTheme':'@universal-theme','globalPage':0,'addBuiltWithApexToFooter':False},
         'appFormatMasks':{'date':'DS','timestamp':'DS','timestampTimeZone':'DS'},
-        'authentication':{'scheme':'@oracle-apex-accounts'},'genAI':{'service':'@LOCAL_GRANITE'},'runtime':{'allowFeedback':True}},
+        'authentication':{'scheme':'@oracle-apex-accounts'},'genAI':{'service':'@LOCAL_QWEN'},'runtime':{'allowFeedback':True}},
         [C('substitution','APP_NAME',{'value':{'staticValue':'APEX GenDev Ecosystem'}})]))
     put('deployments/default.json',json.dumps({'app':{'id':100,'runtime':{'debugging':True}},'workspace':{'name':'GENDEV'}},indent=2))
     entries=[('home','Home',1,'fa-home',10),('knowledge-sources','Knowledge Sources',2,'fa-table',20),('vector-search','Vector Search',6,'fa-search',30),('rag-search','RAG Search',7,'fa-comments',40),('ords-rag','ORDS RAG',8,'fa-cloud',50)]
@@ -216,11 +216,11 @@ def build_source(root, component, Object, Html, Css, Plsql, resources, service_s
     put('shared-components/breadcrumbs/breadcrumb.apx',C('breadcrumb','breadcrumb',{'name':'Breadcrumb'},[
         C('entry',slug,{'name':label,'pageNumber':n,'execution':{'sequence':10},'link':{'target':Object(page=n)}}) for slug,label,n,_,_ in entries]))
     put('workspace-components/vector-providers/LOCAL-ONNX-EMBEDDINGS.apx',C('vectorProvider','LOCAL_ONNX_EMBEDDINGS',{'name':'LOCAL_ONNX_EMBEDDINGS','type':'databaseOnnxModel','localEmbedding':{'modelName':'GENDEV.ALL_MINILM_L12_V2'}}))
-    put('workspace-components/generative-ai-services/LOCAL-GRANITE.apx',service_source())
+    put('workspace-components/generative-ai-services/LOCAL-QWEN.apx',service_source())
     put('shared-components/search-configs/vector-search.apx',C('searchConfig','vector-search',{'name':'Vector-Search','type':'vector','source':{'tableName':'KNOWLEDGE_SEARCH'},'vectorAttributes':{'provider':'@LOCAL_ONNX_EMBEDDINGS','columnName':'CHUNK_EMBEDDING'},'columnMapping':{'primaryKey1Column':'CHUNK_ID','titleColumn':'DOCUMENT_TITLE','descriptionColumn':'CHUNK_DATA'},'iconAndBadge':{'iconSource':'initials'},'performance':{'maxRowsToReturn':10}}))
     retrieval_sql="select primary_key_1 as source_id, title, substr(description, 1, 500) as description, distance\nfrom table(apex_search.search(p_search_static_ids => apex_t_varchar2('vector-search'), p_search_expression => :search_text))\norder by distance\nfetch first 5 rows only"
     tool=C('tool','retrieval',{'name':'retrieval','type':'retrieveData','executionPoint':'onDemand','description':'Search the approved product documentation for passages relevant to the user’s question. Use this for product and policy questions.','settings':{'dataDescription':'Retrieves document key, title, excerpt and vector distance.','sqlQuery':Plsql(retrieval_sql)}},[C('parameter','SEARCH_TEXT',{'description':'the text to search for'})])
-    put('shared-components/ai-agents/rag-example.apx',C('aiAgent','rag-example',{'name':'Knowledge Base Agent','genAI':{'service':'@LOCAL_GRANITE','systemPrompt':'Answer using the retrieved passages; if they do not support an answer, say so','welcomeMessage':'Hi, I am your friendly AI Agent. Ask me anything about the official Oracle Documentation set. I will use the uploaded knowledge source for additional context'}},[tool]))
+    put('shared-components/ai-agents/rag-example.apx',C('aiAgent','rag-example',{'name':'Knowledge Base Agent','genAI':{'service':'@LOCAL_QWEN','systemPrompt':'Answer using the retrieved passages; if they do not support an answer, say so','welcomeMessage':'Hi, I am your friendly AI Agent. Ask me anything about the official Oracle Documentation set. I will use the uploaded knowledge source for additional context'}},[tool]))
     put('supporting-objects/supporting-objects.apx','supportingObject (\n)')
     put('supporting-objects/install-scripts.apx',C('installScript','install',{'execution':{'sequence':10},'script':{'contentFile':'install.sql'}}))
     put('supporting-objects/install-scripts/install.sql',resources['supporting_sql'].read_text())
@@ -277,7 +277,7 @@ def build_source(root, component, Object, Html, Css, Plsql, resources, service_s
   </div>
   <div class="gendev-feature-copy">
     <h2 id="gendev-apex-heading">Oracle APEX AI</h2>
-    <p>Ask the Knowledge Base Agent a question. The agent uses the local <code>LOCAL_GRANITE</code> service. In the ORDS RAG demo, see the retrieved sources and how closely they match.</p>
+    <p>Ask the Knowledge Base Agent a question. The agent uses the local <code>LOCAL_QWEN</code> service. In the ORDS RAG demo, see the retrieved sources and how closely they match.</p>
     <div class="gendev-feature-links">
       <a class="t-Button" href="f?p=&APP_ID.:7:&APP_SESSION.">Try the APEX AI Agent</a>
       <a class="t-Button" href="f?p=&APP_ID.:8:&APP_SESSION.">ORDS RAG</a>

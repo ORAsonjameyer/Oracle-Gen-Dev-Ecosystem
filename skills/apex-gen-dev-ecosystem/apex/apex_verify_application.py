@@ -37,7 +37,7 @@ def verify_source(root=APP):
     check_fields(app, {'name':'APEX GenDev Ecosystem',
         'authentication/scheme':'@oracle-apex-accounts', 'userInterface/globalPage':0,
         'navigation/homeUrl/page':1, 'navigation/loginUrl/page':'LOGIN',
-        'genAI/service':'@LOCAL_GRANITE', 'runtime/allowFeedback':True,
+        'genAI/service':'@LOCAL_QWEN', 'runtime/allowFeedback':True,
         'navigationMenu/list':'@navigation-menu', 'navigationBar/list':'@navigation-bar',
         'userInterface/addBuiltWithApexToFooter':False,
         'appFormatMasks/date':'DS','appFormatMasks/timestamp':'DS',
@@ -117,12 +117,12 @@ def verify_source(root=APP):
         raise ValueError('Vector Search must directly reference KNOWLEDGE_SEARCH')
     provider = document('workspace-components/vector-providers/LOCAL-ONNX-EMBEDDINGS.apx','vectorProvider:LOCAL_ONNX_EMBEDDINGS')
     check_fields(provider, {'type':'databaseOnnxModel','localEmbedding/modelName':'GENDEV.ALL_MINILM_L12_V2'})
-    service = document('workspace-components/generative-ai-services/LOCAL-GRANITE.apx','genAIService:LOCAL_GRANITE')
+    service = document('workspace-components/generative-ai-services/LOCAL-QWEN.apx','genAIService:LOCAL_QWEN')
     check_fields(service, {'provider':'genericOpenaiApiCompatible', 'endpointUrl/url':'http://llama:8080/v1',
         'appBuilder/usedByAppBuilder':True, 'appBuilder/defaultForNewApps':False,
         'advanced/modelName':MODEL,'advanced/serverTimeout':120,'advanced/providerApi':'responses'})
     agent = document('shared-components/ai-agents/rag-example.apx','aiAgent:rag-example')
-    check_fields(agent, {'name':'Knowledge Base Agent', 'genAI/service':'@LOCAL_GRANITE',
+    check_fields(agent, {'name':'Knowledge Base Agent', 'genAI/service':'@LOCAL_QWEN',
                          'genAI/systemPrompt':'Answer using the retrieved passages; if they do not support an answer, say so'})
     tool = agent['tool:retrieval']
     check_fields(tool, {'type':'retrieveData','executionPoint':'onDemand'})
@@ -161,7 +161,7 @@ def verify_source(root=APP):
 def metadata_sql():
     """Load public metadata checks and supply the fixed playground model."""
     return Path(__file__).with_name('apex_verify_installed_metadata.sql').read_text(
-        encoding='utf-8').replace('__EXPECTED_GRANITE_MODEL__', MODEL)
+        encoding='utf-8').replace('__EXPECTED_QWEN_MODEL__', MODEL)
 
 
 class Form(HTMLParser):

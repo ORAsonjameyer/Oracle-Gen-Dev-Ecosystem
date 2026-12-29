@@ -1,12 +1,7 @@
 # APEX Gen Dev Playground: Quick Start
 
-**Using the local AI assistant? In Continue, check that Agent mode and Local Granite are selected. Agent mode lets the assistant request access to workspace files and propose changes. Review its actions and changes.**
-
-**Evaluating Cline:** The playground also installs the Cline extension. Open
-its panel in VS Code and configure a model before using it. Cline is an
-experimental alternative; its configuration and credentials are separate
-from APEX and Continue. The installer does not yet configure external providers
-or skip Granite. Review proposed edits before applying them.
+**Using the local AI assistant? Open Cline in VS Code and check that the local
+Qwen model is selected. Review proposed actions and edits.**
 
 Use this page as a quick reference for the running playground. Installation and reset steps are in the [repository README](https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem#readme).
 
@@ -33,6 +28,10 @@ Use `GENDEV` for all APEX and database logins, including SQL Developer and SQLcl
 ## Connect to Oracle Database
 
 In the VS Code **SQL Developer** panel, open **GENDEV Playground** and connect. The connection uses:
+
+For APEXlang actions in the editor, click **No connection attached** in the
+status bar and select **GENDEV Playground**. This attaches the saved connection
+to the open application; creating the connection does not attach it automatically.
 
 | Setting | Value |
 |---|---|
@@ -70,27 +69,38 @@ Open **Vector Search** in the APEX app, enter a phrase, and press Enter. The sea
 
 ## Try a local AI coding assistant
 
-Open the **Continue** panel and select **Local Granite**. In Chat mode, add
-`apex-gendev-ecosystem/application.apx` using **@Files** so the assistant can
-see its contents. Type `/gendev-rename` to select the example prompt, or enter:
+Select the **Cline** icon in the VS Code activity bar to open its own chat;
+the built-in **Chat** panel is separate. Open Cline's settings. A new playground supplies an
+OpenAI-compatible provider with base URL `http://llama:8080/v1` and model ID
+`Qwen/Qwen3-8B-GGUF:Q4_K_M`. The local endpoint does not require
+an API key; `local` is a non-secret placeholder required by Cline. If the
+provider is not selected, select it in Cline. Existing
+Cline settings are preserved. Cline configuration is separate from the APEX
+AI service. Then try:
 
 ```text
-In the attached APEXlang application.apx, change the application name to
-APEX GenDev - Your Ecosystem. Show me the proposed change.
+Read apex-gendev-ecosystem/application.apx and propose changing the application
+name to APEX GenDev - Your Ecosystem. Do not change any other content.
 ```
 
-The example is available in the default configuration; an existing Continue
-configuration is preserved. Chat mode can suggest a change; it does not edit files. Continue's Agent mode
-can request file tools, but local Granite's reliability for editing and tool
-use has not yet been verified in this playground. Review any proposed change
-and validate the application before importing it. Editing the APEXlang source
-alone does not change the installed app.
+Local Qwen's reliability for editing and tool use with Cline has not yet
+been verified in this playground. Review proposed changes and validate the
+application before importing it. Editing the APEXlang source alone does not
+change the installed app. Existing Continue installations and settings are
+preserved. The installer does not yet configure an external provider or skip
+the local model service.
 
 For application properties and new blank pages, `apexlang-references/` contains
 a small selection of official Oracle references matching APEX 26.2. Each
-snapshot records its source revision and checksums in `manifest.json`. Continue
+snapshot records its source revision and checksums in `manifest.json`. Cline
 can read the relevant app or page reference on demand. This is not the full
 Oracle skill; other component types may need additional references.
+The focused skill is installed at `.cline/skills/apexlang-basics/SKILL.md` in
+the project workspace. Start a new Cline task after setup. If the skill does
+not appear in Cline's slash-command menu, ask Cline to read that file before
+working on the application. Check the tool activity to confirm that it read the
+skill and relevant reference. The presence of the file or the model's
+description of its capabilities does not by itself confirm that it was used.
 
 ## Create and validate an APEXlang project
 
@@ -182,4 +192,4 @@ retrieved passage matched the question.
 
 The installer configures the protected ORDS retrieval endpoint and the
 `ORDS_RAG` Web Credential. If retrieval fails, check the installer output for
-`ORDS_RAG_RETRIEVAL_VERIFIED` and confirm the local Granite service is ready.
+`ORDS_RAG_RETRIEVAL_VERIFIED` and confirm the local model service is ready.

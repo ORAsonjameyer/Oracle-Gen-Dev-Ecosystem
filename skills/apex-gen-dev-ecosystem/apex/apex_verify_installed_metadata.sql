@@ -1,5 +1,5 @@
 -- Read-only checks against public APEX and GENDEV metadata.
--- The verifier substitutes the configured Granite model before handing this to SQLcl.
+-- The verifier substitutes the configured model before handing this to SQLcl.
 DECLARE
  n NUMBER;
  PROCEDURE expect(value NUMBER, wanted NUMBER, label VARCHAR2) IS
@@ -158,7 +158,7 @@ BEGIN
   SELECT COUNT(*) INTO n
   FROM apex_applications
   WHERE application_id=100
-    AND ai_server_name='Local Granite Playground';
+    AND ai_server_name='Local Qwen Playground';
   expect(n, 1, 'application AI service');
 
   SELECT COUNT(*) INTO n
@@ -187,11 +187,11 @@ BEGIN
   JOIN apex_workspace_ai_services s ON s.remote_server_id=a.remote_server_id
   WHERE a.application_id=100
     AND a.agent_static_id='rag-example'
-    AND s.remote_server_static_id='LOCAL_GRANITE'
+    AND s.remote_server_static_id='LOCAL_QWEN'
     AND s.base_url='http://llama:8080/v1'
     AND s.provider_type_code='GENERIC_OPENAI'
     AND s.provider_api_code='RESPONSES'
-    AND s.model_name='__EXPECTED_GRANITE_MODEL__'
+    AND s.model_name='__EXPECTED_QWEN_MODEL__'
     AND s.is_default_for_new_apps='No';
   expect(n, 1, 'RAG agent and service');
 

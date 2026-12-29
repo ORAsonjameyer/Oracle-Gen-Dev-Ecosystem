@@ -1,6 +1,6 @@
 ---
 name: apex-gen-dev-ecosystem
-description: Install, operate, or maintain this repository's local APEX GenDev Playground with Compose, Oracle Database, ORDS, SQLcl, and local Granite.
+description: Install, operate, or maintain this repository's local APEX GenDev Playground with Compose, Oracle Database, ORDS, SQLcl, and local Qwen.
 metadata:
   short-description: Operate the APEX Gen Dev Ecosystem
 ---
@@ -53,7 +53,7 @@ sh skills/apex-gen-dev-ecosystem/env/env_install_playground.sh
 ```
 
 The installer starts and verifies Database → ORDS/APEX → VS Code/SQLcl →
-local Granite. Once all four are ready, it provisions the workspace and
+local Qwen. Once all four are ready, it provisions the workspace and
 builds the application data model and App 100 inside the playground.
 
 Show progress and report the exact stage and reason if installation stops.

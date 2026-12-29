@@ -50,14 +50,15 @@ generated APEXlang files live under Git-ignored `workdir/`.
   [`images/apex-app/icons/`](../../../images/apex-app/icons/). The 512-pixel
   icon appears only beside the app title on Home. These are image assets, not an app export.
 - Use workspace vector provider `LOCAL_ONNX_EMBEDDINGS`, database ONNX model
-  `GENDEV.ALL_MINILM_L12_V2`. The existing workspace service `LOCAL_GRANITE`
+  `GENDEV.ALL_MINILM_L12_V2`. The workspace service `LOCAL_QWEN`
   is Generic OpenAI API Compatible, endpoint `http://llama:8080/v1`, Responses
-  API, model `ibm-granite/granite-4.1-3b-GGUF:Q4_K_M`, timeout 120 seconds,
-  available to App Builder, not default for new apps. Preserve an existing
+  API, model `Qwen/Qwen3-8B-GGUF:Q4_K_M`, timeout 120 seconds,
+  available to App Builder, not default for new apps. Its display name is
+  `Local Qwen Playground`. Preserve an existing
   compatible service; do not replace credentials. If absent, use the supported
   joint workspace-service/app import and verify catalog and agent assignment.
-  The application itself must also select `LOCAL_GRANITE` as its AI service,
-  as in the previous App 100, and the assignment must be verified.
+  The application itself must also select `LOCAL_QWEN` as its AI service,
+  and the assignment must be verified.
 
 ## Database and supporting objects
 
@@ -144,7 +145,7 @@ illustration's blue and violet palette for PDFs → Embeddings → Vector Search
 Link to Knowledge Sources (page 2) and Vector Search (page 6) with a sample
 query. The **Oracle APEX AI** card uses the turquoise APEX GenDev palette and
 cubes icon for Question → AI Agent → Answer + sources. Introduce the local
-`LOCAL_GRANITE` service. Link to RAG Search (page 7) as **Try the APEX AI
+`LOCAL_QWEN` service. Link to RAG Search (page 7) as **Try the APEX AI
 Agent** and to the separate ORDS RAG demo (page 8) as **ORDS RAG**.
 On wider screens, the flow sits to the left of its explanation and links.
 Stack them when the content area is too narrow for both columns.
@@ -246,7 +247,7 @@ maximum width of 64 rem. Button trigger action Show AI Assistant uses agent
 `rag-example`, display Inline, selector `.rag-chat-container`.
 
 Create the Shared Components AI agent `rag-example` with display name
-`Knowledge Base Agent`, service `LOCAL_GRANITE`,
+`Knowledge Base Agent`, service `LOCAL_QWEN`,
 system prompt `Answer using the retrieved passages; if they do not support an
 answer, say so`, and a welcome message inviting questions about uploaded
 Oracle documentation. Add on-demand Retrieve Data tool `retrieval`, parameter
@@ -266,7 +267,7 @@ fetch first 5 rows only
 ## Page 8: ORDS RAG
 
 Explain the flow in three steps: retrieve passages through protected ORDS,
-generate an answer with local Granite, and check the retrieved sources.
+generate an answer with local Qwen, and check the retrieved sources.
 Use centered panels with a common maximum width of 64 rem and a responsive
 step layout. Give the required question field full panel width, a comfortable
 minimum height and an example prompt. Separate the answer and sources visually,
@@ -313,9 +314,9 @@ official export remain separate from readiness.
 ### Fresh installation
 
 1. Start and verify the project's Database (including ONNX), ORDS/APEX,
-   VS Code/SQLcl, and local Granite in that order. Once all four are ready,
+   VS Code/SQLcl, and local Qwen in that order. Once all four are ready,
    provision the `GENDEV` workspace, user and schema mapping, and prepare the
-   compatible `LOCAL_GRANITE` service. Verify vector privileges, `DBMS_CRYPTO`
+   compatible `LOCAL_QWEN` service. Verify vector privileges, `DBMS_CRYPTO`
    access and the app-level and agent service assignments through supported
    interfaces.
 2. With no existing app source, generate app 100 from this specification and

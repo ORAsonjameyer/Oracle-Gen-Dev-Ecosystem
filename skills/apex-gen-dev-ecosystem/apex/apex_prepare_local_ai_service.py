@@ -1,4 +1,4 @@
-"""Verify Compose Granite and prepare the supported joint workspace-service/app import."""
+"""Verify the local model and prepare the supported joint workspace-service/app import."""
 from pathlib import Path
 import argparse
 import json
@@ -11,8 +11,8 @@ from env_runtime import Runtime, MODEL
 
 
 def service_source():
-    return f'''genAIService LOCAL_GRANITE (
-    name: Local Granite Playground
+    return f'''genAIService LOCAL_QWEN (
+    name: Local Qwen Playground
     provider: genericOpenaiApiCompatible
     endpointUrl {{
         url: http://llama:8080/v1
@@ -30,22 +30,57 @@ def service_source():
 '''
 
 
+def openai_service_sources(model):
+    """Return APEXlang definitions only; the API secret is never source code."""
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,254}', model):
+        raise ValueError('Invalid OpenAI model identifier')
+    credential = '''webCredential OPENAI_API_KEY (
+    name: OpenAI API Key
+    type: httpHeader
+    authentication {
+        credentialName: Authorization
+    }
+)
+'''
+    service = f'''genAIService EXTERNAL_OPENAI (
+    name: OpenAI Playground
+    provider: openai
+    endpointUrl {{
+        url: https://api.openai.com/v1
+    }}
+    authentication {{
+        credentials: @OPENAI_API_KEY
+    }}
+    appBuilder {{
+        usedByAppBuilder: true
+        defaultForNewApps: false
+    }}
+    advanced {{
+        modelName: {model}
+        serverTimeout: 120
+        providerApi: responses
+    }}
+)
+'''
+    return credential, service
+
+
 SERVICE_CHECK = f'''
 DECLARE n NUMBER;
 BEGIN
  SELECT COUNT(*) INTO n FROM apex_workspace_ai_services
- WHERE workspace='GENDEV' AND remote_server_static_id='LOCAL_GRANITE'
+ WHERE workspace='GENDEV' AND remote_server_static_id='LOCAL_QWEN'
  AND base_url='http://llama:8080/v1' AND provider_type_code='GENERIC_OPENAI'
  AND provider_api_code='RESPONSES' AND model_name='{MODEL}'
  AND is_default_for_new_apps='No';
- IF n<>1 THEN RAISE_APPLICATION_ERROR(-20030,'Local Granite workspace service does not match the contract'); END IF;
- DBMS_OUTPUT.PUT_LINE('LOCAL_GRANITE_SERVICE_VERIFIED');
+ IF n<>1 THEN RAISE_APPLICATION_ERROR(-20030,'Local AI workspace service does not match the Qwen contract'); END IF;
+ DBMS_OUTPUT.PUT_LINE('LOCAL_QWEN_SERVICE_VERIFIED');
 END;
 /
 '''
 
 
-def wait_model(runtime, timeout=1800):
+def wait_model(runtime, timeout=5400):
     started = time.monotonic()
     last_log = -30
     while True:
@@ -56,7 +91,7 @@ def wait_model(runtime, timeout=1800):
             route = '/v1/models'
             data = json.loads(runtime.compose(*probe, f'http://llama:8080{route}'))
             if MODEL in [item.get('id') for item in data.get('data', [])]:
-                runtime.event('granite-ready | configured model API verified from database container')
+                runtime.event('qwen-ready | configured model API verified from database container')
                 return
             state = f'{route} did not list the configured model'
         except RuntimeError as error:
@@ -72,10 +107,10 @@ def wait_model(runtime, timeout=1800):
             state = f'{route} returned invalid JSON'
         elapsed = int(time.monotonic() - started)
         if elapsed - last_log >= 30:
-            runtime.event(f'granite-wait | elapsed={elapsed}s | {state}')
+            runtime.event(f'qwen-wait | elapsed={elapsed}s | {state}')
             last_log = elapsed
         if elapsed >= timeout:
-            raise RuntimeError(f'Granite model API did not become ready before timeout ({state})')
+            raise RuntimeError(f'Local model API did not become ready before timeout ({state})')
         time.sleep(10)
 
 
@@ -85,18 +120,18 @@ def provision(runtime):
 DECLARE n NUMBER;
 BEGIN
  SELECT COUNT(*) INTO n FROM apex_workspace_ai_services
- WHERE workspace='GENDEV' AND remote_server_static_id='LOCAL_GRANITE';
- DBMS_OUTPUT.PUT_LINE(CASE WHEN n=0 THEN 'GRANITE_SERVICE_PENDING_IMPORT' ELSE 'GRANITE_SERVICE_EXISTS' END);
+ WHERE workspace='GENDEV' AND remote_server_static_id='LOCAL_QWEN';
+ DBMS_OUTPUT.PUT_LINE(CASE WHEN n=0 THEN 'QWEN_SERVICE_PENDING_IMPORT' ELSE 'QWEN_SERVICE_EXISTS' END);
 END;
 /
 """)
-    if 'GRANITE_SERVICE_PENDING_IMPORT' in output:
-        runtime.event('granite-service-pending | fresh workspace: service and app will be imported together; post-import checks are mandatory')
-    elif 'GRANITE_SERVICE_EXISTS' in output:
-        runtime.sql(SERVICE_CHECK, 'LOCAL_GRANITE_SERVICE_VERIFIED')
-        runtime.event('granite-service-ready | existing workspace service configuration verified')
+    if 'QWEN_SERVICE_PENDING_IMPORT' in output:
+        runtime.event('qwen-service-pending | fresh workspace: service and app will be imported together; post-import checks are mandatory')
+    elif 'QWEN_SERVICE_EXISTS' in output:
+        runtime.sql(SERVICE_CHECK, 'LOCAL_QWEN_SERVICE_VERIFIED')
+        runtime.event('qwen-service-ready | existing workspace service configuration verified')
     else:
-        raise RuntimeError('Could not determine the Granite workspace service state')
+        raise RuntimeError('Could not determine the Qwen workspace service state')
 
 
 if __name__ == '__main__':

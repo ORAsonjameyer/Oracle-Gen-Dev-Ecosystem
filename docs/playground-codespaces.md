@@ -2,8 +2,9 @@
 
 ## Automatic no-clone setup
 
-The [starter files](../codespaces-starter/) require **8 GB RAM and 64 GB disk
-as minimums**. GitHub selects from the machine types available to your account.
+The [starter files](../codespaces-starter/) request **at least 8 GB RAM and
+64 GB disk**. GitHub selects from the machine types available to your account.
+The fresh Qwen setup on this configuration has not yet been verified.
 The starter fetches only the GenDev files required for setup, runs the regular
 installer, and removes its temporary files when the installer exits.
 The Codespaces editor opens a short quick start and hides the starter and
@@ -15,15 +16,21 @@ Click the button and confirm **Create codespace**. The installer starts
 automatically. Wait for
 **Ready for local use**, then follow [Open the playground](#open-the-playground).
 
-This pilot runs the playground inside a Codespace under your GitHub account.
-You need a browser, access to the repository, and available Codespaces quota.
-Check your [Codespaces quota and billing](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces)
+This pilot runs the playground inside a Codespace. You need a GitHub account,
+a browser, access to the repository, and sufficient compute and storage quota.
+Check who pays on GitHub's creation screen: the responsible account depends on
+the repository and its billing settings. Check the [Codespaces quota and
+billing](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces)
 before creating one.
 
 Personal GitHub Free accounts include **120 core-hours and 15 GB-months of
 storage per month**. A 4-core Codespace uses 4 core-hours per hour, including
 setup time. The full compute quota covers 30 hours on that machine if you
-have no other Codespaces usage and enough storage quota.
+have no other Codespaces usage and enough storage quota. The chosen machine,
+setup time, and storage used affect the available time. Beyond the included
+quota, continued use may require a payment method and spending limit; without
+these, GitHub can block further use. Storage continues to count while a
+Codespace is stopped, until it is deleted.
 
 ## Maintainer setup and checkout test
 

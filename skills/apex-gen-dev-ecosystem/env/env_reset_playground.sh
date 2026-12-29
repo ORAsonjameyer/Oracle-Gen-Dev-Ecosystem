@@ -40,7 +40,8 @@ compose() { sh "$SCRIPT_DIR/env_run_compose.sh" --apex-dir "$APEX_HOST_DIR" "$@"
 
 cat <<EOF
 This reset permanently removes project $PROJECT_NAME: its containers, networks,
-and named volumes, including database and llama model data.
+and the named volumes declared by the current Compose file, including database
+and local model data. Older volumes not declared by this Compose file are preserved.
 
 Choose which local files to delete as well. The new reset log is always kept.
 The local generated app is workdir/projects/apex-gendev-ecosystem/.

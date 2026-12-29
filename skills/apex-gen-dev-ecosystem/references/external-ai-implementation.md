@@ -1,7 +1,7 @@
 # External AI provider: implementation requirements
 
 Status: **not implemented**. The installation workflow currently supports the
-local Granite service only. Do not present an external provider as a working
+local Qwen service only. Do not present an external provider as a working
 installation option until its end-to-end checks below pass.
 
 ## Choice before downloads
@@ -44,7 +44,7 @@ that limitation and do not claim that both application and editor are ready.
 ## Required behavior
 
 - Choice 1 must not pull the `llama` image, start the `llama` service, download
-  Granite, or run local-model readiness checks. Database, ORDS/APEX, VS Code,
+  Qwen, or run local-model readiness checks. Database, ORDS/APEX, VS Code,
   and the database ONNX embedding model remain available.
 - Collect the credential through a masked local prompt or another explicitly
   supported secure mechanism. Never request it in chat or expose it in command

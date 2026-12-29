@@ -67,7 +67,7 @@ services:
     image: ghcr.io/ggml-org/llama.cpp:server
     command:
       - --hf-repo
-      - ibm-granite/granite-4.1-3b-GGUF:Q4_K_M
+      - Qwen/Qwen3-8B-GGUF:Q4_K_M
       - --host
       - 0.0.0.0
       - --port
@@ -82,10 +82,12 @@ services:
       - "128"
       - --cache-type-k
       - q8_0
+      - --chat-template-kwargs
+      - '{"enable_thinking":false}'
     environment:
       LLAMA_CACHE: /models
     volumes:
-      - granite_model_cache:/models
+      - local_model_cache:/models
     networks:
       - ora_ai_network
       - ora_editor_ai_network
@@ -97,7 +99,7 @@ volumes:
   vscode_config:
   vscode_data:
   vscode_dbtools:
-  granite_model_cache:
+  local_model_cache:
 
 networks:
   ora_app_network:

@@ -10,7 +10,7 @@ SOURCE_ROOT = SKILL_DIR.parent.parent
 ROOT = Path(os.environ.get('APEX_GENDEV_INSTALL_ROOT') or SOURCE_ROOT).resolve()
 PROJECTS = ROOT / 'workdir/projects'
 APP = PROJECTS / 'apex-gendev-ecosystem'
-MODEL = 'ibm-granite/granite-4.1-3b-GGUF:Q4_K_M'
+MODEL = 'Qwen/Qwen3-8B-GGUF:Q4_K_M'
 
 
 def read_env():

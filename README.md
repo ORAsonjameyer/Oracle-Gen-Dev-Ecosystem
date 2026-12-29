@@ -8,10 +8,10 @@ Modular GitHub documentation and executable building blocks for a local Oracle A
 
 ## 🧭 Choose how to start
 
-Plan for **10 GB of free disk space on the host** for a local installation. Actual usage
+Plan for **at least 20 GB of free disk space** for a fresh local installation. Actual usage
 varies with container image versions, cached downloads, and the data you add.
 If Podman or Docker runs in a VM, also check its available disk space for the
-container images, database files, and local Granite model.
+container images, database files, and local Qwen model.
 
 Choose an installation path below. The commands in backticks are prompts for
 your local AI agent.
@@ -20,7 +20,7 @@ your local AI agent.
 | --- | --- |
 | `Please install APEX Gen Dev` | Use this when you already have a copy of this repository on your computer. Open the repository folder in your AI agent and make sure Podman or Docker is running. The installer sets up Oracle Database, APEX, browser-based VS Code, and the local AI model. The demo app comes with sample documents so you can try search and ask questions right away. [Installation instructions](skills/apex-gen-dev-ecosystem/SKILL.md#when-asked-to-install).<br><br>**Example prompt**<br>*Please install APEX Gen Dev.<br>Use the project in this workspace and follow its setup instructions. Show progress in this chat until setup succeeds or fails. When the playground is ready, show me how to open the APEX app, APEX Builder, and VS Code.* |
 | `Please install APEX Gen Dev without Cloning` | Install into a new folder under `/tmp/GenDev/`. A private repository requires authenticated read access. [No-clone instructions](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#install-without-cloning).<br><br>**Example prompt**<br>*Please install APEX Gen Dev without Cloning.<br>Follow the setup instructions on the `main` branch of `https://github.com/ORAsonjameyer/Oracle-Gen-Dev-Ecosystem`. Fetch only the required files in the background without opening a browser. Do not use `git clone` or `gh repo clone`, even in a temporary folder. Show progress in this chat until setup succeeds or fails.* |
-| **GitHub Codespaces (pilot)** | **Automatic no-clone setup.** GitHub checks out the four starter files. After you confirm **Create codespace**, the starter downloads the required GenDev files individually, skips the video, and cleans up temporary files after setup. It requires at least **8 GB RAM and 64 GB disk**.<br><br>[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/ORAsonjameyer/gendev-codespace-starter)<br><br>GitHub Free personal accounts include **120 core-hours per month**, or up to **30 hours on a 4-core machine**, subject to available storage quota. |
+| **GitHub Codespaces (pilot)** | **Automatic no-clone setup.** GitHub checks out the four starter files. After you confirm **Create codespace**, the starter downloads the required GenDev files individually, skips the video, and cleans up temporary files after setup. The starter requests at least **8 GB RAM and 64 GB disk**; the Qwen setup on this configuration still needs a fresh test.<br><br>[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/ORAsonjameyer/gendev-codespace-starter)<br><br>A GitHub account is required. Depending on the available free compute and storage quota, usage may be free; beyond the quota, a payment method and spending limit may be needed. Check who pays and the machine type on the creation screen. Storage can be charged while the Codespace is stopped. [Codespaces billing](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces). |
 | `Please reset APEX Gen Dev` | Reset an existing playground. For a no-clone setup, use the setup session or pass the installation folder shown after setup. In a new session, also provide the repository URL so the agent can read the reset instructions. The reset removes the project's database and model volumes after you answer the cleanup questions. [Reset instructions](skills/apex-gen-dev-ecosystem/references/install-and-operate.md#reset). |
 
 For installation without cloning, give your agent the
@@ -67,7 +67,7 @@ host and a working Podman or Docker environment with Compose. The playground
 supplies browser-based VS Code and its bundled SQLcl.
 
 The installer starts and verifies each service in order: Oracle Database,
-ORDS with APEX 26.2, VS Code with bundled SQLcl, then local Granite. Once
+ORDS with APEX 26.2, VS Code with bundled SQLcl, then local Qwen. Once
 all four are ready, it prepares the workspace, builds the application data
 model and installs App 100. When the automated checks pass, it prints **Ready for
 local use** and separate links for the APEX app, APEX Builder, and VS Code.
@@ -211,17 +211,17 @@ The staged source check can compile a new candidate without replacing the
 working app. A full fresh installation through import and export, plus the
 visual checks, is a separate acceptance run.
 
-The local IBM Granite 4.1 3B model is part of the standard environment setup. It is in the generally approvable IBM Granite 4.1 family in Oracle's internal AI model policy. The official `llama.cpp` server image runs from GHCR and downloads IBM's official GGUF model from Hugging Face directly into a Compose-managed volume. To start or recover that service independently:
+The local Qwen3 8B model is part of the standard environment setup. The official `llama.cpp` server image runs from GHCR and downloads the GGUF model from Hugging Face into a Compose-managed volume. Check the applicable model-use rules for your organization. To start or recover that service independently:
 
 ```bash
 sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh up -d llama
 sh skills/apex-gen-dev-ecosystem/env/env_run_compose.sh logs --follow llama
 ```
 
-The model and its cache stay inside Compose. The database reaches Granite on
-the private AI network. GenDev VS Code reaches Granite on a separate internal
+The model and its cache stay inside Compose. The database reaches Qwen on
+the private AI network. GenDev VS Code reaches Qwen on a separate internal
 network. The model has no published host port. The APEX workspace service
-`LOCAL_GRANITE` uses the
+`LOCAL_QWEN` uses Qwen through the
 Responses API at `http://llama:8080/v1`. For details, see
 [Oracle's APEX 26.2 configuration guide](https://docs.oracle.com/en/database/oracle/apex/26.2/apxdc/configuring-generative-ai-service.html)
 and the [official llama.cpp container documentation](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md).
@@ -283,7 +283,7 @@ The script shows the configured Compose project and asks three questions before 
 2. `Really delete the local generated APEX app? [y/N]`
 3. `Delete downloads, including the APEX package? [y/N]`
 
-Press Enter to keep that category. After all three answers, the reset removes only this project's containers, networks, and named volumes, including the database and llama model data, then performs the selected local cleanup. The app question applies only to `workdir/projects/apex-gendev-ecosystem/`; other projects, SQL exports, and the workspace guide are kept. The deployed database app is removed with the database volume regardless of the local-source choice. The new reset log is always kept. Repository source, configuration, legacy `apex/`, images, and unrelated containers and volumes, including `db2601free`, are preserved. Incomplete input cancels the reset before anything is removed. Installation does not run a reset automatically.
+Press Enter to keep that category. After all three answers, the reset removes only this project's containers, networks, and the volumes declared in the current Compose file, including the database and local model data, then performs the selected local cleanup. Older volumes not declared in the current Compose file are preserved. The app question applies only to `workdir/projects/apex-gendev-ecosystem/`; other projects, SQL exports, and the workspace guide are kept. The deployed database app is removed with the database volume regardless of the local-source choice. The new reset log is always kept. Repository source, configuration, legacy `apex/`, images, and unrelated containers and volumes, including `db2601free`, are preserved. Incomplete input cancels the reset before anything is removed. Installation does not run a reset automatically.
 
 ## 📁 Repository structure
 

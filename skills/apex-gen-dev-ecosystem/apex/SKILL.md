@@ -20,8 +20,8 @@ skill before making changes. Preserve application 100 and its document data.
 - Preserve required component types, templates, and slots. The native
   `Vector-Search` configuration uses the direct view `KNOWLEDGE_SEARCH`.
   Report any unsupported requirement and the exact tool error.
-- Begin the app phase only when the runtime and Granite are ready. Prepare
-  `LOCAL_GRANITE` with [the service helper](apex_prepare_local_ai_service.py).
+- Begin the app phase only when the runtime and Qwen are ready. Prepare
+  `LOCAL_QWEN` with [the service helper](apex_prepare_local_ai_service.py).
   Reuse a compatible service or import the workspace service with the app via
   SQLcl. Verify the catalog entry, app/agent assignments and a live call.
   A model endpoint probe does not count as an APEX Test Connection.

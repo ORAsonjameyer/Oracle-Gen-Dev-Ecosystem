@@ -106,7 +106,7 @@ installer also removes the APEX ZIP if it downloaded it during this run.
 Keep the extracted package, other runtime files, and logs for use or retry.
 The Oracle APEXlang basic references are downloaded separately into
 `workdir/projects/apexlang-references/`, not the temporary setup folder. Keep
-them after staging cleanup so Continue can read them through the VS Code
+them after staging cleanup so Cline can read them through the VS Code
 workspace. The installed selection is version-matched and records its source
 revision; it is not the complete Oracle skill.
 The installation folder holds the Compose files and
@@ -128,8 +128,11 @@ Use a persistent shared path if the user chooses to keep the workspace.
 3. Start ORDS. Use the [readiness helper](../env/env_wait_readiness.sh) to
    check ORDS and APEX Builder. Require APEX 26.2 to be `VALID` in `FREEPDB1`.
 4. Start VS Code. Require the editor endpoint, the SQL Developer extension
-   and its bundled SQLcl.
-5. Start the local Granite service. From the database container, wait for
+   and its bundled SQLcl. A fresh VS Code volume installs Cline and prepares
+   its local Qwen endpoint for both modes. The value `local` is a non-secret
+   placeholder needed by Cline, not a provider API key. Preserve existing
+   Cline settings and report the Cline UI test separately from API readiness.
+5. Start the local Qwen service. From the database container, wait for
    the llama.cpp health endpoint and confirm the configured model ID.
 6. Once all four services are ready, provision the `GENDEV` APEX workspace
    and guide and prepare the AI service. Follow the [APEX skill](../apex/SKILL.md)
@@ -256,7 +259,7 @@ Obtain separate answers in this order:
 
 Enter means no. Wait for all three choices and never supply or infer answers.
 Reset removes only this project's containers, networks, and volumes, including
-the database and Granite cache. The installed app goes with the database
+the database and local model cache. The installed app goes with the database
 volume. Only the selected local categories are cleaned. Preserve the new log,
 other workspace projects, SQL exports, the guide, legacy `apex/`, images,
 and repository files. Installation never performs a reset automatically.
